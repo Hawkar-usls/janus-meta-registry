@@ -1,0 +1,25 @@
+name: Epistemic Immunity R1.6B
+on:
+  push:
+    branches:
+      - research/epistemic-verification-r1
+    paths:
+      - .github/workflows/epistemic-verification-r1-6b.yml
+permissions:
+  contents: read
+jobs:
+  sandbox-immunity:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify frozen executor
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object experiments/autonomy/epistemic-verification-r1-6/sandbox_exam.py)" = "94ef5305eb7702cf4ea52528e6401f1fe177ce23"
+      - name: Execute authorized synthetic exam
+        run: python3 -I experiments/autonomy/epistemic-verification-r1-6/sandbox_exam.py
