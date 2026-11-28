@@ -1,0 +1,62 @@
+name: JANUS UAP Tachyon R1.9D causal immunity
+on:
+  push:
+    branches: [research/uap-tachyon-r19d-causal-immunity-20261128]
+    paths:
+      - 'research/uap_poss1/janus_uap_tachyon_r19d_causal_immunity.py'
+      - '.github/workflows/janus-uap-tachyon-r19d-causal-immunity.yml'
+permissions:
+  contents: read
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install fixed dependencies
+        run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 scikit-learn==1.6.1 sympy==1.13.3 h5py==3.13.0 astropy==7.1.0 pypdf==5.4.0
+      - name: Execute frozen causal immunity exam
+        run: |
+          set -euo pipefail
+          python -m py_compile research/uap_poss1/janus_uap_tachyon_r19d_causal_immunity.py
+          python research/uap_poss1/janus_uap_tachyon_r19d_causal_immunity.py | tee /tmp/r19d-summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r19d-causal-immunity
+          path: |
+            /tmp/r19d-summary.json
+            registry/uap/JANUS-UAP-TACHYON-R1.9D-CAUSAL-IMMUNITY-RESULT-2026-11-28-v1.0.json
+          if-no-files-found: error
+  publish:
+    needs: exam
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: r19d-causal-immunity
+          path: /tmp/r19d
+      - name: Publish receipt only
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          f="$(find /tmp/r19d -name 'JANUS-UAP-TACHYON-R1.9D-CAUSAL-IMMUNITY-RESULT-2026-11-28-v1.0.json' -type f)"
+          test -f "$f"
+          python -m json.tool "$f" >/dev/null
+          cp "$f" 'registry/uap/JANUS-UAP-TACHYON-R1.9D-CAUSAL-IMMUNITY-RESULT-2026-11-28-v1.0.json'
+          git add -- 'registry/uap/JANUS-UAP-TACHYON-R1.9D-CAUSAL-IMMUNITY-RESULT-2026-11-28-v1.0.json'
+          git config user.name "JANUS Causal Immunity"
+          git config user.email "actions@users.noreply.github.com"
+          git commit -m "JANUS R1.9D: causal immunity receipt"
+          git push origin HEAD:refs/heads/research/uap-tachyon-r19d-causal-immunity-20261128
