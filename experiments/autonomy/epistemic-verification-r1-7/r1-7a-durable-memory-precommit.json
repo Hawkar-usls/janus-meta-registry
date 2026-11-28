@@ -1,0 +1,218 @@
+{
+  "schema": "janus.epistemic.r1_7a.durable_memory.proposal.v1",
+  "status": "DESIGN_FROZEN__NEW_AUTHORIZATION_REQUIRED__NOT_EXECUTED",
+  "parent": {
+    "archive_commit": "ec07ef1e7020330d3aeac115a5685fe8daa4ebc2",
+    "archive_blob": "b06731fa87c7c798398c4f619a08611a5dce28d2",
+    "executor_commit": "8f631422d0882b2d66cb127cbff251c115e29716",
+    "executor_blob": "94ef5305eb7702cf4ea52528e6401f1fe177ce23",
+    "run": 46193440039,
+    "job": 141129208284,
+    "passed": 38,
+    "total": 38,
+    "run_budget_remaining": 0
+  },
+  "source_review": {
+    "atomicity": "gate() commits reserve/hypothesis and nonce changes before finish() inserts history. Quarantine/history also separate. Potential missing audit on crash, not experimentally reproduced.",
+    "root": "state() includes only meta.version and reserve; token() excludes hypothesis, quarantine, nonce, history. A stale token after nonreserve changes may remain valid. Not tested in R1.6B.",
+    "verifier": "reserve_truth checks call same verify() implementation as admission. Correlated implementation errors remain possible.",
+    "budget": "GITHUB_RUN_ATTEMPT==1 excludes retries of same run but not multiple distinct first-attempt runs. Static authorization is not consumed.",
+    "anchor": "PIN v6 constant, supplied synthetic anchor. No independent protected store.",
+    "provenance": "Transitive import provenance_verifier.py not separately pinned by manifest. R1.6B archive lacks raw signed envelopes and public registry keys sufficient for rebuilding cryptographically verified crystals; do not fabricate migration from archived receipts."
+  },
+  "crystal_contract": {
+    "identity": "SHA256 of canonical typed proposition + scope + context, separated from assertion polarity; immutable proof/evidence IDs; do not merge different scopes or unresolved symbolic statements with verified claims.",
+    "fields": [
+      "schema",
+      "crystal_id",
+      "canonical_proposition",
+      "scope",
+      "context",
+      "verified_polarity_or_null",
+      "status",
+      "revision",
+      "proof_method",
+      "proof_payload",
+      "signed_evidence_ids",
+      "registry_revision",
+      "verification_clock_type",
+      "verified_at",
+      "verifier_code_pins",
+      "prior_revision_hash",
+      "decision_reason"
+    ],
+    "statuses": [
+      "VERIFIED",
+      "SUSPENDED",
+      "REFUTED",
+      "UNRESOLVED"
+    ],
+    "meaning": "VERIFIED refers to exact proposition and polarity within scope, not source authenticity alone. REFUTED concerns asserted claim/polarity, not deletion of prior history. SUSPENDED means current support or verifier trust requires review, not logical falsity. UNRESOLVED never learning-eligible.",
+    "evidence": "Canonical original envelope bytes, signature, public key, registry revision and historical time plus proof inputs/results. Preserve immutable historical verification separately from current reliance. No private keys. R1.7A uses new synthetic envelopes; no real source trust."
+  },
+  "storage": {
+    "namespaces": [
+      "VERIFIED_KNOWLEDGE",
+      "HYPOTHESIS_RESERVE",
+      "QUARANTINE",
+      "EPISTEMIC_HISTORY",
+      "NONCE_LEDGER",
+      "EVIDENCE",
+      "PUBLIC_KEYS_AND_REGISTRY",
+      "AUTHORIZATION_LEDGER"
+    ],
+    "atomicity": "BEGIN IMMEDIATE; compare expected full-root and revision within transaction; mutate evidence/namespace/nonce/authorization as appropriate; append one history event with previous event hash and deterministic change digest; advance global sequence; compute new full root and commit together. Failed CAS leaves entire logical state unchanged. Rejected valid audit-worthy submissions may append a separate event atomically, increasing global sequence but not reserve revision; missing authority cannot mutate. No external side effects.",
+    "root": "Domain-separated SHA256 of canonical schema/version, global sequence, reserve_revision, prior_checkpoint_commitment, ordered component hashes including all namespaces/ledger/registry and event chain tip. No self-reference: event binds previous root and operation delta, not the post-state root that includes that event. Canonical bounded serialization, strict types, no duplicates, stable ordering. Root excludes its own cached value; recompute from stored data.",
+    "versions": "Global sequence advances for every committed mutation including hypotheses or quarantine, reserve_revision only for changes to eligible reserve; replays that are true NOOP change neither. Distinguish operation audit from accepted knowledge. Invalid envelopes never consume authenticated nonces; decide authenticated duplicate/quarantine nonce semantics in frozen concrete fixtures before implementation.",
+    "durability": "Fresh synthetic bootstrap; export exact canonical self-contained snapshot with full history and proofs, public registry, signatures, all replay ledger and authorization records. No SQLite WAL file copied as sole state. Separate fresh Actions run checks exact artifact ZIP digest and checkpoint root against explicit pinned research anchor, reconstructs and verifies every record. Artifact expiration and immutable commit binding documented; no assertion of indefinite storage.",
+    "authorization": "Local atomic one-use token with request digest, scope and expected root within synthetic test store. Does not solve cross-run one-time permission. Global single-use authorization must be separately enforced by protected authority and atomic durable consumption; absent that, operator-controlled bounded run budget, no automatic dispatch/retry."
+  },
+  "stages": {
+    "R1_7A": "Durable synthetic memory, full-root and atomic crash controls, separate restore; proposed only.",
+    "R1_7B": "Versioned revision policy VERIFIED/SUSPENDED/REFUTED; proof updates, preserved historical decisions, explicit scope, eligibility suspension; not implemented.",
+    "R1_7C": "Distributed writer identity, authenticated independent monotonic highwater, protected append and cross-run CAS, actual competing runners and interruption; local controls do not prove distributed protection.",
+    "R1_7D": "Independent blind reviewer or frozen separately generated exam, no exposure to answers/model outputs, independently implemented verifier and external test provenance. Same-author second implementation is diversity, not independent scientific review.",
+    "R1_7E": "Stage-only Cortex bridge, exact admission manifest, authority check, idempotent export and rollback. No live write."
+  },
+  "test_plan": [
+    {
+      "id": "D01",
+      "scenario": "create verified crystal with canonical typed proposition, polarity, proof and signed envelope",
+      "expected": "verified and evidence retained"
+    },
+    {
+      "id": "D02",
+      "scenario": "store unresolved signed symbolic assertion",
+      "expected": "hypothesis only; no learning eligibility"
+    },
+    {
+      "id": "D03",
+      "scenario": "store authenticated false assertion",
+      "expected": "quarantine; no learning eligibility"
+    },
+    {
+      "id": "D04",
+      "scenario": "verify root changes for every namespace mutation including nonce ledger",
+      "expected": "all component mutations bound"
+    },
+    {
+      "id": "D05",
+      "scenario": "verify deterministic serialization independent of physical SQLite row order",
+      "expected": "same logical root"
+    },
+    {
+      "id": "D06",
+      "scenario": "restart SQLite process after committed transaction",
+      "expected": "exact full state and history restored"
+    },
+    {
+      "id": "D07",
+      "scenario": "terminate subprocess after crystal insertion before history insertion",
+      "expected": "entire uncommitted transaction absent"
+    },
+    {
+      "id": "D08",
+      "scenario": "terminate subprocess after history insertion before commit",
+      "expected": "entire uncommitted transaction absent"
+    },
+    {
+      "id": "D09",
+      "scenario": "terminate subprocess after commit before acknowledgment",
+      "expected": "exactly one committed event; replay idempotent"
+    },
+    {
+      "id": "D10",
+      "scenario": "stale expected full root with unchanged reserve revision but new hypothesis",
+      "expected": "CAS rejects; no partial writes"
+    },
+    {
+      "id": "D11",
+      "scenario": "two local processes compete for same expected root",
+      "expected": "exactly one wins; other stale; no missing history"
+    },
+    {
+      "id": "D12",
+      "scenario": "alter verified crystal or evidence bytes",
+      "expected": "root or proof validation fails"
+    },
+    {
+      "id": "D13",
+      "scenario": "alter hypothesis payload",
+      "expected": "root mismatch"
+    },
+    {
+      "id": "D14",
+      "scenario": "alter quarantine record",
+      "expected": "root mismatch"
+    },
+    {
+      "id": "D15",
+      "scenario": "alter nonce ledger",
+      "expected": "root mismatch"
+    },
+    {
+      "id": "D16",
+      "scenario": "alter or remove history event",
+      "expected": "root or event chain mismatch"
+    },
+    {
+      "id": "D17",
+      "scenario": "restore exact self-contained checkpoint on distinct fresh Actions run",
+      "expected": "all records, historical verification and root match"
+    },
+    {
+      "id": "D18",
+      "scenario": "restore older genuine checkpoint against newer pinned anchor",
+      "expected": "rollback HOLD relative to pin"
+    },
+    {
+      "id": "D19",
+      "scenario": "restore equal version differing root or wrong predecessor",
+      "expected": "conflict HOLD"
+    },
+    {
+      "id": "D20",
+      "scenario": "missing external pin or unavailable checkpoint",
+      "expected": "HOLD; no accepted state"
+    },
+    {
+      "id": "D21",
+      "scenario": "local atomic test authorization nonce double consumption",
+      "expected": "second use rejected within tested store"
+    },
+    {
+      "id": "D22",
+      "scenario": "export attempts active Cortex or training authority",
+      "expected": "HOLD_AUTHORITY"
+    },
+    {
+      "id": "D23",
+      "scenario": "historical signer revoked now, valid at original verification time",
+      "expected": "historical evidence retained; current reliance not automatically authorized"
+    },
+    {
+      "id": "D24",
+      "scenario": "independently implemented bounded integer comparison disagrees with primary verifier",
+      "expected": "HOLD_VERIFIER_DISAGREEMENT; no reserve admission"
+    }
+  ],
+  "gate": "24 proposed scenario specifications, not frozen concrete fixtures, not executed. Before implementation freeze exact inputs/expected outputs, code dependency manifest including transitive imports and limits; inspect independent comparator and negative controls. Before any run obtain separate explicit authorization for bounded two-run synthetic-only experiment (one producer and one distinct restore, no auto retries) and synthetic anchor exception. No claim of independent external witness or indefinite retention. All planned hard invariants zero violations; any missing control HOLD. R1.7C/D/E require separate approvals.",
+  "authorization": {
+    "design": true,
+    "implementation": false,
+    "execution": false,
+    "training": false,
+    "create_G3": false,
+    "actual_candidate_acceptance": false,
+    "active_cortex_write": false,
+    "production": false,
+    "automatic_successor_runs": false,
+    "external_anchor_write": false
+  },
+  "holds": [
+    "R1.6B budget exhausted",
+    "External witness evidence and independent monotonic anchor not established",
+    "No real model inference or neural learning",
+    "No independently blind exam"
+  ]
+}
