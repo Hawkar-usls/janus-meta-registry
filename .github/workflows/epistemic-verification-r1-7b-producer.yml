@@ -1,0 +1,31 @@
+name: Epistemic Knowledge Revision R1.7B Producer
+on:
+  push:
+    branches:
+      - research/epistemic-verification-r1
+    paths:
+      - .github/workflows/epistemic-verification-r1-7b-producer.yml
+permissions:
+  contents: read
+jobs:
+  revision:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify executor and run
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object experiments/autonomy/epistemic-verification-r1-7/knowledge_revision.py)" = "6d7b7c666f5cf320e7f9a7f77f7297acc9fbcf90"
+          python3 -I experiments/autonomy/epistemic-verification-r1-7/knowledge_revision.py A
+      - name: Publish synthetic revision checkpoint
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: epistemic-r1-7b-checkpoint
+          path: ${{ runner.temp }}/r1-7b-out/checkpoint.json
+          if-no-files-found: error
+          retention-days: 7
