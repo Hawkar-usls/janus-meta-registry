@@ -1,0 +1,40 @@
+name: Epistemic Knowledge Revision R1.7B Restore
+on:
+  push:
+    branches:
+      - research/epistemic-verification-r1
+    paths:
+      - .github/workflows/epistemic-verification-r1-7b-restore.yml
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restore-revision:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify executor and anchor
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object experiments/autonomy/epistemic-verification-r1-7/knowledge_revision.py)" = "6d7b7c666f5cf320e7f9a7f77f7297acc9fbcf90"
+          test "$(git hash-object experiments/autonomy/epistemic-verification-r1-7/r1-7b-run-a-anchor.json)" = "ce6dfa906db25f8f7cdc2c4a0872ab387a386d57"
+      - name: Download pinned checkpoint
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/r1-7b-restore"
+          mkdir "$root"
+          cp experiments/autonomy/epistemic-verification-r1-7/r1-7b-run-a-anchor.json "$root/anchor.json"
+          api="https://api.github.com/repos/Hawkar-usls/janus-meta-registry/actions"
+          curl --fail --silent --show-error --max-time 30 -H "Authorization: Bearer $GH_TOKEN" "$api/runs/46195872563" -o "$root/run.json"
+          curl --fail --silent --show-error --max-time 30 -H "Authorization: Bearer $GH_TOKEN" "$api/artifacts/15283846433" -o "$root/artifact.json"
+          curl --fail --silent --show-error --location --max-time 60 --max-filesize 1048576 -H "Authorization: Bearer $GH_TOKEN" "$api/artifacts/15283846433/zip" -o "$root/checkpoint.zip"
+      - name: Restore and replay revisions
+        run: python3 -I experiments/autonomy/epistemic-verification-r1-7/knowledge_revision.py B
