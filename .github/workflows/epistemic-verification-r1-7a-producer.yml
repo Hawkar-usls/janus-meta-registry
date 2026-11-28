@@ -1,0 +1,31 @@
+name: Epistemic Durable Memory R1.7A Producer
+on:
+  push:
+    branches:
+      - research/epistemic-verification-r1
+    paths:
+      - .github/workflows/epistemic-verification-r1-7a-producer.yml
+permissions:
+  contents: read
+jobs:
+  durable-memory:
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify executor and run
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object experiments/autonomy/epistemic-verification-r1-7/durable_memory.py)" = "9f92c6506e4c528f02293e3a43a6ef4f626b8d04"
+          python3 -I experiments/autonomy/epistemic-verification-r1-7/durable_memory.py A
+      - name: Publish public evidence checkpoint
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: epistemic-r1-7a-checkpoint
+          path: ${{ runner.temp }}/r1-7a-out/checkpoint.json
+          if-no-files-found: error
+          retention-days: 7
