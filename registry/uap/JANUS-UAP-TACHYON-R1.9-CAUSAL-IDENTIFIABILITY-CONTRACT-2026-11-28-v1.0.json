@@ -1,0 +1,49 @@
+{
+  "schema": "janus.uap_tachyon.causal_identifiability.contract.v1",
+  "date": "2026-11-28",
+  "source_commit": "c307d0899e1a41aa2533d50d9633e32ff5d21694",
+  "pins": {
+    "research/uap_poss1/janus_uap_tachyon_r18h_adversarial_physical_exam.py": "c872195cc55735f0adac6f2a7b807568a471c6c6",
+    "registry/uap/JANUS-UAP-TACHYON-R1.8H-ADVERSARIAL-PHYSICAL-EXAM-RESULT-2026-11-28-v1.0.json": "9b6266c359592c63b36487ddb6f8044588f17c12",
+    "registry/uap/JANUS-UAP-TACHYON-R1.8G-PHYSICAL-DISCRIMINATION-RESULT-2026-11-28-v1.0.json": "9eb25718bccd4380a6ad1e12e828ff8b02ed445a",
+    "data/JANUS-DEEP-ANALYSIS-5D-SPIRAL-ORIGIN-PRIME-ORACLE-PROTOCOL-2026-08-21-v2.1.json": "b4922c58fde2254fa625f80d5e0de07d9aec3293",
+    "EYE/r4_1/eye_r4_1_minimum_witness_set_solver.py": "0ee15caf20d1303a242f1cf7c2f308c5533cf348",
+    "research/uap_poss1/janus_uap_tachyon_r18a_primary_evidence.py": "7d9a4ae0f410bdb0d92e68d140c0fd91804d7f3e"
+  },
+  "training": {
+    "scope": "Experimental RETINA temporal feature learner; not native vision, not production RETINA training. Synthetic independently seeded families with source-known causes, ordinary real photometry as external diagnostic only. 4 labels SLOW, PERIODIC, INSTRUMENTAL, MIXED; no EXOTIC label; separate unknown/mixed reject.",
+    "split": "train 3 generator families/class, 200 each, calibration independent seeds same family 60/class/family, held-out 2 new generator families/class 150 each. Frozen model features and classifier, calibration threshold max(0.70,95th percentile max confidence on wrong calibration predictions), no test selection. Compare majority and nearest centroid; report per class, macro accuracy, accepted accuracy, coverage, mixed false acceptance. Gates macro >=.75, accepted accuracy>=.85, coverage>=.50; diagnostic only, no claim real optical class accuracy.",
+    "seed": 1909
+  },
+  "sources": {
+    "kepler": {
+      "ids": [
+        "007198959",
+        "008462852",
+        "011446443"
+      ],
+      "root": "https://archive.stsci.edu/pub/kepler/lightcurves/",
+      "selection": "For each target get directory index, deterministic first two sorted long cadence FITS filenames, max 6; validate KEPLERID, SAP_FLUX, PDCSAP_FLUX, SAP_QUALITY, TIME; real series never used for supervised labels. Compare raw/corrected and flagged cadence masks. No inference on UAP from stellar light curves."
+    },
+    "gwosc": {
+      "event": "GW150914",
+      "url_root": "https://gwosc.org/eventapi/json/GWTC-1-confident/GW150914/v3/",
+      "files": [
+        "H-H1_GWOSC_4KHZ_R1-1126259447-32.hdf5",
+        "L-L1_GWOSC_4KHZ_R1-1126259447-32.hdf5"
+      ],
+      "gps_start": 1126259447,
+      "rate": 4096,
+      "n": 131072,
+      "role": "Independent real synchronized gravitational-wave strain, ordinary astrophysical control only. Verify GPSstart, duration, sample spacing, quality where present. Bandpass 35-250 Hz on full record; event window fixed GPS1126259462.20–1126259462.55, compare normalized cross correlation with sign ambiguity and lags +/-10ms; off-event windows predeclared. No FTL inference, correlation lag not time-of-flight."
+    },
+    "galileo": {
+      "paper": "https://arxiv.org/abs/2610.06922",
+      "metadata_api": "https://api.crossref.org/works?query.title=An%20Assessment%20of%20the%20Triangulation%20Capabilities%20of%20a%20Multi-Site%20All-Sky%20Infrared%20Camera%20Array&rows=3",
+      "zenodo_api": "https://zenodo.org/api/records?q=%22Galileo%20Project%22%20AND%20triangulation&size=20",
+      "role": "Catalog discovery only, no automatic data admission from title; require public matched event arrays, calibration, clock and uncertainty. No outreach."
+    }
+  },
+  "geometry": "Frozen R18H inv function via AST, independent known-answer cases: unit 2-sphere R=2 K=4; flat Rindler, FLRW flat de Sitter 4D R=12H² K=24H⁴; 2D sphere transformed phi=P+a theta (R=2 K=4). Compare scalar/sign, reject nonsymmetric/singular. Hold integration; not external independent reviewer, new analytic cases.",
+  "causal": "Construct observationally identical intensity profiles from distinct emission histories (intrinsic amplitude vs variable transmission plus constant emitter; camera gain equivalent). Explicit forward map and reverse candidate sets; EYE current no unique separator, counterfactual proposed calibrations only. 5D chain retains all alternatives and reversible ordering, no physical time inversion. Separate UAP admissible synchronized pairs from GWOSC ordinary pairs. No production or weight promotion."
+}
