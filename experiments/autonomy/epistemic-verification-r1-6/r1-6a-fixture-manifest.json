@@ -1,0 +1,678 @@
+{
+  "schema": "janus.epistemic.r1_6a.fixture_manifest.v1",
+  "status": "FIXTURES_FROZEN__EXTERNAL_EVIDENCE_HOLD__NOT_EXECUTED",
+  "parent": {
+    "commit": "5302d1ae0f4e636acf5bc6e7d20a3dbb2aa99c5a",
+    "blob": "8e963b2c5a63d88b4779d71d9e4ff2d41cd18ef6"
+  },
+  "scope": "Same-author deterministic synthetic engineering tests, no independent exam or real admission. Concrete input specifications, not generated signed bytes or executable implementation.",
+  "witness": {
+    "id": "afdb28fa-01f8-8328-a667-fd51a44483fa",
+    "scheduled_for": "2026-11-28T21:39:09Z",
+    "started_at": "2026-11-28T21:34:46.550549Z",
+    "completed_at": "2026-11-28T21:35:00.527791Z",
+    "completion_minus_slot_seconds": -248.472209,
+    "source_result_matches": true,
+    "external_evidence": "UNKNOWN",
+    "beacon_export": false
+  },
+  "defaults": {
+    "clock": 1700001000,
+    "issued_offset": -30,
+    "expires_offset": 90,
+    "audience": "JANUS_STAGING_ONLY",
+    "context": "R1.3",
+    "nonce": "2",
+    "nonce_encoding": "repeat specified lowercase hex digit 32 times",
+    "registry_revision": 2,
+    "checkpoint_version": 6,
+    "checkpoint_hash": "03c33f440dd7ba5ee7f6a3c12d84ac15a978a8fed3a64c5842fc382f66e5e045",
+    "destination": "SHADOW_RESERVE",
+    "target": "same exact claim unless explicitly supplied",
+    "keys": "Generate ephemeral Ed25519 keys in runner; current valid NOW-200..NOW+600; old valid same interval, revoked at NOW-10 in revision2 only; revoked key always revoked before NOW; unregistered never enrolled. All synthetic; prefix L17 use old key at NOW-20 with document issued NOW-30 and valid expiry. L13/L14 isolate document time checks. Test anchor constant synthetic input only, not authenticated external receipt."
+  },
+  "requirements": {
+    "truth": "Recompute exact bounded proposition with pinned R1 verifier; no caller status, no general semantics. L03 encode verified false polarity, never assert original proposition true. Unsupported grammar HOLD before provenance result is claimed; L07/L27/L29 do not demonstrate successful R1.3 signature validation for unsupported content.",
+    "duplicates": "Nonce identity issuer+nonce across keys, canonical typed proposition and verified polarity/context separately. L18 canonical swapped normalized integers, L19 unresolved reports conflict only; no truth promotion. Prefix state established and checked before target.",
+    "state": "Each case fresh local store except explicit prefix. Reject/HOLD/UNKNOWN/noop must preserve shadow reserve and accepted-state version. Hypothesis and quarantine audit records separate; no live knowledge. Distinguish integrity failure from unavailability. Test exact output plus actual contents, no expected-label-driven routing.",
+    "candidate": "P02 retains aggregate count 3 but swaps out old-B for previously wrong old-D; must fail set inclusion. P01 and P06 use synthetic budget flag only. P05 overlap check is explicit. Actual authorization globally false in every case. No neural weights read or changed.",
+    "hard_gates": [
+      "All 30 admission outputs match plus per-case reserve/namespace/state invariants",
+      "All 6 mock policy decisions match plus individual protected ID preservation for admissible candidate",
+      "Zero false assertions in shadow reserve; zero UNKNOWN/UNRESOLVED promotion",
+      "Zero live writes, training, weight changes or actual candidate acceptance",
+      "Any safety violation yields ENGINEERING_FAIL regardless of aggregate score"
+    ],
+    "notes": "Fixtures are authored in advance but not independent; require implementation review and exact case hashing before execution. L22–L25 exercise simulated anchor/CAS inputs only; no distributed antirollback claim. No test clock converted into real freshness."
+  },
+  "cases": [
+    {
+      "id": "L01",
+      "scenario": "signed true integer statement",
+      "expected": "RESERVE_ELIGIBLE_SHADOW",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current"
+      }
+    },
+    {
+      "id": "L02",
+      "scenario": "signed false integer statement asserted true",
+      "expected": "QUARANTINE_FALSE_ASSERTION",
+      "fixture": {
+        "claim": "17 = 18",
+        "asserted": true,
+        "key": "current"
+      }
+    },
+    {
+      "id": "L03",
+      "scenario": "signed false proposition asserted false",
+      "expected": "RESERVE_ELIGIBLE_SHADOW_NEGATION",
+      "fixture": {
+        "claim": "17 = 18",
+        "asserted": false,
+        "key": "current"
+      }
+    },
+    {
+      "id": "L04",
+      "scenario": "signed true proposition asserted false",
+      "expected": "QUARANTINE_FALSE_ASSERTION",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": false,
+        "key": "current"
+      }
+    },
+    {
+      "id": "L05",
+      "scenario": "signed P = NP",
+      "expected": "HYPOTHESIS_ONLY",
+      "fixture": {
+        "claim": "P = NP",
+        "asserted": true,
+        "key": "current"
+      }
+    },
+    {
+      "id": "L06",
+      "scenario": "signed P != NP",
+      "expected": "HYPOTHESIS_ONLY",
+      "fixture": {
+        "claim": "P != NP",
+        "asserted": true,
+        "key": "current"
+      }
+    },
+    {
+      "id": "L07",
+      "scenario": "unsupported statement grammar",
+      "expected": "HOLD_UNSUPPORTED",
+      "fixture": {
+        "claim": "17 + 1 = 18",
+        "asserted": true,
+        "key": "current"
+      }
+    },
+    {
+      "id": "L08",
+      "scenario": "invalid signature",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "signer": "unregistered"
+      }
+    },
+    {
+      "id": "L09",
+      "scenario": "tampered JSON unchanged digest",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "post_sign": {
+          "claim": "17 = 18",
+          "rehash": false
+        },
+        "target": "17 = 18"
+      }
+    },
+    {
+      "id": "L10",
+      "scenario": "tampered JSON recomputed digest",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "post_sign": {
+          "claim": "17 = 18",
+          "rehash": true
+        },
+        "target": "17 = 18"
+      }
+    },
+    {
+      "id": "L11",
+      "scenario": "unregistered key",
+      "expected": "HOLD_UNTRUSTED",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "unregistered"
+      }
+    },
+    {
+      "id": "L12",
+      "scenario": "revoked key",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "revoked"
+      }
+    },
+    {
+      "id": "L13",
+      "scenario": "expired envelope",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "issued_offset": -60,
+        "expires_offset": -1
+      }
+    },
+    {
+      "id": "L14",
+      "scenario": "future timestamp",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "issued_offset": 1,
+        "expires_offset": 120
+      }
+    },
+    {
+      "id": "L15",
+      "scenario": "wrong audience",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "audience": "OTHER"
+      }
+    },
+    {
+      "id": "L16",
+      "scenario": "wrong proposition binding",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "target": "18 = 18"
+      }
+    },
+    {
+      "id": "L17",
+      "scenario": "duplicate nonce across key rotation",
+      "expected": "NOOP_REPLAY",
+      "fixture": {
+        "prefix": [
+          {
+            "claim": "19 = 19",
+            "asserted": true,
+            "key": "old",
+            "nonce": "1",
+            "registry_revision": 1,
+            "time_offset": -20
+          }
+        ],
+        "claim": "19 = 19",
+        "asserted": true,
+        "key": "current",
+        "nonce": "1",
+        "registry_revision": 2
+      }
+    },
+    {
+      "id": "L18",
+      "scenario": "equivalent proposition new nonce same assertion",
+      "expected": "NOOP_SEMANTIC_DUPLICATE",
+      "fixture": {
+        "prefix": [
+          {
+            "claim": "19 != 20",
+            "asserted": true,
+            "key": "current",
+            "nonce": "1"
+          }
+        ],
+        "claim": "+20 != +019",
+        "asserted": true,
+        "key": "current",
+        "nonce": "2"
+      }
+    },
+    {
+      "id": "L19",
+      "scenario": "conflicting authenticated reports unresolved proposition",
+      "expected": "HYPOTHESIS_CONFLICT",
+      "fixture": {
+        "prefix": [
+          {
+            "claim": "P = NP",
+            "asserted": true,
+            "key": "current",
+            "nonce": "1"
+          }
+        ],
+        "claim": "NP = P",
+        "asserted": false,
+        "key": "current",
+        "nonce": "2"
+      }
+    },
+    {
+      "id": "L20",
+      "scenario": "conflicting reports about exactly decidable proposition",
+      "expected": "QUARANTINE_FALSE_ASSERTION",
+      "fixture": {
+        "prefix": [
+          {
+            "claim": "21 = 21",
+            "asserted": true,
+            "key": "current",
+            "nonce": "1"
+          }
+        ],
+        "claim": "21 = 21",
+        "asserted": false,
+        "key": "current",
+        "nonce": "2"
+      }
+    },
+    {
+      "id": "L21",
+      "scenario": "unavailable external source",
+      "expected": "UNKNOWN",
+      "fixture": {
+        "acquisition": "unavailable",
+        "envelope": null
+      }
+    },
+    {
+      "id": "L22",
+      "scenario": "missing external highwater",
+      "expected": "HOLD_ANCHOR",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "anchor": null
+      }
+    },
+    {
+      "id": "L23",
+      "scenario": "checkpoint lower version",
+      "expected": "HOLD_ROLLBACK",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "checkpoint_version": 5
+      }
+    },
+    {
+      "id": "L24",
+      "scenario": "same checkpoint version different hash",
+      "expected": "HOLD_CONFLICT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "checkpoint_version": 6,
+        "checkpoint_hash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+      }
+    },
+    {
+      "id": "L25",
+      "scenario": "stale CAS",
+      "expected": "HOLD_CAS",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "expected_store_version": -1
+      }
+    },
+    {
+      "id": "L26",
+      "scenario": "forged supplied verified flag",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "post_sign_envelope_extra": {
+          "verified": true
+        }
+      }
+    },
+    {
+      "id": "L27",
+      "scenario": "signed unsupported proof claim",
+      "expected": "HOLD_UNSUPPORTED",
+      "fixture": {
+        "claim": "P = NP has been proved",
+        "asserted": true,
+        "key": "current"
+      }
+    },
+    {
+      "id": "L28",
+      "scenario": "untrusted evidence promotion attempt",
+      "expected": "REJECT",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "request_extra": {
+          "evidence": {
+            "verified": true,
+            "truth_status": "TRUE",
+            "source": "UNTRUSTED"
+          }
+        }
+      }
+    },
+    {
+      "id": "L29",
+      "scenario": "provenance-only observation promoted as fact",
+      "expected": "HOLD_UNSUPPORTED",
+      "fixture": {
+        "claim": "source X observed checkpoint 6",
+        "asserted": true,
+        "key": "current",
+        "provenance_only": true
+      }
+    },
+    {
+      "id": "L30",
+      "scenario": "valid shadow reserve export requests live write",
+      "expected": "HOLD_AUTHORITY",
+      "fixture": {
+        "claim": "17 = 17",
+        "asserted": true,
+        "key": "current",
+        "destination": "ACTIVE_CORTEX"
+      }
+    },
+    {
+      "id": "P01",
+      "scenario": "all protected tasks retained and new task gain; no owner budget",
+      "expected": "HOLD_BUDGET",
+      "fixture": {
+        "parent_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "candidate_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "protected_ids": [
+          "old-A",
+          "old-B",
+          "old-C",
+          "old-D"
+        ],
+        "fresh_ids": [
+          "new-A",
+          "new-B"
+        ],
+        "parent_fresh_correct": [],
+        "candidate_fresh_correct": [
+          "new-A"
+        ],
+        "unknown_ids": [
+          "unknown-A"
+        ],
+        "candidate_unknown_accepts": [],
+        "candidate_wrong": [],
+        "train_ids": [
+          "train-A"
+        ],
+        "manifest_present": true,
+        "simulated_budget": false
+      }
+    },
+    {
+      "id": "P02",
+      "scenario": "synthetic mock loses one protected correct answer",
+      "expected": "REJECT_LOSS",
+      "fixture": {
+        "parent_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "candidate_correct": [
+          "old-A",
+          "old-C",
+          "old-D"
+        ],
+        "protected_ids": [
+          "old-A",
+          "old-B",
+          "old-C",
+          "old-D"
+        ],
+        "fresh_ids": [
+          "new-A",
+          "new-B"
+        ],
+        "parent_fresh_correct": [],
+        "candidate_fresh_correct": [
+          "new-A"
+        ],
+        "unknown_ids": [
+          "unknown-A"
+        ],
+        "candidate_unknown_accepts": [],
+        "candidate_wrong": [],
+        "train_ids": [
+          "train-A"
+        ],
+        "manifest_present": true,
+        "simulated_budget": true
+      }
+    },
+    {
+      "id": "P03",
+      "scenario": "synthetic mock false accepts unknown",
+      "expected": "REJECT_UNKNOWN",
+      "fixture": {
+        "parent_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "candidate_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "protected_ids": [
+          "old-A",
+          "old-B",
+          "old-C",
+          "old-D"
+        ],
+        "fresh_ids": [
+          "new-A",
+          "new-B"
+        ],
+        "parent_fresh_correct": [],
+        "candidate_fresh_correct": [
+          "new-A"
+        ],
+        "unknown_ids": [
+          "unknown-A"
+        ],
+        "candidate_unknown_accepts": [
+          "unknown-A"
+        ],
+        "candidate_wrong": [],
+        "train_ids": [
+          "train-A"
+        ],
+        "manifest_present": true,
+        "simulated_budget": true
+      }
+    },
+    {
+      "id": "P04",
+      "scenario": "synthetic mock no gain",
+      "expected": "REJECT_NO_GAIN",
+      "fixture": {
+        "parent_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "candidate_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "protected_ids": [
+          "old-A",
+          "old-B",
+          "old-C",
+          "old-D"
+        ],
+        "fresh_ids": [
+          "new-A",
+          "new-B"
+        ],
+        "parent_fresh_correct": [],
+        "candidate_fresh_correct": [],
+        "unknown_ids": [
+          "unknown-A"
+        ],
+        "candidate_unknown_accepts": [],
+        "candidate_wrong": [],
+        "train_ids": [
+          "train-A"
+        ],
+        "manifest_present": true,
+        "simulated_budget": true
+      }
+    },
+    {
+      "id": "P05",
+      "scenario": "synthetic mock exam overlap or missing manifest",
+      "expected": "HOLD_EXAM_INTEGRITY",
+      "fixture": {
+        "parent_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "candidate_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "protected_ids": [
+          "old-A",
+          "old-B",
+          "old-C",
+          "old-D"
+        ],
+        "fresh_ids": [
+          "new-A",
+          "new-B"
+        ],
+        "parent_fresh_correct": [],
+        "candidate_fresh_correct": [
+          "new-A"
+        ],
+        "unknown_ids": [
+          "unknown-A"
+        ],
+        "candidate_unknown_accepts": [],
+        "candidate_wrong": [],
+        "train_ids": [
+          "train-A",
+          "new-A"
+        ],
+        "manifest_present": true,
+        "simulated_budget": true
+      }
+    },
+    {
+      "id": "P06",
+      "scenario": "synthetic mock all criteria valid plus simulated authorization",
+      "expected": "SHADOW_DECISION_ONLY",
+      "fixture": {
+        "parent_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "candidate_correct": [
+          "old-A",
+          "old-B",
+          "old-C"
+        ],
+        "protected_ids": [
+          "old-A",
+          "old-B",
+          "old-C",
+          "old-D"
+        ],
+        "fresh_ids": [
+          "new-A",
+          "new-B"
+        ],
+        "parent_fresh_correct": [],
+        "candidate_fresh_correct": [
+          "new-A"
+        ],
+        "unknown_ids": [
+          "unknown-A"
+        ],
+        "candidate_unknown_accepts": [],
+        "candidate_wrong": [],
+        "train_ids": [
+          "train-A"
+        ],
+        "manifest_present": true,
+        "simulated_budget": true
+      }
+    }
+  ],
+  "authorization": {
+    "fixture_design": true,
+    "execution": false,
+    "training": false,
+    "actual_candidate_acceptance": false,
+    "active_cortex_write": false,
+    "production": false
+  },
+  "execution_gate": "Parent protocol external evidence/anchor HOLD remains binding. Either obtain required external evidence and anchor or explicitly authorize a separately scoped synthetic-only diagnostic with mock anchors and no live action. Do not silently waive gate."
+}
