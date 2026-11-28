@@ -1,0 +1,63 @@
+{
+  "schema": "janus.uap_tachyon.selective_instrumental_immunity.contract.v1",
+  "date": "2026-11-28",
+  "source_commit": "c243a358b5ce2c19b236d8d79cb67fecefe46896",
+  "pins": {
+    "research/uap_poss1/janus_uap_tachyon_r18h_adversarial_physical_exam.py": "c872195cc55735f0adac6f2a7b807568a471c6c6",
+    "registry/uap/JANUS-UAP-TACHYON-R1.8H-ADVERSARIAL-PHYSICAL-EXAM-RESULT-2026-11-28-v1.0.json": "9b6266c359592c63b36487ddb6f8044588f17c12",
+    "registry/uap/JANUS-UAP-TACHYON-R1.8G-PHYSICAL-DISCRIMINATION-RESULT-2026-11-28-v1.0.json": "9eb25718bccd4380a6ad1e12e828ff8b02ed445a",
+    "data/JANUS-DEEP-ANALYSIS-5D-SPIRAL-ORIGIN-PRIME-ORACLE-PROTOCOL-2026-08-21-v2.1.json": "b4922c58fde2254fa625f80d5e0de07d9aec3293",
+    "EYE/r4_1/eye_r4_1_minimum_witness_set_solver.py": "0ee15caf20d1303a242f1cf7c2f308c5533cf348",
+    "research/uap_poss1/janus_uap_tachyon_r18a_primary_evidence.py": "7d9a4ae0f410bdb0d92e68d140c0fd91804d7f3e",
+    "research/uap_poss1/janus_uap_tachyon_r19_causal_identifiability.py": "afc0d946312ce062fadf6a440c47cf361a0811a7",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9-CAUSAL-IDENTIFIABILITY-CONTRACT-2026-11-28-v1.0.json": "aab80af33ae3a9987d952a885a19e0d1d5fdef2a",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9-CAUSAL-IDENTIFIABILITY-RESULT-2026-11-28-v1.0.json": "ad235d72f83de7def599f235fb54f8a17cf2f4ca",
+    "research/uap_poss1/janus_uap_tachyon_r19a_instrumental_immunity.py": "a637eab40356dba0ecee46c8e552e321438be0f7",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9A-INSTRUMENTAL-IMMUNITY-CONTRACT-2026-11-28-v1.0.json": "dab692b6f94ae6243aa8b76a49ed35b547a1cf06",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9A-INSTRUMENTAL-IMMUNITY-RESULT-2026-11-28-v1.0.json": "d871fc66b858202980f23aca827cc0854296f071"
+  },
+  "training": {
+    "scope": "Legacy four simulator classes are provenance-coded morphology proxies, not causal labels. Train candidate on exposed families 0–9; separate calibration 0–9 with fresh seed. Fresh family 10–12 test only, both frozen parents tested identically. Not external blind. Candidate ensemble weights simplex step .25 of frozen R19/R19A/new model; choose by calibration only, penalize minimum SLOW/INSTRUMENTAL/PERIODIC recall, macro secondary; global confidence threshold from fixed grid .5–.95 select maximum coverage subject to >=.85 accepted accuracy, <=.05 instrumental false physical acceptance and <=.05 mixed acceptance; if no eligible threshold use 1.01. Regression tests old 3–4 and 7–9 exposed, report separately, no tuning. Fresh gates macro>=.75, slow>=.90, instrumental>=.75, periodic>=.90, coverage>=.50, accepted accuracy>=.85, false acceptance bounds, nonregression relative best parent SLOW/PERIODIC and R19A instrumental within 5pp on fresh same input. No production promotion.",
+    "train": 8000,
+    "calibration": 2400,
+    "holdout": 1800
+  },
+  "sources": {
+    "kepler": {
+      "ids": [
+        "007198959",
+        "008462852",
+        "011446443"
+      ],
+      "root": "https://mast.stsci.edu/api/v0.1/Download/file?uri=",
+      "epochs": [
+        "2009166043257",
+        "2009259160929"
+      ],
+      "selection": "Reacquire all six exact R19A hashes. Keep time and cadence, raw SAP/PDC, SAP_BKG, MOM_CENTR1/2, POS_CORR1/2 when present, quality bits raw. Maximal contiguous good time runs with no missing rows or time interpolation; disjoint 129 blocks in each run. All windows descriptive, strict zero-quality gate separately, per-bit counts; per-channel Pearson correlation only if finite and variable. Align distinct stars by CADENCENO and same epoch; report shared flags/quality association, distinct sources but shared spacecraft not independent instruments. No causal attribution."
+    },
+    "gwosc": {
+      "event": "GW150914",
+      "url_root": "https://gwosc.org/eventapi/json/GWTC-1-confident/GW150914/v3/",
+      "files": [
+        "H-H1_GWOSC_4KHZ_R1-1126259447-32.hdf5",
+        "L-L1_GWOSC_4KHZ_R1-1126259447-32.hdf5"
+      ],
+      "gps_start": 1126259447,
+      "rate": 4096,
+      "n": 131072,
+      "role": "Independent real synchronized gravitational-wave strain, ordinary astrophysical control only. Verify GPSstart, duration, sample spacing, quality where present. Bandpass 35-250 Hz on full record; event window fixed GPS1126259462.20–1126259462.55, compare normalized cross correlation with sign ambiguity and lags +/-10ms; off-event windows predeclared. No FTL inference, correlation lag not time-of-flight.",
+      "normalization": "Exact R19A replay. Off-event PSD fit only intervals 0–8 and 24–32s, Welch 2s 50% overlap, average two PSDs per detector, positive relative floor, 35–250Hz band via FFT and cosine taper full record, separate heldout event 15.20–15.55 and 32 non-overlap background windows in 8–14 and 17–24 s (18+20 possible, cap32). No PSD training overlap with backgrounds, filtering global nonlocal edge caveat. Compare old unwhitened and whitened identical windows, event rank empirical descriptive no p-value, known delay scale synthetic control, quality masks record. No matched filter claim or independent new event."
+    },
+    "galileo": {
+      "paper": "https://arxiv.org/abs/2610.06922",
+      "metadata_api": "https://api.crossref.org/works?query.bibliographic=An%20Assessment%20of%20the%20Triangulation%20Capabilities%20of%20a%20Multi-Site%20All-Sky%20Infrared%20Camera%20Array&rows=5",
+      "zenodo_api": "https://zenodo.org/api/records?q=%22Triangulation%20Capabilities%22&size=20",
+      "role": "Reacquire exact paper SHA, extract complete data availability paragraph page22 and embedded link annotations; exact title Crossref/Zenodo and additional DataCite API arXiv identifier query, no arbitrary download. Catalog only if exact match or explicit source link. Raw arrays not admitted without provenance, timestamps calibration and common event.",
+      "pdf": "https://arxiv.org/pdf/2610.06922"
+    }
+  },
+  "geometry": "Frozen R18H inv function via AST, independent known-answer cases: unit 2-sphere R=2 K=4; flat Rindler, FLRW flat de Sitter 4D R=12H² K=24H⁴; 2D sphere transformed phi=P+a theta (R=2 K=4). Compare scalar/sign, reject nonsymmetric/singular. Hold integration; not external independent reviewer, new analytic cases.",
+  "causal": "Construct observationally identical intensity profiles from distinct emission histories (intrinsic amplitude vs variable transmission plus constant emitter; camera gain equivalent). Explicit forward map and reverse candidate sets; EYE current no unique separator, counterfactual proposed calibrations only. 5D chain retains all alternatives and reversible ordering, no physical time inversion. Separate UAP admissible synchronized pairs from GWOSC ordinary pairs. No production or weight promotion.",
+  "ambiguity": "Morphology decisions distinct from physical cause. Exact identical observable under different histories must ABSTAIN causally, even at high confidence. For real inputs all cause decisions HOLD; quality flag and shared-sensor correlation not unique cause."
+}
