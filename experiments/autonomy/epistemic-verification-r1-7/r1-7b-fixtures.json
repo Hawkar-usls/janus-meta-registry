@@ -1,0 +1,179 @@
+{
+  "schema": "janus.epistemic.r1_7b.fixtures.v1",
+  "status": "AUTHORIZED_TWO_RUNS",
+  "owner_instruction": "Разрешаю подготовку, реализацию и запуск R1.7B: 32 синтетических испытания, два отдельных GitHub Actions запуска, наследование R1.7A, граф доказательств, пересмотр знаний, защита от циклического самообоснования и восстановление истории. Без обучения, G3, production и записи в активный Cortex.",
+  "parent_proposal_blob": "9262231c7c1f7839629d956919a09ef158a9266f",
+  "vault_blob": "0837d378bb48f592402176a89cab3ff1334b067b",
+  "parent_executor_blob": "9f92c6506e4c528f02293e3a43a6ef4f626b8d04",
+  "cases": [
+    {
+      "id": "R01",
+      "fixture": "mock A, no ground -> add source s1",
+      "expected": "VERIFIED"
+    },
+    {
+      "id": "R02",
+      "fixture": "disable s1",
+      "expected": "SUSPENDED"
+    },
+    {
+      "id": "R03",
+      "fixture": "enable s1",
+      "expected": "VERIFIED/REVERIFIED"
+    },
+    {
+      "id": "R04",
+      "fixture": "exact assertion 17 = 18, true",
+      "expected": "REFUTED"
+    },
+    {
+      "id": "R05",
+      "fixture": "same proposition, new scope correction asserted false",
+      "expected": "VERIFIED; old REFUTED remains"
+    },
+    {
+      "id": "R06",
+      "fixture": "replay same event id and bytes",
+      "expected": "NOOP"
+    },
+    {
+      "id": "R07",
+      "fixture": "R1.7A signed envelope rev1 historical vs rev2 at NOW+20",
+      "expected": "historical verified/current revoked"
+    },
+    {
+      "id": "R08",
+      "fixture": "parent arithmetic crystals independent proof; mock source A revoked",
+      "expected": "arithmetic unchanged/A suspended"
+    },
+    {
+      "id": "R09",
+      "fixture": "A has s1 and independent s2; revoke s1",
+      "expected": "VERIFIED, reliance changes"
+    },
+    {
+      "id": "R10",
+      "fixture": "unauthorized trust enable",
+      "expected": "HOLD_AUTHORITY"
+    },
+    {
+      "id": "R11",
+      "fixture": "conflicting signed P=NP assertions",
+      "expected": "UNRESOLVED"
+    },
+    {
+      "id": "R12",
+      "fixture": "parent signed false assertion and exact opposite proof",
+      "expected": "REFUTED"
+    },
+    {
+      "id": "R13",
+      "fixture": "valid signed arithmetic assertion plus wrong proposed result",
+      "expected": "HOLD_PROOF"
+    },
+    {
+      "id": "R14",
+      "fixture": "proof scope/claim mismatch",
+      "expected": "HOLD_BINDING"
+    },
+    {
+      "id": "R15",
+      "fixture": "A ground -> B -> C; revoke ground",
+      "expected": "A,B,C suspended"
+    },
+    {
+      "id": "R16",
+      "fixture": "A->B,A->C,B AND C->E; D->E alternative; revoke A",
+      "expected": "D,E verified; A,B,C suspended"
+    },
+    {
+      "id": "R17",
+      "fixture": "A<->B and C->C without ground",
+      "expected": "none verified"
+    },
+    {
+      "id": "R18",
+      "fixture": "A<->B with seed A and D independent; remove A seed",
+      "expected": "A,B suspended; D remains"
+    },
+    {
+      "id": "R19",
+      "fixture": "compare immutable previous revisions and parent evidence bytes",
+      "expected": "unchanged"
+    },
+    {
+      "id": "R20",
+      "fixture": "mutate revision and evidence independently",
+      "expected": "root differs"
+    },
+    {
+      "id": "R21",
+      "fixture": "delete revision and rewire edge separately",
+      "expected": "root differs"
+    },
+    {
+      "id": "R22",
+      "fixture": "rewrite event and rehash internal chain",
+      "expected": "external pin conflict"
+    },
+    {
+      "id": "R23",
+      "fixture": "two processes same root, distinct event ids",
+      "expected": "one commit one CAS hold"
+    },
+    {
+      "id": "R24",
+      "fixture": "exit 71 after current pointer update",
+      "expected": "pre-state"
+    },
+    {
+      "id": "R25",
+      "fixture": "exit 72 after graph+history write",
+      "expected": "pre-state"
+    },
+    {
+      "id": "R26",
+      "fixture": "exit 73 after commit then replay",
+      "expected": "one event"
+    },
+    {
+      "id": "R27",
+      "fixture": "fresh runner parent vault and successor ZIP",
+      "expected": "exact bytes, parent and state"
+    },
+    {
+      "id": "R28",
+      "fixture": "replay every accepted event from migration",
+      "expected": "full state matches"
+    },
+    {
+      "id": "R29",
+      "fixture": "parent sequence offered as successor",
+      "expected": "HOLD_ROLLBACK"
+    },
+    {
+      "id": "R30",
+      "fixture": "same seq altered root, wrong parent, missing pin/state",
+      "expected": "HOLD_CONFLICT/HOLD_UNKNOWN"
+    },
+    {
+      "id": "R31",
+      "fixture": "false/unresolved/replay/live destination",
+      "expected": "no promotion or unauthorized change"
+    },
+    {
+      "id": "R32",
+      "fixture": "mock candidate drops unaffected ID",
+      "expected": "REJECT_LOSS"
+    }
+  ],
+  "scope": "Graph tokens explicitly MOCK_SUPPORT_ONLY; no inference of real facts. Mock ground certificates bind exact scope/node/source; edges use exact prereq set and target, synthetic rule certificate; fixed point from empty. Arithmetic separately recomputed from original signed envelopes with historical key and independent comparator. Historical original bytes immutable. New signed synthetic reports use ephemeral keys, fixed clock, no external identity. All mutations use local SQLite CAS; new revision on status or support change; event replay deterministic. Negative controls include missing authority, binding, conflicting unresolved, invalid proof. Two runs maximum, 28 A + 4 B. No retry without fresh approval. No live action.",
+  "authorization": {
+    "runs": 2,
+    "training": false,
+    "G3": false,
+    "production": false,
+    "active_cortex_write": false,
+    "automatic_dispatch": false
+  }
+}
