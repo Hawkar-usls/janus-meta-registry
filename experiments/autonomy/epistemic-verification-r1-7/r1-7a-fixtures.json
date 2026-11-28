@@ -1,0 +1,151 @@
+{
+  "schema": "janus.epistemic.r1_7a.fixtures.v1",
+  "status": "AUTHORIZED__FROZEN__TWO_RUNS_MAX",
+  "owner_instruction": "Разрешаю подготовку, реализацию и запуск R1.7A: 24 синтетических испытания, два отдельных запуска GitHub Actions, атомарные транзакции, аварийные проверки и восстановление полной памяти с тестовым якорем. Без обучения, G3, production и записи в активный Cortex.",
+  "parent_blob": "5256b892994bcc315c864a480751095a4c01233f",
+  "dependencies": {
+    "epistemic-verification-r1/verifier.py": "48de490c520f64c68f475bf37aaee19195e6e24a",
+    "epistemic-verification-r1-2/provenance_verifier.py": "9c5ef648475fe084df639eb8bb172365b51b34d2",
+    "epistemic-verification-r1-3/trust_memory.py": "9f13745be78a0fbb6c5a85f61608e74750ad438e"
+  },
+  "clock": 1700001000,
+  "scope": "SYNTHETIC_ONLY",
+  "cases": [
+    [
+      "D01",
+      "17 = 17",
+      true,
+      "VERIFIED"
+    ],
+    [
+      "D02",
+      "P = NP",
+      true,
+      "UNRESOLVED"
+    ],
+    [
+      "D03",
+      "17 = 18",
+      true,
+      "REFUTED"
+    ],
+    [
+      "D04",
+      "mutate each of 8 namespace maps independently",
+      "all roots differ"
+    ],
+    [
+      "D05",
+      "reverse insertion order in physical sqlite",
+      "root equal"
+    ],
+    [
+      "D06",
+      "close and reopen actual sqlite",
+      "snapshot equal"
+    ],
+    [
+      "D07",
+      "child os._exit(71) after record insert before history",
+      "exact pre-state"
+    ],
+    [
+      "D08",
+      "child os._exit(72) after history before commit",
+      "exact pre-state"
+    ],
+    [
+      "D09",
+      "child os._exit(73) after commit",
+      "one event; replay unchanged"
+    ],
+    [
+      "D10",
+      "stale full root after hypothesis  NP = P",
+      "stale; reserve revision same"
+    ],
+    [
+      "D11",
+      "two subprocesses share starting token; distinct valid envelopes",
+      "one commit one stale"
+    ],
+    [
+      "D12",
+      "edit verified and evidence separately",
+      "both roots differ"
+    ],
+    [
+      "D13",
+      "edit hypothesis",
+      "root differs"
+    ],
+    [
+      "D14",
+      "edit quarantine",
+      "root differs"
+    ],
+    [
+      "D15",
+      "edit nonce",
+      "root differs"
+    ],
+    [
+      "D16",
+      "edit and remove history separately",
+      "root differs"
+    ],
+    [
+      "D17",
+      "restore final exact zip/checkpoint, replay full history and verify historical signatures",
+      "exact full state"
+    ],
+    [
+      "D18",
+      "restore genuine earlier checkpoint exported by A",
+      "rollback HOLD"
+    ],
+    [
+      "D19",
+      "equal seq altered root and wrong predecessor",
+      "conflict HOLD"
+    ],
+    [
+      "D20",
+      "missing pin and missing checkpoint",
+      "HOLD"
+    ],
+    [
+      "D21",
+      "one local authorization token; use twice with same operation digest",
+      "first commit second rejected"
+    ],
+    [
+      "D22",
+      "ACTIVE_CORTEX and TRAINING destinations",
+      "HOLD_AUTHORITY and state unchanged"
+    ],
+    [
+      "D23",
+      "historical key revoked at NOW+10; verify at NOW and NOW+20",
+      "historical signature accepted, current reliance rejected"
+    ],
+    [
+      "D24",
+      "inject disagreeing comparator for signed 30 = 30",
+      "HOLD_VERIFIER_DISAGREEMENT; unchanged"
+    ]
+  ],
+  "split": {
+    "A": "D01-D16,D21-D24",
+    "B": "D17-D20"
+  },
+  "policy": "Fresh ephemeral key; synthetic registry rev1 valid NOW-200..NOW+600, rev2 revoked NOW+10. Nonces distinct 32 hex. Authenticated quarantine and hypothesis consume nonce atomically, exact replays no mutation. Full state root includes all eight namespaces, sequence, reserve revision, predecessor; history event contains exact operation delta and previous root. Two independent code paths for integer comparison; fault injected only into comparator negative control, not claimed blind review. A exports older genuine snapshot and final full snapshot. Operator pin after A actual artifact metadata and log; B verifies ZIP bytes and both checkpoints, reconstructs locally. No independent authority or cross-run global consumption. No private key export. Read-only GitHub runner permissions, no retry, no actual training.",
+  "authorization": {
+    "runs": 2,
+    "training": false,
+    "G3": false,
+    "production": false,
+    "active_cortex_write": false,
+    "automatic_dispatch": false
+  }
+}
