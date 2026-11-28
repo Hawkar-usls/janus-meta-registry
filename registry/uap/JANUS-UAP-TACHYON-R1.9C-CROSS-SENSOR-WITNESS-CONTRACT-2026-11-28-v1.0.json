@@ -1,0 +1,83 @@
+{
+  "schema": "janus.uap_tachyon.cross_sensor_witness.contract.v1",
+  "date": "2026-11-28",
+  "source_commit": "1215a48389dd7fb6c21be696501cf2a210b17459",
+  "pins": {
+    "research/uap_poss1/janus_uap_tachyon_r18h_adversarial_physical_exam.py": "c872195cc55735f0adac6f2a7b807568a471c6c6",
+    "registry/uap/JANUS-UAP-TACHYON-R1.8H-ADVERSARIAL-PHYSICAL-EXAM-RESULT-2026-11-28-v1.0.json": "9b6266c359592c63b36487ddb6f8044588f17c12",
+    "registry/uap/JANUS-UAP-TACHYON-R1.8G-PHYSICAL-DISCRIMINATION-RESULT-2026-11-28-v1.0.json": "9eb25718bccd4380a6ad1e12e828ff8b02ed445a",
+    "data/JANUS-DEEP-ANALYSIS-5D-SPIRAL-ORIGIN-PRIME-ORACLE-PROTOCOL-2026-08-21-v2.1.json": "b4922c58fde2254fa625f80d5e0de07d9aec3293",
+    "EYE/r4_1/eye_r4_1_minimum_witness_set_solver.py": "0ee15caf20d1303a242f1cf7c2f308c5533cf348",
+    "research/uap_poss1/janus_uap_tachyon_r18a_primary_evidence.py": "7d9a4ae0f410bdb0d92e68d140c0fd91804d7f3e",
+    "research/uap_poss1/janus_uap_tachyon_r19_causal_identifiability.py": "afc0d946312ce062fadf6a440c47cf361a0811a7",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9-CAUSAL-IDENTIFIABILITY-CONTRACT-2026-11-28-v1.0.json": "aab80af33ae3a9987d952a885a19e0d1d5fdef2a",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9-CAUSAL-IDENTIFIABILITY-RESULT-2026-11-28-v1.0.json": "ad235d72f83de7def599f235fb54f8a17cf2f4ca",
+    "research/uap_poss1/janus_uap_tachyon_r19a_instrumental_immunity.py": "a637eab40356dba0ecee46c8e552e321438be0f7",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9A-INSTRUMENTAL-IMMUNITY-CONTRACT-2026-11-28-v1.0.json": "dab692b6f94ae6243aa8b76a49ed35b547a1cf06",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9A-INSTRUMENTAL-IMMUNITY-RESULT-2026-11-28-v1.0.json": "d871fc66b858202980f23aca827cc0854296f071",
+    "research/uap_poss1/janus_uap_tachyon_r19b_selective_immunity.py": "8967f278c6b4d3c35709bacbdcb3b9212233b682",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9B-SELECTIVE-INSTRUMENTAL-IMMUNITY-CONTRACT-2026-11-28-v1.0.json": "4f1a7ad477107c9e43eb6288fbac9c9ce97e1254",
+    "registry/uap/JANUS-UAP-TACHYON-R1.9B-SELECTIVE-INSTRUMENTAL-IMMUNITY-RESULT-2026-11-28-v1.0.json": "935b994fbc4f3ccdd9da8b9a56668dcf5dd1a396"
+  },
+  "training": {
+    "scope": "Experimental waveform morphology proxy; not native RETINA weights. Known 0–12 train, independent seeded calibration same families; new families 13–15 untouched by training/threshold fitting, but authored in same script (not externally blind). 10400 training,3120 calibration,1800 fresh test, exact R19/R19A/R19B comparisons and exposed 10–12 regression. Binary SLOW/INSTRUMENTAL specialist reallocates their combined probability mass, preserving PERIODIC/MIXED scores. Choose specialist blend weight from 0,.25,.5,.75,1 by worst SLOW/INSTRUMENTAL calibration recall, then macro. Per-class thresholds grid .65,.75,.85,.95,1.01 choose maximum calibration coverage subject to overall accepted accuracy>=.85, instrumental false-physical proxy <=.05, mixed false acceptance<=.05; prefer threshold for SLOW conservatively on ties. Frozen before test. Test gates as R19B; no physical labels from waveform.",
+    "gates": "SLOW>=.9 PERIODIC>=.9 INST>=.75 accepted>=.85 coverage>=.5 instrumental false proxy acceptance<=.05 mixed<=.05 causal false conclusions zero. Both parent and new family subgroup metrics; no promotion."
+  },
+  "sources": {
+    "kepler": {
+      "ids": [
+        "007198959",
+        "008462852",
+        "011446443"
+      ],
+      "root": "https://mast.stsci.edu/api/v0.1/Download/file?uri=",
+      "epochs": [
+        "2009166043257",
+        "2009259160929"
+      ],
+      "selection": "Reacquire all six exact R19A hashes. Keep time and cadence, raw SAP/PDC, SAP_BKG, MOM_CENTR1/2, POS_CORR1/2 when present, quality bits raw. Maximal contiguous good time runs with no missing rows or time interpolation; disjoint 129 blocks in each run. All windows descriptive, strict zero-quality gate separately, per-bit counts; per-channel Pearson correlation only if finite and variable. Align distinct stars by CADENCENO and same epoch; report shared flags/quality association, distinct sources but shared spacecraft not independent instruments. No causal attribution.",
+      "quality_manual": "https://archive.stsci.edu/files/live/sites/mast/files/home/missions-and-data/kepler/_documents/KSCI-19116-002.pdf",
+      "quality_mapping": "Appendix A revised table 2-3, bit positions zero-indexed. Starred bits 0,1,2,3,5,6,8,12,14,15,16 previously used to gap data; use as diagnostic mask only, not guarantee other flags harmless. Unknown flags held. Count strict and starred-clean windows, flags and SAP vs background/centroid/position correlations; compare flagged and unflagged, preserve cadence no imputation. Three sources one spacecraft, not independent sensors."
+    },
+    "gwosc": {
+      "event": "GW150914",
+      "url_root": "https://gwosc.org/eventapi/json/GWTC-1-confident/GW150914/v3/",
+      "files": [
+        "H-H1_GWOSC_4KHZ_R1-1126259447-32.hdf5",
+        "L-L1_GWOSC_4KHZ_R1-1126259447-32.hdf5"
+      ],
+      "gps_start": 1126259447,
+      "rate": 4096,
+      "n": 131072,
+      "role": "Independent real synchronized gravitational-wave strain, ordinary astrophysical control only. Verify GPSstart, duration, sample spacing, quality where present. Bandpass 35-250 Hz on full record; event window fixed GPS1126259462.20–1126259462.55, compare normalized cross correlation with sign ambiguity and lags +/-10ms; off-event windows predeclared. No FTL inference, correlation lag not time-of-flight.",
+      "normalization": "Exact R19A replay. Off-event PSD fit only intervals 0–8 and 24–32s, Welch 2s 50% overlap, average two PSDs per detector, positive relative floor, 35–250Hz band via FFT and cosine taper full record, separate heldout event 15.20–15.55 and 32 non-overlap background windows in 8–14 and 17–24 s (18+20 possible, cap32). No PSD training overlap with backgrounds, filtering global nonlocal edge caveat. Compare old unwhitened and whitened identical windows, event rank empirical descriptive no p-value, known delay scale synthetic control, quality masks record. No matched filter claim or independent new event.",
+      "new_events": [
+        {
+          "id": "GW151226",
+          "version": 2,
+          "gps": 1135136350.65
+        },
+        {
+          "id": "GW170104",
+          "version": 2,
+          "gps": 1167559936.6
+        }
+      ],
+      "protocol": "Replay R19B exact PSD algorithm and controls, verify GW150914 rank and correlations; new events retrieve official GWTC-1 JSON strain records exactly 32s 4096Hz H1/L1, validate GPS and HDF5 sample arrays. Same 0–8/24–32 PSD, same 32 background starts and 0.35s event window ending at catalog GPS+0.05 (GW150914 unchanged 15.20), same band/taper/lag range. Rank descriptive only. Cross-detector mismatched event vs first background negative, no significance claim. Record quality keys, not independent clock calibration."
+    },
+    "galileo": {
+      "paper": "https://arxiv.org/abs/2610.06922",
+      "metadata_api": "https://api.crossref.org/works?query.bibliographic=An%20Assessment%20of%20the%20Triangulation%20Capabilities%20of%20a%20Multi-Site%20All-Sky%20Infrared%20Camera%20Array&rows=5",
+      "zenodo_api": "https://zenodo.org/api/records?q=%22Triangulation%20Capabilities%22&size=20",
+      "role": "Reacquire exact paper SHA, extract complete data availability paragraph page22 and embedded link annotations; exact title Crossref/Zenodo and additional DataCite API arXiv identifier query, no arbitrary download. Catalog only if exact match or explicit source link. Raw arrays not admitted without provenance, timestamps calibration and common event.",
+      "pdf": "https://arxiv.org/pdf/2610.06922",
+      "request": "Prepare English author request draft for synchronized raw arrays, timestamps/uncertainty, camera calibration, track association, ADS-B reference, data license and citation, no personal data or exact sensitive site coordinates requested; no send, no invented recipient. Data available on request per pinned PDF page22. Repeat catalog discovery; no bypass."
+    }
+  },
+  "geometry": "Frozen R18H inv function via AST, independent known-answer cases: unit 2-sphere R=2 K=4; flat Rindler, FLRW flat de Sitter 4D R=12H² K=24H⁴; 2D sphere transformed phi=P+a theta (R=2 K=4). Compare scalar/sign, reject nonsymmetric/singular. Hold integration; not external independent reviewer, new analytic cases.",
+  "causal": "Construct observationally identical intensity profiles from distinct emission histories (intrinsic amplitude vs variable transmission plus constant emitter; camera gain equivalent). Explicit forward map and reverse candidate sets; EYE current no unique separator, counterfactual proposed calibrations only. 5D chain retains all alternatives and reversible ordering, no physical time inversion. Separate UAP admissible synchronized pairs from GWOSC ordinary pairs. No production or weight promotion.",
+  "ambiguity": "Morphology decisions distinct from physical cause. Exact identical observable under different histories must ABSTAIN causally, even at high confidence. For real inputs all cause decisions HOLD; quality flag and shared-sensor correlation not unique cause.",
+  "cross_sensor": {
+    "scope": "Construct paired toy histories with identical primary profile under intrinsic vs instrument gain; independent reference channels generated by explicit equations, not actual sensors. Compare morphology-only/known independent witness/withheld witness/shared failure domain. EYE R4.1 solver with two independent separators per pair; current and prospective, two actual synthetic witnesses only when declared provenance independent. No physical inference on real #56, KEPLER or LIGO from classifier. Report conditional identifiability not universal causality."
+  }
+}
