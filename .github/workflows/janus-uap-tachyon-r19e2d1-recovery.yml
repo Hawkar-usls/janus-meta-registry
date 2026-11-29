@@ -1,0 +1,100 @@
+name: JANUS R1.9E.2D.1 reproducibility recovery
+on:
+  push:
+    branches: [research/uap-tachyon-r19e2d1-reproducibility-recovery-20261129]
+    paths:
+      - 'research/uap_poss1/janus_uap_tachyon_r19e2d1_recovery.py'
+      - 'registry/uap/JANUS-UAP-TACHYON-R1.9E.2D.1-REPRODUCIBILITY-RECOVERY-CONTRACT-2026-11-29-v1.0.json'
+      - '.github/workflows/janus-uap-tachyon-r19e2d1-recovery.yml'
+permissions:
+  contents: read
+jobs:
+  recover:
+    strategy:
+      fail-fast: false
+      matrix:
+        slot: [a,b,c]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      RECOVERY_SLOT: ${{ matrix.slot }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.18'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6
+      - name: Exact recovery across CPU dispatch variants
+        run: |
+          set -euo pipefail
+          s=research/uap_poss1/janus_uap_tachyon_r19e2d1_recovery.py
+          python "$s" sample native /tmp/recovery
+          NPY_DISABLE_CPU_FEATURES="AVX512F,AVX512_SKX,AVX512_CLX,AVX512_CNL,AVX512_ICL,AVX512_SPR" python "$s" sample no_avx512 /tmp/recovery
+          NPY_DISABLE_CPU_FEATURES="AVX2,FMA3,AVX512F,AVX512_SKX,AVX512_CLX,AVX512_CNL,AVX512_ICL,AVX512_SPR" python "$s" sample no_avx2 /tmp/recovery
+          python "$s" sample scalar_exp /tmp/recovery
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: recovery-${{ matrix.slot }}
+          path: /tmp/recovery/
+          if-no-files-found: error
+  aggregate:
+    needs: recover
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.18'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: recovery-*
+          path: /tmp/variants
+      - name: Recover exact archive
+        run: |
+          python research/uap_poss1/janus_uap_tachyon_r19e2d1_recovery.py merge /tmp/variants /tmp/receipt
+      - name: Repeat original 1800 scenarios only on fully verified archive
+        run: |
+          python research/uap_poss1/janus_uap_tachyon_r19e2d1_recovery.py replay /tmp/receipt /tmp/receipt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r19e2d1-recovery-receipts
+          path: /tmp/receipt/
+          if-no-files-found: error
+  publish:
+    needs: aggregate
+    if: always() && needs.aggregate.result != 'skipped' && github.ref == 'refs/heads/research/uap-tachyon-r19e2d1-reproducibility-recovery-20261129'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: r19e2d1-recovery-receipts
+          path: /tmp/receipt
+      - name: Archive recovery receipts on dedicated branch
+        run: |
+          set -euo pipefail
+          target=registry/uap/r19e2d1-recovery
+          mkdir -p "$target"
+          test -f /tmp/receipt/recovery-report.json
+          test -f /tmp/receipt/historical-observations.jsonl.gz
+          cp /tmp/receipt/* "$target/"
+          git add -- "$target"
+          git config user.name 'JANUS Reproducibility Recovery'
+          git config user.email 'actions@users.noreply.github.com'
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'JANUS R1.9E.2D.1 archive recovery and exam receipts'
+          git push origin HEAD:refs/heads/research/uap-tachyon-r19e2d1-reproducibility-recovery-20261129
