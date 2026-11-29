@@ -1,0 +1,74 @@
+{
+  "schema": "janus.epistemic.r1_7c2a.fixtures.v1",
+  "status": "AUTHORIZED_ONE_WORKFLOW_TWO_JOBS",
+  "owner_instruction": "Разрешаю подготовку, реализацию и запуск R1.7C.2A: шесть синтетических испытаний C29–C34, один workflow с двумя отдельными GitHub Actions runners, создание и запись только в epistemic-distributed-cas-research с существующими полномочиями. Без force push, новых токенов, удалённых пробуждений, обучения, G3, production и записи в активный Cortex.",
+  "parent_protocol_blob": "e5d24cb00fd2e5b0108fe47882d91d824907971b",
+  "repo": "Hawkar-usls/janus-meta-registry",
+  "branch": "epistemic-distributed-cas-research",
+  "scope": "SYNTHETIC_RESEARCH_ONLY",
+  "experiment": "R1.7C.2A-01",
+  "genesis": {
+    "schema": "janus.epistemic.cas.state.v1",
+    "experiment": "R1.7C.2A-01",
+    "sequence": 0,
+    "parent_root": "0000000000000000000000000000000000000000000000000000000000000000",
+    "ledger": [],
+    "knowledge": {},
+    "learning_authority": false
+  },
+  "payloads": {
+    "A": {
+      "key": "synthetic-A",
+      "value": "17=17"
+    },
+    "B": {
+      "key": "synthetic-B",
+      "value": "19!=20"
+    },
+    "crash": {
+      "key": "never-published",
+      "value": "synthetic"
+    }
+  },
+  "barrier": "Both runners upload exact ready record including prepared child SHA, common parent SHA/root and C32 local interruption evidence; each downloads peer ready from same run by artifact metadata, confirms remote genesis unchanged, publishes go record, waits peer go then attempts ordinary non-force push. Each uploads push receipt and reads peer receipt before independent remote reconciliation. Bounded 65s polling per barrier; no extra job, retry, dispatch, merge, or force. If any barrier or credential fails, stop with HOLD.",
+  "cases": [
+    {
+      "id": "C29",
+      "expected": "two prepared children; both push; one success before injected exit, other explicit non-fast-forward rejection"
+    },
+    {
+      "id": "C30",
+      "expected": "fresh remote SHA + stale root, unchanged remote"
+    },
+    {
+      "id": "C31",
+      "expected": "one remote child of common parent, one ledger event, losing child absent"
+    },
+    {
+      "id": "C32",
+      "expected": "A child exits 71 after local commit and before push; B independently observes common head before go"
+    },
+    {
+      "id": "C33",
+      "expected": "winning push child exits 73 after successful git push; peer and local parent reconcile exact accepted SHA/root; no additional write"
+    },
+    {
+      "id": "C34",
+      "expected": "losing runner exact replay NOOP_REPLAY, changed same event HOLD_CONFLICT, unchanged remote"
+    }
+  ],
+  "authorization": {
+    "workflow_runs": 1,
+    "runner_jobs": 2,
+    "branch_write": true,
+    "training": false,
+    "G3": false,
+    "production": false,
+    "active_cortex_write": false,
+    "force": false,
+    "remote_dispatch": false,
+    "new_tokens": false,
+    "permissions_change": false,
+    "external_anchor_write": false
+  }
+}
