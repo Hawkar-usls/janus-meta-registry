@@ -1,0 +1,230 @@
+{
+  "schema": "janus.epistemic.r1_7c1.fixtures.v1",
+  "status": "AUTHORIZED_ONE_SYNTHETIC_RUN",
+  "owner_instruction": "Разрешаю подготовку, реализацию и запуск R1.7C.1: 28 синтетических криптографических испытаний, конечные доказательства, подписанная область применимости и пересмотр доверия. Только GitHub Actions, без обучения, G3, production, записи в активный Cortex и расширения полномочий.",
+  "parent_proposal_blob": "05280ccc8d2c8281d9fbc110acb932b169d6b1cb",
+  "parent_vault_blob": "c5b9d87d253b3432847c2a5f42318e552fcd8883",
+  "scope": "SYNTHETIC_FORMAL_V1",
+  "context": "R1.7C.1",
+  "clock": 1700001000,
+  "grounds": {
+    "G": [
+      "17",
+      "=",
+      "17"
+    ],
+    "H": [
+      "19",
+      "!=",
+      "20"
+    ],
+    "F": [
+      "17",
+      "=",
+      "18"
+    ]
+  },
+  "rules": {
+    "g_a": {
+      "premises": [
+        "G"
+      ],
+      "conclusion": "A"
+    },
+    "h_a": {
+      "premises": [
+        "H"
+      ],
+      "conclusion": "A"
+    },
+    "a_b": {
+      "premises": [
+        "A"
+      ],
+      "conclusion": "B"
+    },
+    "b_a": {
+      "premises": [
+        "B"
+      ],
+      "conclusion": "A"
+    },
+    "ab_c": {
+      "premises": [
+        "A",
+        "B"
+      ],
+      "conclusion": "C"
+    },
+    "x_y": {
+      "premises": [
+        "X"
+      ],
+      "conclusion": "Y"
+    },
+    "y_x": {
+      "premises": [
+        "Y"
+      ],
+      "conclusion": "X"
+    },
+    "z_z": {
+      "premises": [
+        "Z"
+      ],
+      "conclusion": "Z"
+    }
+  },
+  "cases": [
+    {
+      "id": "C01",
+      "fixture": "valid signed G",
+      "expected": "ACCEPT_GROUND"
+    },
+    {
+      "id": "C02",
+      "fixture": "flip one signature byte",
+      "expected": "REJECT_SIGNATURE"
+    },
+    {
+      "id": "C03",
+      "fixture": "alter signed nonce without digest update",
+      "expected": "REJECT_DIGEST"
+    },
+    {
+      "id": "C04",
+      "fixture": "alter signed nonce and rehash",
+      "expected": "REJECT_SIGNATURE"
+    },
+    {
+      "id": "C05",
+      "fixture": "unregistered signer",
+      "expected": "HOLD_UNTRUSTED"
+    },
+    {
+      "id": "C06",
+      "fixture": "rev2 revokes signer s1; current check",
+      "expected": "HOLD_REVOKED"
+    },
+    {
+      "id": "C07",
+      "fixture": "certificate registry revision 99",
+      "expected": "HOLD_REGISTRY"
+    },
+    {
+      "id": "C08",
+      "fixture": "same issuer+nonce; exact replay and conflicting signed payload",
+      "expected": "NOOP_REPLAY/HOLD_REPLAY_CONFLICT"
+    },
+    {
+      "id": "C09",
+      "fixture": "G->A->B; independent finite witness",
+      "expected": "VERIFIED"
+    },
+    {
+      "id": "C10",
+      "fixture": "A AND B -> C; missing B subcase",
+      "expected": "VERIFIED/HOLD_MISSING"
+    },
+    {
+      "id": "C11",
+      "fixture": "G->A and H->A alternatives; G unavailable",
+      "expected": "VERIFIED via H"
+    },
+    {
+      "id": "C12",
+      "fixture": "A->B without A",
+      "expected": "HOLD_MISSING"
+    },
+    {
+      "id": "C13",
+      "fixture": "X->Y->X no ground",
+      "expected": "UNRESOLVED"
+    },
+    {
+      "id": "C14",
+      "fixture": "Z->Z no ground",
+      "expected": "UNRESOLVED"
+    },
+    {
+      "id": "C15",
+      "fixture": "G->A->B->A; export B witness; inject cyclic child",
+      "expected": "VERIFIED/REJECT_WITNESS"
+    },
+    {
+      "id": "C16",
+      "fixture": "signed g_a with conclusion B; false signed F; tampered witness rank",
+      "expected": "HOLD_RULE/HOLD_FALSE/REJECT_WITNESS"
+    },
+    {
+      "id": "C17",
+      "fixture": "scope and context exact signed binding",
+      "expected": "ACCEPT_GROUND"
+    },
+    {
+      "id": "C18",
+      "fixture": "scope changed and digest recomputed; separately signed wrong scope",
+      "expected": "REJECT_SIGNATURE/HOLD_BINDING"
+    },
+    {
+      "id": "C19",
+      "fixture": "polarity altered and digest recomputed",
+      "expected": "REJECT_SIGNATURE"
+    },
+    {
+      "id": "C20",
+      "fixture": "signed wrong context",
+      "expected": "HOLD_BINDING"
+    },
+    {
+      "id": "C21",
+      "fixture": "signed wrong ordered premises or conclusion",
+      "expected": "HOLD_RULE"
+    },
+    {
+      "id": "C22",
+      "fixture": "signed F true then explicit signed correction F false same scope linked to original cert hash",
+      "expected": "REFUTED original/VERIFIED correction; both bytes preserved"
+    },
+    {
+      "id": "C23",
+      "fixture": "historical rev1 signature vs current rev2 revoked signer",
+      "expected": "HISTORICAL_OK/HOLD_REVOKED"
+    },
+    {
+      "id": "C24",
+      "fixture": "G s1 sole ground; edges s2; revoke s1 with signed rev2",
+      "expected": "SUSPENDED"
+    },
+    {
+      "id": "C25",
+      "fixture": "H s2 alternative; revoke s1",
+      "expected": "VERIFIED via H"
+    },
+    {
+      "id": "C26",
+      "fixture": "authenticated rev3 restores s1; reevaluate sole support",
+      "expected": "REVERIFIED"
+    },
+    {
+      "id": "C27",
+      "fixture": "forged registry, wrong predecessor, same rev replay",
+      "expected": "HOLD_REGISTRY; state unchanged"
+    },
+    {
+      "id": "C28",
+      "fixture": "revoked signer arithmetic truth independently rechecked",
+      "expected": "TRUE with source reliance SUSPENDED, not REFUTED"
+    }
+  ],
+  "contract": "Ephemeral Ed25519 signer keys s1/s2 and separate synthetic registry authority, unknown key not enrolled. Registry rev1 effective NOW, rev2 NOW+10 s1 inactive, rev3 NOW+20 s1 active. Exact predecessor digest and monotonic rev; registry signatures checked with pinned authority. Cert nonce 32 lowercase hex; canonical typed claims and signed scope/context, ordered premise statement IDs and evidence digest of exact ground/rule; separate proof checker uses independent integer normalization and recursive rank validation. Fixed synthetic rules are axioms of declared finite toy theory, not external facts. Corrections signed with explicit predecessor certificate ID and opposite polarity. Historical documents never overwritten; current reliance separate. SQLite transaction for authenticated registry and revision history; no distributed CAS/anchor exam. One GitHub Actions job, CPU <=5min; no automatic retry. 28 expected decisions must all match; no live interfaces. C29-C48 untouched.",
+  "authorization": {
+    "runs": 1,
+    "training": false,
+    "G3": false,
+    "production": false,
+    "active_cortex_write": false,
+    "external_anchor_write": false,
+    "permissions_change": false
+  }
+}
