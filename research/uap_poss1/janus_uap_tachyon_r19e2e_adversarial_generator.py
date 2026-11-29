@@ -26,7 +26,7 @@ def generate(p):
                     if family=="MISSING_CHECKS" and j>=2:continue
                     drift=b*x+a
                     wrong=family in ("ONE_FAULT","TWO_FAULTS","THREE_FAULTS") and j<{"ONE_FAULT":1,"TWO_FAULTS":2,"THREE_FAULTS":3}.get(family,0)
-                    if wrong:drift=drift-.85*x
+                    if wrong:drift=drift+.85*x
                     if family=="COMMON_CLOCK_INDEPENDENT_CHECK" and j<2:drift=drift+.85*x
                     if family=="COMMON_CLOCK_ALL_CHECKS":drift=drift+.85*x
                     if method=="RECIPROCAL_EXCHANGE":
