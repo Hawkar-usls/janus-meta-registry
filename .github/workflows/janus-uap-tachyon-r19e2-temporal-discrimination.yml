@@ -1,0 +1,73 @@
+name: JANUS R1.9E.2 temporal discrimination
+on:
+  push:
+    branches: [research/uap-tachyon-r19e2-temporal-discrimination-20261129]
+    paths:
+      - 'research/uap_poss1/janus_uap_tachyon_r19e2_temporal_discrimination.py'
+      - 'registry/uap/JANUS-UAP-TACHYON-R1.9E.2-TEMPORAL-DISCRIMINATION-CONTRACT-2026-11-29-v1.0.json'
+      - '.github/workflows/janus-uap-tachyon-r19e2-temporal-discrimination.yml'
+  pull_request:
+    branches: [research/uap-tachyon-r19e1-epistemic-trust-20261129]
+    paths:
+      - 'research/uap_poss1/janus_uap_tachyon_r19e2_temporal_discrimination.py'
+      - '.github/workflows/janus-uap-tachyon-r19e2-temporal-discrimination.yml'
+permissions:
+  contents: read
+jobs:
+  exam:
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/uap-tachyon-r19e2-temporal-discrimination-20261129')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6
+      - name: Frozen synthetic exam
+        run: |
+          set -euo pipefail
+          python -m py_compile research/uap_poss1/janus_uap_tachyon_r19e2_temporal_discrimination.py
+          python research/uap_poss1/janus_uap_tachyon_r19e2_temporal_discrimination.py | tee /tmp/r19e2-summary.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r19e2-temporal-discrimination
+          path: |
+            /tmp/r19e2-summary.json
+            registry/uap/JANUS-UAP-TACHYON-R1.9E.2-TEMPORAL-DISCRIMINATION-RESULT-2026-11-29-v1.0.json
+          if-no-files-found: warn
+  publish:
+    needs: exam
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/research/uap-tachyon-r19e2-temporal-discrimination-20261129'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r19e2-temporal-discrimination
+          path: /tmp/r19e2
+      - name: Publish receipt on research branch only
+        run: |
+          set -euo pipefail
+          target='registry/uap/JANUS-UAP-TACHYON-R1.9E.2-TEMPORAL-DISCRIMINATION-RESULT-2026-11-29-v1.0.json'
+          f="$(find /tmp/r19e2 -type f -name "$(basename "$target")")"
+          test -f "$f"
+          python -m json.tool "$f" >/dev/null
+          cp "$f" "$target"
+          git add -- "$target"
+          git config user.name 'JANUS Temporal Exam'
+          git config user.email 'actions@users.noreply.github.com'
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'JANUS R1.9E.2 synthetic exam receipt'
+          git push origin HEAD:refs/heads/research/uap-tachyon-r19e2-temporal-discrimination-20261129
