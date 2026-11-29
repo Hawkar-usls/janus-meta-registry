@@ -21,6 +21,7 @@ def extract(path,names):
     if {n.name for n in fs}!=names:raise RuntimeError("FUNCTION_PIN")
     exec(compile(ast.Module(body=fs,type_ignores=[]),str(path),"exec"),globals())
 extract(R/"pinned_epistemic_r12_provenance.py",{"enc","digest","openssl","checked","key_fingerprint","sign"})
+pin(R/"janus_uap_tachyon_r19e_witness_authenticity.py","97336c7fe2e64fc4665d1933eab0b9b56f9705b9")
 extract(R/"janus_uap_tachyon_r19e_witness_authenticity.py",{"sha","dig","require","verify","make","vote"})
 roles=("SOURCE","GAIN","EXTERNAL");N=129
 ZERO="0"*64
@@ -75,6 +76,9 @@ def transaction(db,expected,change):
 def admit(db,expected,rr,pubs,authority,event,u,pack,tm):
     def change(s):
         sp=s["spaces"];reg=sp["registry"]["chain"][-1];m=sp["registry"]["manifest"]
+        previous=None
+        for revision in sp["registry"]["chain"]:
+            require(registry_ok(revision,previous,pubs,authority),"REGISTRY_CHAIN");previous=revision
         provenance(m,reg,pubs,authority);require(len(pack)==3,"MISSING")
         checked_rows=[]
         for packet,w in pack:
