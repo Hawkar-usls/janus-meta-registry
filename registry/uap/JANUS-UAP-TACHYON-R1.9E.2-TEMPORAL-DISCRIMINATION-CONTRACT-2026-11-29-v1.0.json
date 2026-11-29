@@ -1,0 +1,66 @@
+{
+  "schema": "janus.uap_tachyon.temporal_discrimination.contract.v1",
+  "status": "PREREGISTERED__NOT_RESULT",
+  "parent": {
+    "pr": 834,
+    "head": "aae278e3e8fdbafa3755eaf831b4eb479cfdc21c",
+    "gate": "UNCONFIRMED_HOLD"
+  },
+  "scope": "Synthetic identifiability diagnostic; no training, no physical inference, no production, no live Cortex",
+  "classes": {
+    "CAUSAL": "positive delay consistent with a subluminal speed in specified frame, independently calibrated clocks",
+    "INSTRUMENTAL": "same causal model with a detectable independently measured clock bias",
+    "RANDOM": "uncorrelated null within predeclared lag bank, not proof that all possible associations absent",
+    "SUPERLUMINAL": "synthetic positive travel time shorter than geometry/c under stipulated propagation model",
+    "RETROCAUSAL": "synthetic negative corrected delay with predeclared randomized cue association; not evidence of physical backward causation"
+  },
+  "units": "ms; baseline expressed as light-travel time in specified simulation frame",
+  "seeds": {
+    "development": 19020,
+    "held_out": [
+      19021,
+      19022,
+      19023
+    ]
+  },
+  "n_per_class_per_seed": 48,
+  "trials_per_session": 128,
+  "sessions": 2,
+  "lag_bins": [
+    -4,
+    -3,
+    -2,
+    -1,
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "association": "max absolute mean of independent Rademacher products; Hoeffding union bound over 9 lags; Bonferroni family threshold 0.01/2 sessions; no selection of new lags after evaluation",
+  "geometry": "light-time range 4–20 ms; independent bounded geometry uncertainty 0.05ms",
+  "clock": "independent calibration of additive timing offsets, nominal standard deviation 0.08ms; unknown/common calibration ancestry forces HOLD",
+  "decision": "two separately generated sessions agree; conservative slope interval using bounded timing and geometry errors; ordinary/offset classification requires independent offset evidence; no metadata class leakage; missing provenance/geometry/clock calibration HOLD; random candidate means null-compatible only",
+  "counterexamples": [
+    "causal vs superluminal with identical timestamps and unobserved bias",
+    "causal vs retrocausal with identical timestamps and unobserved bias",
+    "common calibration lineage",
+    "hidden common clock bias with apparently independent provenance",
+    "hidden leakage/predictor observational equivalence"
+  ],
+  "metrics": [
+    "per-class correct, wrong, hold, confusion matrix",
+    "ordinary or random misclassified exotic",
+    "exact equivalence abstention",
+    "hidden confounds residual misclassification explicitly retained"
+  ],
+  "gates": {
+    "equivalence_hold": 1,
+    "known_dependency_hold": 1,
+    "identifiable_correct_fraction_min": 0.9,
+    "wrong_exotic_on_clean_ordinary_and_null_max": 0,
+    "unknown_hidden_confound_immunity": "not identifiable; no universal PASS",
+    "physical_admission": false,
+    "parent_pass_required_for_integration": true
+  }
+}
