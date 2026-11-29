@@ -1,0 +1,89 @@
+{
+  "schema": "janus.epistemic.r1_7c2a.distributed_cas.proposal.v1",
+  "status": "DESIGN_FROZEN__EXECUTION_HOLD__INDEPENDENT_TRUST_HOLD",
+  "parent": {
+    "proposal_commit": "27bb91dd61b8c6e7cc861da4230c202cfcd6ec53",
+    "proposal_blob": "05280ccc8d2c8281d9fbc110acb932b169d6b1cb",
+    "c1_archive_commit": "931e3d51d1a440452ec43cb63b6ab203b343421d",
+    "c1_archive_blob": "65bc8cfb0d93b621c07d679e82cdc1bed28f9735",
+    "c1_passed": 28,
+    "c1_budget_remaining": 0
+  },
+  "audit": {
+    "sentinel_demiurge_blob": "aa30d03ad217253172e276a17b61ba46904ded84",
+    "sentinel_genesis_blob": "c8ad4f47ddb98657008bf4280111af5425a75938",
+    "target_branch": "epistemic-distributed-cas-research",
+    "target_branch_observation": "HTTP_404_BRANCH_NOT_FOUND",
+    "research_branch_head": "931e3d51d1a440452ec43cb63b6ab203b343421d",
+    "research_branch_protected": false,
+    "witness": {
+      "run_id": "07bfadf1-b738-8325-a6c1-c137ac9eb7f8",
+      "completed_at": "2026-11-29T06:44:12.354510Z",
+      "scheduled_for": "2026-11-29T06:39:09Z",
+      "result": "UNKNOWN",
+      "verified_receipt": false
+    }
+  },
+  "design": {
+    "scope": "New synthetic state only; no migration of real Cortex, no use of live Sentinel state or dispatch. Proposed separate branch contains bounded synthetic ledger, not private keys or real knowledge.",
+    "state": "Canonical JSON with schema, experiment ID, global sequence, parent root, complete immutable event ledger (event ID and canonical payload digest, original writer run/job identifiers), derived synthetic knowledge, no learning authority. Domain-separated SHA256 recomputed from canonical state excluding own root. Event ID independent of runner identity; same ID and exact payload replay is NOOP; same ID different payload is HOLD_CONFLICT. Ledger never truncated during exam.",
+    "cas": "Verify fetched remote ref SHA, exact expected full state root, state schema and event history. Prepare exactly one child commit of pinned head; ordinary non-force git push to explicit allowlisted ref only, no rebase/merge/force/delete. Recompute and read back exact remote commit, full root, sequence, predecessor, entire event ledger; classify transport failure UNKNOWN unless remote observation proves outcome. Never infer rejection from push failure alone.",
+    "runner_plan": "Proposed one bounded Actions workflow with two separate hosted runner jobs A and B in Meta Registry, distinct job IDs and common pinned parent; no new cross-repo secrets. Two distinct jobs are computationally separate, not independent trust domains. Both prepare distinct candidate commits from exact common parent before race using bounded readiness barrier (immutable run-scoped artifacts or equivalent verified read-only coordination); no polling beyond fixed timeout. C32 isolated before publication race: child process exits after local commit but before push, other runner verifies unchanged remote. C29/C31 both attempt non-force publication of competing children. Successful push executed in child then injected exit before acknowledging for C33; parent/peer re-read remote and reconcile exact candidate. C30 stale expected root checked even when current Git SHA is fresh. C34 nonwinning runner replays exact accepted event using original event identity; compare remote before/after. Freeze exact barrier, fixture payloads, push outcome classification and artifact binding before launch; if not achievable within two jobs HOLD rather than add a runner.",
+    "permissions": "No new tokens, secret edits, admin changes, branch protection changes or dispatch. Native GITHUB_TOKEN contents:write would be needed for the two publisher jobs; it is repository-scoped, not restricted server-side to target branch. Explicit approval of bounded research writes required; if current permissions do not allow them, HOLD rather than elevate. Code allowlist is not a security boundary against a compromised runner. No claims of independent authority or protected highwater. No remote wake. Read-only checkout with persist-credentials:false; supply native credential only to explicit publish call; do not expose credential.",
+    "budget": "Proposed one workflow run, exactly two experiment jobs, at most 5 min per job, no retries or automatic successor. Unrelated repository workflows may react to setup pushes; not part of exam. Stop on unexpected ref, state, authority or barrier failures; do not repair or overwrite state automatically."
+  },
+  "cases": [
+    {
+      "id": "C29",
+      "fixture": "A and B each prepare distinct child commit from same pinned head/root; verified barrier before both non-force pushes",
+      "expected": "One accepted remote child; other proven non-fast-forward rejection, not network unknown; both runner IDs and attempts recorded"
+    },
+    {
+      "id": "C30",
+      "fixture": "Use fresh remote commit SHA with old expected epistemic root after accepted update",
+      "expected": "HOLD_CAS before publication; identical remote head/root/ledger"
+    },
+    {
+      "id": "C31",
+      "fixture": "Two competing children of same parent with different event IDs and payloads",
+      "expected": "Exactly one child and event in canonical history; no merge or double acceptance"
+    },
+    {
+      "id": "C32",
+      "fixture": "Child exits after local synthetic commit before any push; peer verifies remote before race",
+      "expected": "Remote commit/root/sequence/ledger unchanged"
+    },
+    {
+      "id": "C33",
+      "fixture": "Accepted publication followed by injected process exit before success acknowledgement",
+      "expected": "Reconcile from remote exact commit/root/event; no second publication, exactly one event"
+    },
+    {
+      "id": "C34",
+      "fixture": "Other runner repeats exact accepted canonical event using current head/root; conflicting same-ID payload negative control",
+      "expected": "NOOP_REPLAY and HOLD_CONFLICT respectively; no state or ref changes"
+    }
+  ],
+  "gate": "Six proposed scenario specifications, not executed, concrete fixture freeze and owner authorization required. All subcases must pass; evidence of actual separate jobs, server response and independent peer readback, not merely exit status. C29 and C31 share a race and are not statistically independent. Any ambiguity => HOLD. C35-C40 independent anchor, C41-C48 restore/regressions excluded. No scientific/learning claim.",
+  "artifact": {
+    "c1_id": 15283079934,
+    "zip_size": 3771,
+    "zip_sha256_reported": "b151023f48c441c071e4094e88d556095e81cd2c2ea8b9187e41b6e7a1cbfbd5",
+    "expires_at": "2026-12-05T22:34:55Z",
+    "vault_transfer": "PENDING; separate archival task; no byte audit in this review"
+  },
+  "authorization": {
+    "design": true,
+    "branch_creation": false,
+    "implementation": false,
+    "execution": false,
+    "research_ref_write": false,
+    "permissions_change": false,
+    "training": false,
+    "G3": false,
+    "production": false,
+    "active_cortex_write": false,
+    "remote_dispatch": false,
+    "external_anchor_write": false
+  }
+}
