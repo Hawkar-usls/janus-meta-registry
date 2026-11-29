@@ -1,0 +1,83 @@
+name: JANUS R1.9E.1A trust bridge diagnostics
+on:
+  push:
+    branches: [research/uap-tachyon-r19e1-epistemic-trust-20261129]
+    paths:
+      - 'research/uap_poss1/janus_uap_tachyon_r19e1_*.py'
+      - 'research/uap_poss1/pinned_epistemic_r17c1/**'
+      - '.github/workflows/janus-uap-tachyon-r19e1-trust-bridge.yml'
+  pull_request:
+    branches: [research/uap-tachyon-r19e-witness-authenticity-20261129]
+    paths:
+      - 'research/uap_poss1/janus_uap_tachyon_r19e1_*.py'
+      - 'research/uap_poss1/pinned_epistemic_r17c1/**'
+      - '.github/workflows/janus-uap-tachyon-r19e1-trust-bridge.yml'
+      - 'registry/uap/JANUS-UAP-TACHYON-R1.9E.1-*'
+permissions:
+  contents: read
+jobs:
+  bridge:
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/uap-tachyon-r19e1-epistemic-trust-20261129')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6
+      - name: Native formal diagnostic replay
+        run: |
+          set -euo pipefail
+          python -I research/uap_poss1/pinned_epistemic_r17c1/cryptographic_immunity_c1.py | tee /tmp/r17c1-replay.jsonl
+      - name: Three-role synthetic bridge exam
+        if: always()
+        run: |
+          set -euo pipefail
+          python research/uap_poss1/janus_uap_tachyon_r19e1_trust_bridge.py | tee /tmp/r19e1-bridge.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r19e1a-trust-diagnostics
+          path: |
+            /tmp/r17c1-replay.jsonl
+            /tmp/r19e1-bridge.json
+            ${{ runner.temp }}/r1-7c1-out/proof-evidence.json
+            registry/uap/JANUS-UAP-TACHYON-R1.9E.1A-TRUST-BRIDGE-RESULT-2026-11-29-v1.0.json
+          if-no-files-found: warn
+  physics:
+    if: github.event_name == 'push' || (github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'research/uap-tachyon-r19e1-epistemic-trust-20261129')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 h5py==3.13.0 lalsuite==7.26.1
+      - name: GWOSC physical lag diagnostic
+        run: |
+          set -euo pipefail
+          python -m py_compile research/uap_poss1/janus_uap_tachyon_r19e1_physical_lag.py
+          python research/uap_poss1/janus_uap_tachyon_r19e1_physical_lag.py | tee /tmp/r19e1-physics.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r19e1b-physical-lag
+          path: |
+            /tmp/r19e1-physics.json
+            registry/uap/JANUS-UAP-TACHYON-R1.9E.1B-PHYSICAL-LAG-RESULT-2026-11-29-v1.0.json
+          if-no-files-found: warn
