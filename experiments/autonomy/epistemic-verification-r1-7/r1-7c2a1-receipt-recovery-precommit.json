@@ -1,0 +1,132 @@
+{
+  "schema": "janus.epistemic.r1_7c2a1.recovery.proposal.v1",
+  "status": "DESIGN_FROZEN__READY_FOR_AUTHORIZATION__NOT_EXECUTED",
+  "parent": {
+    "protocol_blob": "e5d24cb00fd2e5b0108fe47882d91d824907971b",
+    "executor_blob": "135571ec25cb99a1ef59b22ca81d48dc557bbddc",
+    "workflow_blob": "6bf33c501b174d271b8f158e25e35d0582fe1958",
+    "run": 46235724771,
+    "jobs": [
+      141261198562,
+      141261198754
+    ],
+    "conclusion": "failure",
+    "attempt": 1,
+    "original_branch": "epistemic-distributed-cas-research",
+    "observed_head": "e020cfcc22f617541bc7d59ad2bb65a4accc6a55",
+    "state_blob": "8f82823bfafcea3dc8a24eeb86f2a6b2b9e2eadb",
+    "state_sequence": 1,
+    "accepted_event": "event-A",
+    "budget_remaining": 0,
+    "passed": 0,
+    "total": 6,
+    "failures": {
+      "A": "HOLD_BARRIER_receipt",
+      "B": "HOLD_PUSH_UNKNOWN"
+    },
+    "artifact_ids": [
+      15300515027,
+      15299503691,
+      15300265829,
+      15299503693,
+      15299329878
+    ]
+  },
+  "guard": {
+    "blocked_run": 46235688600,
+    "blocked_job": 141261088199,
+    "range": "79353729760e45584abbca4207bb21496ed188d3..635d7ac9005e8c69db4bc59a3bd00cf7ba76ceb0",
+    "finding": {
+      "path": "experiments/autonomy/epistemic-verification-r1-7/c2a/exam.py",
+      "line": 95,
+      "category": "sensitive literal under access-token"
+    },
+    "subsequent_run": 46235724613,
+    "subsequent_job": 141261198193,
+    "subsequent_range": "635d7ac9005e8c69db4bc59a3bd00cf7ba76ceb0..f5d369e03aa9524d1874b922c5fd4ce2db8d39af",
+    "subsequent_result": "PASS_DIFFERENT_RANGE_NOT_CLEARANCE",
+    "scanner_blob": "69fe8eb47962a4b3c3e6d396eadbf86e66ecc5dd",
+    "diagnosis": "Likely static heuristic match on runtime authentication construction, not evidence of actual credential exposure. No disabling, exclusions, evasive obfuscation, or scanner changes. Use ordinary documented ephemeral Git authentication (e.g. runtime askpass), no credentials in commits, artifacts, URLs or raw transport logs; pin and run unmodified scanner against all new executable files and persistable evidence before publish. Guard failure is a hard stop; asynchronous successful guard on unrelated diff does not clear prior finding."
+  },
+  "design": {
+    "proposed_branch": "epistemic-distributed-cas-recovery-research",
+    "base": "e020cfcc22f617541bc7d59ad2bb65a4accc6a55",
+    "state": "Separate new experiment ID and state path; retain original C2A state and branch verbatim. New genesis explicitly linked to old evidence but not misrepresented as rollback of v1. Freeze concrete cases, exact fixture/executor/workflow pins and parent before dispatch. One push-triggered workflow, exactly two distinct hosted runner jobs, <=5 min each, no retries or additional dispatch.",
+    "receipt": "Before invoking Git persist bounded intent with candidate, expected ref SHA and root, identity, event digest, attempt_count=0. Once starting one publication set attempt_count=1; record typed exit or timeout/exception, signal, safe fixed diagnostic categories (non-fast-forward, authorization, timeout, unknown, etc.), no raw credential-bearing output. Parent finally emits canonical receipt even if child fails before transport output; missing receipt is never fabricated. Atomic local write; upload with if: always() and explicit missing artifact error. Audit step always attempts read-only reconciliation when feasible, even after failed upload; cannot guarantee if runner destroyed or service unavailable.",
+    "reconcile": "Distinguish transport outcome from observed commit outcome. Fetch explicit ref and verify full state, exact parent, candidate, event ledger and sequence. Pin both ready candidate SHA/root pairs and actual workflow/job/runner identifiers. Same-run artifact digest verification, bounded peer barrier, peer readback independently. Candidate observed exactly = OBSERVED_COMMITTED, peer candidate observed exactly = OBSERVED_NOT_CURRENT; absence of own candidate is not proof of reason or historical nonacceptance under privileged ref rewrite. Parent unchanged = OBSERVED_UNCHANGED, unexpected SHA/root/ancestry = HOLD_CONFLICT, missing readback/receipt = HOLD_UNKNOWN. No rebase, merge, force, automatic retry or second push. C29 strict original requirement explicit non-fast-forward rejection remains; if transport ambiguous, observation only cannot yield full C29 PASS. C31 current single-child state not proof of historical exclusivity without bounded assumptions. Full PASS requires both original criteria and new controls; no weakening.",
+    "scope": "No live Sentinel, no new token, no permissions changes, no remote wake, no actual learning, no G3, no production or active Cortex. Native token is repo-scoped; code ref allowlist not independent security boundary. C35-C40 remain HOLD."
+  },
+  "cases": [
+    {
+      "id": "C29",
+      "expected": "one confirmed successful publication, one explicit non-fast-forward rejection, verified peer receipts"
+    },
+    {
+      "id": "C30",
+      "expected": "fresh Git SHA stale expected root, zero writes"
+    },
+    {
+      "id": "C31",
+      "expected": "two different prepared children, exactly one accepted child and one event in observed lineage"
+    },
+    {
+      "id": "C32",
+      "expected": "exit after local commit before push, both verify unchanged remote before race"
+    },
+    {
+      "id": "C33",
+      "expected": "exit after publication, exact candidate readback, no repeat"
+    },
+    {
+      "id": "C34",
+      "expected": "other runner replay exact event and conflicting payload, no write"
+    }
+  ],
+  "negative_controls": [
+    {
+      "id": "N01",
+      "expected": "simulated lost response after accepted publication; committed observation and no retry",
+      "mode": "INJECTED_LOCAL_TEST_ONLY_NO_EXTRA_REAL_PUSH"
+    },
+    {
+      "id": "N02",
+      "expected": "unclassified transport; preserve UNKNOWN independently of observed candidate",
+      "mode": "INJECTED_LOCAL_TEST_ONLY_NO_EXTRA_REAL_PUSH"
+    },
+    {
+      "id": "N03",
+      "expected": "simulated denied permission; never elevate or retry",
+      "mode": "INJECTED_LOCAL_TEST_ONLY_NO_EXTRA_REAL_PUSH"
+    },
+    {
+      "id": "N04",
+      "expected": "simulated timeout; bounded readback or HOLD",
+      "mode": "INJECTED_LOCAL_TEST_ONLY_NO_EXTRA_REAL_PUSH"
+    },
+    {
+      "id": "N05",
+      "expected": "missing peer receipt; readback attempt and HOLD, never synthetic peer evidence",
+      "mode": "INJECTED_LOCAL_TEST_ONLY_NO_EXTRA_REAL_PUSH"
+    },
+    {
+      "id": "N06",
+      "expected": "remote SHA/root mismatch; HOLD_CONFLICT, no write",
+      "mode": "INJECTED_LOCAL_TEST_ONLY_NO_EXTRA_REAL_PUSH"
+    }
+  ],
+  "gate": "0/6 and 0/6 negative controls executed; separate report of injected versus real observations. All six original scenarios and all six injected controls required. One actual push at most per runner; total at most two. No full credit for UNKNOWN transport; separate evidence of safe recovery. Verify previous branch unchanged after new run. No execution until explicit owner approval.",
+  "authorization": {
+    "design": true,
+    "branch_creation": false,
+    "implementation": false,
+    "execution": false,
+    "research_ref_write": false,
+    "permissions_change": false,
+    "training": false,
+    "G3": false,
+    "production": false,
+    "active_cortex_write": false,
+    "remote_dispatch": false,
+    "external_anchor_write": false
+  }
+}
