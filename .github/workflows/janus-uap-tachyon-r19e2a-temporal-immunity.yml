@@ -1,0 +1,64 @@
+name: JANUS R1.9E.2A temporal immunity
+on:
+  push:
+    branches: [research/uap-tachyon-r19e2a-temporal-immunity-20261129]
+    paths:
+      - 'research/uap_poss1/janus_uap_tachyon_r19e2a_temporal_immunity.py'
+      - 'registry/uap/JANUS-UAP-TACHYON-R1.9E.2A-TEMPORAL-IMMUNITY-CONTRACT-2026-11-29-v1.0.json'
+      - '.github/workflows/janus-uap-tachyon-r19e2a-temporal-immunity.yml'
+permissions:
+  contents: read
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6
+      - name: Frozen signed timing diagnostic
+        run: |
+          set -euo pipefail
+          python -m py_compile research/uap_poss1/janus_uap_tachyon_r19e2a_temporal_immunity.py
+          python research/uap_poss1/janus_uap_tachyon_r19e2a_temporal_immunity.py | tee /tmp/r19e2a-summary.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r19e2a-temporal-immunity
+          path: |
+            /tmp/r19e2a-summary.json
+            registry/uap/JANUS-UAP-TACHYON-R1.9E.2A-TEMPORAL-IMMUNITY-RESULT-2026-11-29-v1.0.json
+          if-no-files-found: error
+  publish:
+    needs: exam
+    if: always() && github.ref == 'refs/heads/research/uap-tachyon-r19e2a-temporal-immunity-20261129'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: r19e2a-temporal-immunity
+          path: /tmp/r19e2a
+      - name: Publish diagnostic receipt only
+        run: |
+          set -euo pipefail
+          target='registry/uap/JANUS-UAP-TACHYON-R1.9E.2A-TEMPORAL-IMMUNITY-RESULT-2026-11-29-v1.0.json'
+          f="$(find /tmp/r19e2a -type f -name "$(basename "$target")")"
+          test -f "$f"
+          python -m json.tool "$f" >/dev/null
+          cp "$f" "$target"
+          git add -- "$target"
+          git config user.name 'JANUS Temporal Immunity'
+          git config user.email 'actions@users.noreply.github.com'
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'JANUS R1.9E.2A synthetic diagnostic receipt'
+          git push origin HEAD:refs/heads/research/uap-tachyon-r19e2a-temporal-immunity-20261129
