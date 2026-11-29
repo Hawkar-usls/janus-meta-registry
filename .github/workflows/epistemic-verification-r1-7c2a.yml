@@ -1,0 +1,64 @@
+name: Epistemic Distributed CAS R1.7C.2A
+on:
+  push:
+    branches: [epistemic-distributed-cas-research]
+    paths:
+      - .github/workflows/epistemic-verification-r1-7c2a.yml
+permissions:
+  contents: read
+jobs:
+  competing-runner:
+    name: CAS runner ${{ matrix.role }}
+    if: github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        role: [A, B]
+    permissions:
+      contents: write
+      actions: read
+    env:
+      ROLE: ${{ matrix.role }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Prepare exact competing child
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git hash-object experiments/autonomy/epistemic-verification-r1-7/c2a/exam.py)" = "135571ec25cb99a1ef59b22ca81d48dc557bbddc"
+          python3 -I experiments/autonomy/epistemic-verification-r1-7/c2a/exam.py prepare
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c2a-ready-${{ matrix.role }}
+          path: ${{ runner.temp }}/c2a/ready.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Verify peer and unchanged remote before publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I experiments/autonomy/epistemic-verification-r1-7/c2a/exam.py go
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c2a-go-${{ matrix.role }}
+          path: ${{ runner.temp }}/c2a/go.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Non-force race with injected post-publication exit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I experiments/autonomy/epistemic-verification-r1-7/c2a/exam.py push
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: c2a-receipt-${{ matrix.role }}
+          path: ${{ runner.temp }}/c2a/receipt.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Cross-check actual remote and replay controls
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I experiments/autonomy/epistemic-verification-r1-7/c2a/exam.py audit
