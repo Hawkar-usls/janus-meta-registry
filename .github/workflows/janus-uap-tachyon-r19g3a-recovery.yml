@@ -1,0 +1,81 @@
+name: JANUS R1.9G.3A spectral recovery and UAP hunt
+on:
+  push:
+    branches: [research/uap-tachyon-r19g3a-spectral-recovery-20261201]
+    paths:
+      - 'research/uap_poss1/janus_uap_tachyon_r19g3a_recovery.py'
+      - 'research/uap_poss1/janus_uap_tachyon_r19g3a_hunt.py'
+      - 'registry/uap/JANUS-UAP-TACHYON-R1.9G.3A-SPECTRAL-RECOVERY-CONTRACT-2026-12-01-v1.0.json'
+      - '.github/workflows/janus-uap-tachyon-r19g3a-recovery.yml'
+permissions:
+  contents: read
+concurrency:
+  group: r19g3a-recovery
+  cancel-in-progress: false
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/janus-lapis
+          ref: f6a30b41fca4ce1dc636909e2c4c14b29891cbaf
+          path: native-lapis
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/TOPA
+          ref: 98a92e8abb4f05c41aae2921f0d956a210a74429
+          path: native-topa
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6 scipy==1.15.3 opencv-python-headless==4.11.0.86 requests==2.32.5 -r native-lapis/requirements-ocean-beetle.txt
+      - name: Validate program syntax
+        run: |
+          python -m py_compile research/uap_poss1/janus_uap_tachyon_r19g3a_recovery.py research/uap_poss1/janus_uap_tachyon_r19g3a_hunt.py
+      - name: Hash-checked spectral recovery and optical replay
+        run: python research/uap_poss1/janus_uap_tachyon_r19g3a_recovery.py
+      - name: Native Beetle TOPA witness scout and gated UAP pass
+        if: always()
+        run: python research/uap_poss1/janus_uap_tachyon_r19g3a_hunt.py native-lapis native-topa
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: r19g3a-recovery-receipt
+          path: registry/uap/r19g3a-recovery/
+          if-no-files-found: error
+  publish:
+    needs: exam
+    if: always() && github.ref == 'refs/heads/research/uap-tachyon-r19g3a-spectral-recovery-20261201'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: r19g3a-recovery-receipt
+          path: /tmp/receipt
+      - name: Publish research diagnostics
+        run: |
+          set -euo pipefail
+          target=registry/uap/r19g3a-recovery
+          test -f /tmp/receipt/result.json
+          python -m json.tool /tmp/receipt/result.json >/dev/null
+          mkdir -p "$target"
+          cp -r /tmp/receipt/. "$target/"
+          git add -- "$target"
+          git config user.name 'JANUS Spectral Discrimination'
+          git config user.email 'actions@users.noreply.github.com'
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'JANUS R1.9G.3A recovery and gated hunt receipts'
+          git push origin HEAD:refs/heads/research/uap-tachyon-r19g3a-spectral-recovery-20261201
