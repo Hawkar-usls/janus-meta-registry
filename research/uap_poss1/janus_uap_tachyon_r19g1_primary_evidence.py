@@ -74,8 +74,9 @@ def get(url,limit):
             require(len(buf)+len(chunk)<=limit and remaining>=0,"BYTE_LIMIT")
             buf.extend(chunk)
         return bytes(buf)
-receipts=[]
-for target in p["sources"]:
+previous=json.loads((O/"latest.json").read_text()) if (O/"latest.json").exists() else None
+receipts=previous["acquisition"] if previous else []
+for target in ([] if previous else p["sources"]):
     t={"target":target["id"],"route":target["route"],"scope":target["scope"],"records":[],"physical_admission":False}
     for rid in target["records"]:
         rec={"record":rid,"files":[]}
@@ -106,6 +107,8 @@ for target in p["sources"]:
                     if n in manifests:require(digest==manifests[n],"PUBLISHER_SHA256")
                     dest=raw/str(rid)/n;dest.parent.mkdir(exist_ok=True);dest.write_bytes(b)
                     entry.update(status="ACQUIRED_CHECKSUM_MATCH",sha256=digest,publisher_sha256_match=n in manifests)
+                    if n.lower().endswith(".csv") and len(b)<=2000000:
+                        q=O/"verified-tables"/str(rid)/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(b)
                     if n.lower().endswith(".csv"):
                         reader=csv.reader(b.decode("utf-8-sig",errors="replace").splitlines());header=next(reader,[]);entry["csv"]={"columns":header,"rows":sum(1 for _ in reader)}
                 except Exception as ex:entry.update(status="HOLD",error=str(ex))
@@ -116,6 +119,6 @@ for target in p["sources"]:
     receipts.append(t)
 # Routing envelopes carry evidence references only; no claim of completed native downstream inference.
 routes=[{"target":t["target"],"organs":t["route"],"files":[{"record":r["record"],"name":f["name"],"sha256":f["sha256"]} for r in t["records"] for f in r["files"] if f["status"]=="ACQUIRED_CHECKSUM_MATCH"],"status":"QUEUED_FOR_RESEARCH_REVIEW","physical_admission":False} for t in receipts]
-run=os.environ.get("GITHUB_RUN_ID","local");result={"schema":"janus.uap.primary_evidence_hunt.result.v1","status":"DISCOVERY_AND_ACQUISITION_DIAGNOSTIC__PHYSICAL_HOLD","run_id":run,"historical_candidates":len(before),"new_candidates":len(rows)-len(before),"total_candidates":len(rows),"canonical_source_groups":len(groups),"scout":summary,"acquisition":receipts,"open_targets":p["open_targets"],"routes":routes,"verified_file_count":sum(len(x["files"]) for x in routes),"remaining_download_budget":remaining,"production":False,"live_cortex_write":False,"physical_admission":False}
+run=os.environ.get("GITHUB_RUN_ID","local");result={"schema":"janus.uap.primary_evidence_hunt.result.v1","status":"DISCOVERY_AND_ACQUISITION_DIAGNOSTIC__PHYSICAL_HOLD","run_id":run,"historical_candidates":len(before),"new_candidates":len(rows)-len(before),"total_candidates":len(rows),"canonical_source_groups":len(groups),"scout":summary,"acquisition":receipts,"open_targets":p["open_targets"],"routes":routes,"verified_file_count":sum(len(x["files"]) for x in routes),"acquisition_reused":bool(previous),"remaining_download_budget":remaining,"production":False,"live_cortex_write":False,"physical_admission":False}
 write(O/"runs"/(run+".json"),result);write(O/"latest.json",result)
 print(json.dumps({k:v for k,v in result.items() if k not in ("acquisition","routes")},ensure_ascii=False),flush=True)
