@@ -1,0 +1,3 @@
+# PULMO R2.5
+
+Published table excerpts only; raw arrays not acquired. Source URLs, sample class, units, method and limitations are explicit. The nine selected chemistry rows from Graves Table S2 distinguish quantitative censoring and GCxGC-TOFMS detection. No spectral library, source attribution to human sputum, clinical calibration, model fit, or training. The Bennett regional outcomes are separate endpoints, and 24-hour retention is not chronic clearance. The metadata trust registry is a fixture, not independently authenticated or a physical calibration. Run `node research/pulmo/r2_5/exam.mjs`. Initial tests executed in V8; CI pending. No medical or learning authority.
