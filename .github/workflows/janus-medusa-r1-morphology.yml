@@ -1,0 +1,67 @@
+name: JANUS MEDUSA R1 morphological identifiability
+on:
+  push:
+    branches: [research/medusa-r1-morphology-20261201]
+    paths:
+      - 'research/uap_poss1/janus_medusa_r1_morphology.py'
+      - 'registry/uap/medusa/MEDUSA-R1-MORPHOLOGICAL-IDENTIFIABILITY-CONTRACT-2026-12-01.json'
+      - '.github/workflows/janus-medusa-r1-morphology.yml'
+permissions:
+  contents: read
+concurrency:
+  group: medusa-r1
+  cancel-in-progress: false
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: numpy==2.2.6
+          python research/uap_poss1/janus_medusa_r1_morphology.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: medusa-r1-receipt
+          path: |
+            registry/uap/medusa/r1-result.json
+            registry/uap/medusa/r1-observations.jsonl.gz
+          if-no-files-found: error
+  publish:
+    needs: exam
+    if: always() && github.ref == 'refs/heads/research/medusa-r1-morphology-20261201'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: medusa-r1-receipt
+          path: /tmp/receipt
+      - run: |
+          set -euo pipefail
+          python - <<'PY'
+          import pathlib,json,gzip,hashlib
+          p=pathlib.Path('/tmp/receipt')
+          a=json.loads((p/'r1-result.json').read_text())
+          b=(p/'r1-observations.jsonl.gz').read_bytes()
+          assert hashlib.sha256(b).hexdigest()==a['archive']['gzip_sha256']
+          raw=gzip.decompress(b)
+          assert hashlib.sha256(raw).hexdigest()==a['archive']['raw_sha256']
+          assert len(raw.splitlines())==a['cases']
+          PY
+          target=registry/uap/medusa
+          cp /tmp/receipt/r1-result.json /tmp/receipt/r1-observations.jsonl.gz "$target/"
+          git add -- "$target/r1-result.json" "$target/r1-observations.jsonl.gz"
+          git config user.name 'JANUS MEDUSA'
+          git config user.email 'actions@users.noreply.github.com'
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'MEDUSA R1 synthetic morphology evidence and decisions'
+          git push origin HEAD:refs/heads/research/medusa-r1-morphology-20261201
