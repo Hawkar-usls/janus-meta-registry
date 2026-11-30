@@ -1,0 +1,69 @@
+name: JANUS UAP jellyfish morphology hunt
+on:
+  push:
+    branches: [research/uap-jellyfish-morphology-20261201]
+    paths:
+      - 'research/uap_poss1/janus_uap_jellyfish_hunt.py'
+      - 'registry/uap/JANUS-UAP-JELLYFISH-MORPHOLOGY-FOCUS-2026-12-01-v1.0.json'
+      - '.github/workflows/janus-uap-jellyfish-hunt.yml'
+permissions:
+  contents: read
+concurrency:
+  group: uap-jellyfish-hunt
+  cancel-in-progress: false
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/janus-lapis
+          ref: f6a30b41fca4ce1dc636909e2c4c14b29891cbaf
+          path: native-lapis
+          persist-credentials: false
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: Hawkar-usls/TOPA
+          ref: 98a92e8abb4f05c41aae2921f0d956a210a74429
+          path: native-topa
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m pip install --only-binary=:all: -r native-lapis/requirements-ocean-beetle.txt
+          python -m py_compile research/uap_poss1/janus_uap_jellyfish_hunt.py
+          python research/uap_poss1/janus_uap_jellyfish_hunt.py native-lapis native-topa
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: jellyfish-hunt
+          path: registry/uap/jellyfish-morphology/
+          if-no-files-found: error
+  publish:
+    needs: scout
+    if: github.ref == 'refs/heads/research/uap-jellyfish-morphology-20261201'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: jellyfish-hunt
+          path: /tmp/receipt
+      - run: |
+          set -euo pipefail
+          target=registry/uap/jellyfish-morphology
+          python -m json.tool /tmp/receipt/result.json >/dev/null
+          mkdir -p "$target"
+          cp -r /tmp/receipt/. "$target/"
+          git add -- "$target"
+          git config user.name 'JANUS UAP morphology'
+          git config user.email 'actions@users.noreply.github.com'
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Publish bounded jellyfish morphology discovery receipt'
+          git push origin HEAD:refs/heads/research/uap-jellyfish-morphology-20261201
