@@ -1,0 +1,28 @@
+name: PULMO synthetic regression
+on:
+  push:
+    branches: [research/esp-can-unified-master-20261130]
+    paths:
+      - 'research/pulmo/**'
+      - '.github/workflows/pulmo-synthetic-regression.yml'
+  pull_request:
+    paths:
+      - 'research/pulmo/**'
+      - '.github/workflows/pulmo-synthetic-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Runtime versions
+        run: |
+          node --version
+          python3 --version
+      - name: Reproduce historical and new synthetic receipts
+        run: python3 research/pulmo/r2_3/replay_all.py
