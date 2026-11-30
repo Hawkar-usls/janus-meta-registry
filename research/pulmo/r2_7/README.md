@@ -1,0 +1,3 @@
+# PULMO R2.7
+
+Run `node research/pulmo/r2_7/exam.mjs`. Synthetic inventory bookkeeping only, no clinical targets or treatment. Local model is a complement to regional R2.6, not integrated or calibrated. Solids fraction is modeled background mucus, excludes chemical pools. Barrier and cilia proxies are independently prescribed, not inferred physiology. Recovery gate is conditional on fixture values and bounds, never clinical recovery or causality. Historical signed evidence tests preserved; new fixture gate is not a cryptographic or medical gate. No raw bytes acquired. No patient or AUTODIDACT writes.
