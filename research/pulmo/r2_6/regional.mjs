@@ -36,7 +36,7 @@ function temporal(a,b){
 
 function admission(r){return {status:r?.class==="PUBLIC_TABLE"?"REVIEW_CANDIDATE":"HOLD",learning_write:false,medical_authority:false};}
 
-()=>({ip:0,ic:0,sp:0,sc:0,releaseP:0,releaseC:0,move:0,out:0,mMove:0,mOut:0})
+const zero=()=>({ip:0,ic:0,sp:0,sc:0,releaseP:0,releaseC:0,move:0,out:0,mMove:0,mOut:0});
 
 function demo(){
  let a=init(),b=init();
