@@ -1,0 +1,25 @@
+name: PULMO R2.4 evidence exam
+on:
+  push:
+    branches: [research/esp-can-unified-master-20261130]
+    paths:
+      - 'research/pulmo/r2_4/**'
+      - '.github/workflows/pulmo-r2-4-evidence.yml'
+  pull_request:
+    paths:
+      - 'research/pulmo/r2_4/**'
+      - '.github/workflows/pulmo-r2-4-evidence.yml'
+permissions:
+  contents: read
+jobs:
+  exam:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Historical regression
+        run: python3 research/pulmo/r2_3/replay_all.py
+      - name: Signed synthetic evidence exam
+        run: node research/pulmo/r2_4/exam.mjs
