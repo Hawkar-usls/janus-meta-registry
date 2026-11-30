@@ -1,0 +1,102 @@
+{
+  "schema": "janus.autodidact.apma_ss.adaptive.r11",
+  "status": "RESEARCH_HOLD",
+  "historical_checks": "7/7 SHA256",
+  "design": {
+    "data": "sklearn digits, reused R1 outer pools; new split seeds",
+    "tasks": 12,
+    "calibration_tasks": 9,
+    "max_steps": 90,
+    "chunk": 15,
+    "retention_drop_max": 0.03,
+    "new_accuracy_min": 0.75
+  },
+  "results": {
+    "continuous_balanced": {
+      "pass": 1,
+      "false_admit": 4,
+      "steps": 975
+    },
+    "continuous_high_replay": {
+      "pass": 4,
+      "false_admit": 5,
+      "steps": 885
+    },
+    "fixed_restart": {
+      "pass": 0,
+      "false_admit": 0,
+      "steps": 1080
+    },
+    "patient_guard": {
+      "pass": 1,
+      "false_admit": 4,
+      "steps": 975,
+      "restarts": 0
+    },
+    "predictive_guard": {
+      "pass": 1,
+      "false_admit": 4,
+      "steps": 975,
+      "restarts": 0
+    },
+    "checkpoint_inheritance": {
+      "pass": 1,
+      "false_admit": 4,
+      "steps": 975,
+      "restarts": 0,
+      "saves": 29
+    },
+    "exact_rollbacks": 67,
+    "killer_exact": "12/12",
+    "predictor": {
+      "type": "local logistic regression, not TACHYON",
+      "n": 181,
+      "auc": 0.74805900621118,
+      "calibration_auc": 0.5069444444444444,
+      "brier": 0.24108201912063607,
+      "base_brier": 0.24595365421381446,
+      "high_risk": 28,
+      "false_high_risk": 0,
+      "calibration_steps": 3240,
+      "extra_diagnostic_steps": 4320
+    },
+    "post_main_stress": {
+      "n": 6,
+      "trigger": 5,
+      "exact_replay": 5,
+      "old_new_accuracy_unprotected": [
+        0.8271440664927164,
+        0.23772994180520376
+      ],
+      "guard": [
+        0.950751006603241,
+        0.6877847164869308
+      ],
+      "clean": [
+        0.9698766867319742,
+        0.7800712188084921
+      ]
+    }
+  },
+  "local_artifact_hashes": {
+    "adaptive_py": "008d789c3365f7544df0643edd3b5729fde9216825eb18bba0c419471dc0af49",
+    "result": "1acbac311d85515adbf332f5d04e8d3da4d7141954a22e72407d7101c7a29283",
+    "stress_py": "9a9989fe75cb41819dcdb4ba61e0c36699d37e36389026094061f89a6bbb6b0a",
+    "stress_result": "5062a1c71205e81cdd870c3e2efc99ec319c6ccf34f12fe3d13d8aa6b4b668dc"
+  },
+  "native_bridge": {
+    "pr": 798,
+    "workflow_blob": "2cb7ece9a1d9a279e04c5955d2e5ccdfcb215d0e",
+    "plan": "Research shadow only. Preserve R123 exact semantic and final admission gates, separate uncommitted patient trajectory from promotion, verify full checkpoint including optimizer/RNG/curriculum cursor; compare high replay and cost-matched continuous baseline; independent sealed final exam; no change to production.",
+    "implemented": false
+  },
+  "limits": [
+    "Initial larger run timed out; smaller diagnostic",
+    "Post-main stress with known checkpoint and explicit injected label corruption",
+    "No main adaptive restarts, no demonstrated predictor or inheritance benefit",
+    "Correlated prefix observations and repeated splits",
+    "Full costs not measured, no independent final exam",
+    "Local artifact hashes only, bytes not committed",
+    "No native execution, no production or scheduling changes"
+  ]
+}
