@@ -106,9 +106,20 @@ def radio(path):
         return {"kind":"dynamic_spectrum","shape":list(a.shape),"metrics":prof(z[4],dt),"residual_dispersion":dispersion(a,f,dt),"axis_method":"published extent interpreted as edges"}
     with np.load(path,allow_pickle=False) as z:
         if "burst_profile" in name:return {"kind":"profile","metrics":prof(z["evn_burst_b4_8us_burst_profile_snr"],dt),"keys":list(z.files)}
-        a=numeric(z["dynspec"]);f=numeric(z["freq"]).ravel();dt=float(numeric(z["tsamp"]));require(a.ndim==2,"DYNAMIC")
-        if len(f)==a.shape[0]+1:f=(f[:-1]+f[1:])/2
-        return {"kind":"dynamic_spectrum","shape":list(a.shape),"metrics":prof(mean_supported(a),dt),"residual_dispersion":dispersion(a,f,dt),"keys":list(z.files)}
+        a=numeric(z["dynspec"]);edges=numeric(z["freq"]).ravel();times=numeric(z["time_ms"]).ravel();dt=float(numeric(z["tsamp"]));require(a.ndim==2,"DYNAMIC")
+        original_shape=list(a.shape)
+        # Author plot_eff_burst uses time-first arrays. Check both axis lengths
+        # against the explicitly published time and channel-edge coordinates.
+        candidates=[]
+        for transposed,v in [(False,a),(True,a.T)]:
+            if len(times) in (v.shape[1],v.shape[1]+1) and len(edges) in (v.shape[0],v.shape[0]+1):candidates.append((transposed,v))
+        require(len(candidates)==1,"AMBIGUOUS_OR_INVALID_AXES:"+str((original_shape,len(times),len(edges))))
+        transposed,a=candidates[0]
+        f=(edges[:-1]+edges[1:])/2 if len(edges)==a.shape[0]+1 else edges
+        require(np.isfinite(times).all() and len(times)>1 and np.all(np.diff(times)>0),"TIME_AXIS")
+        require(np.isclose(np.median(np.diff(times))/1000,dt,rtol=.02,atol=1e-9),"TIME_STEP")
+        require(np.all(np.diff(f)>0) or np.all(np.diff(f)<0),"FREQUENCY_ORDER")
+        return {"kind":"dynamic_spectrum","shape":list(a.shape),"metrics":prof(mean_supported(a),dt),"residual_dispersion":dispersion(a,f,dt),"keys":list(z.files),"original_shape":original_shape,"transposed":transposed,"time_axis_length":len(times),"frequency_axis_length":len(edges)}
 def optical(video,tracks,lights):
     rr=list(csv.DictReader(tracks.open()));lt=list(csv.DictReader(lights.open()));cap=cv2.VideoCapture(str(video));fps=cap.get(cv2.CAP_PROP_FPS);require(fps>0,"FPS");by={}
     missing=[]
