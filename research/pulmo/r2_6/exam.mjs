@@ -1,0 +1,40 @@
+import {init,step,compareProfile,chemical,temporal,admission,zero,demo} from "./regional.mjs";
+function exam(){
+ const results=[];const test=(id,actual,expected,details={})=>results.push({id,actual,expected,pass:JSON.stringify(actual)===JSON.stringify(expected),details});
+ const fail=(f)=>{try{f();return false}catch{return true}};
+ const s=init(), x={...zero(),move:10,out:5,mMove:3,mOut:4,releaseP:2,releaseC:2,sp:1,sc:2};const t=step(s,x);
+ test("TRANSFER_NOT_EXPORT",step(s,{...zero(),move:10}).particleExport,0);
+ test("TRANSFER_PRESERVES_TOTAL",step(s,{...zero(),move:10}).p+step(s,{...zero(),move:10}).c,60);
+ test("REGION_BALANCE",[t.p,t.c],[30,25]);test("EXPORT",t.particleExport,5);
+ test("MUCIN_INVENTORY",[t.mp,t.mc,t.rp,t.rc],[19,21,29,30]);
+ test("MUCIN_LEDGER",t.mp+t.mc+t.rp+t.rc+t.mucinExport,t.initialMucin+t.mucinSynthesis);
+ test("PARTICLE_LEDGER",t.p+t.c+t.particleExport,t.initialParticle+t.particleInput);
+ test("NEGATIVE_FLUX",fail(()=>step(s,{...zero(),move:-1})),true);
+ test("OVERDRAW",fail(()=>step(s,{...zero(),out:21})),true);
+ test("RESERVE_OVERDRAW",fail(()=>step(s,{...zero(),releaseP:31})),true);
+ test("MUCIN_OVERDRAW",fail(()=>step(s,{...zero(),mOut:21})),true);
+ test("BAD_STATE",fail(()=>step({...s,p:41},zero())),true);
+ test("FLOAT",fail(()=>step(s,{...zero(),move:.5})),true);
+ test("UNKNOWN_COMMAND",fail(()=>step(s,{...zero(),actuator:1})),true);
+ const d=demo(),a=d.A.at(-1),b=d.B.at(-1);
+ test("EQUAL_EXPORT_DIFFERENT_RETENTION",a.particleExport===b.particleExport&&a.p+a.c<b.p+b.c,true,{a:{export:a.particleExport,retained:a.p+a.c},b:{export:b.particleExport,retained:b.p+b.c}});
+ test("EQUAL_SURFACE_DIFFERENT_RESERVE",a.mp===b.mp&&a.mc===b.mc&&a.rp+a.rc>b.rp+b.rc,true,{a:{surface:a.mp+a.mc,reserve:a.rp+a.rc},b:{surface:b.mp+b.mc,reserve:b.rp+b.rc}});
+ const v={method:"tracer",matrix:"synthetic",metric:"clearance",unit:"fraction",window:"acute",region:"P"};
+ test("SAME_PROFILE",compareProfile(v,{...v}),"DESCRIPTIVE_MATCH_ONLY");
+ for(const [k,val] of [["method","other"],["matrix","sputum"],["metric","retention"],["unit","percent"],["window","late"],["region","C"]])test("MISMATCH_"+k,compareProfile(v,{...v,[k]:val}),"NOT_COMPARABLE");
+ test("ACUTE_NOT_DURABLE",temporal(v,{...v,window:"late"}),"DURABLE_BENEFIT_NOT_ESTABLISHED");
+ const f={compound:"nicotine",matrix:"machine_generated_smoke",method:"GCxGC_TOFMS",status:"DETECTED",unit:"SNR",value:100};
+ test("CHEM_DESCRIPTIVE",chemical([f]),"DESCRIPTIVE_PROFILE_ONLY");
+ test("MATRIX_MISMATCH",chemical([{...f,matrix:"sputum"}]),"UNKNOWN");
+ test("ND_NOT_ZERO",chemical([{...f,status:"ND",value:0}]),"UNKNOWN");
+ test("ND_NULL",chemical([{...f,status:"ND",value:null}]),"DESCRIPTIVE_PROFILE_ONLY");
+ test("SNR_NOT_CONCENTRATION",chemical([{...f,unit:"ug"}]),"UNKNOWN");
+ test("DUPLICATE_COMPOUND",chemical([f,f]),"UNKNOWN");
+ test("NO_FEATURES",chemical([]),"UNKNOWN");
+ test("LEARNING_BLOCK",admission({class:"PUBLIC_TABLE"}).learning_write,false);
+ test("MEDICAL_BLOCK",admission({class:"PUBLIC_TABLE"}).medical_authority,false);
+ let steps=0,errors=0;for(let i=0;i<64;i++){let s=init(i+1,20,10,15,10,10);for(let j=0;j<64;j++){const u=zero();u.ip=(i+j)%3;u.ic=j%2;u.sp=i%2;u.sc=j%3;u.releaseP=Math.min(s.rp+u.sp,j%3);u.releaseC=Math.min(s.rc+u.sc,i%3);u.move=Math.min(s.p+u.ip,j%5);u.out=Math.min(s.c+u.ic,i%5);u.mMove=Math.min(s.mp+u.releaseP,j%4);u.mOut=Math.min(s.mc+u.releaseC,i%4);try{s=step(s,u)}catch{errors++}steps++}}
+ test("GRID_LEDGER",errors,0,{steps});
+ return {results,demo:d,gridSteps:steps};
+}
+const r=exam();console.log(JSON.stringify({pass:r.results.filter(x=>x.pass).length,total:r.results.length,...r},null,2));if(r.results.some(x=>!x.pass))process.exitCode=1;
