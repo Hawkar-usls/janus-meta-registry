@@ -1,0 +1,3 @@
+# R3.0A
+
+FULL-CORPUS-RECEIPT.json is parsed from the actual R3.0 Actions job log. CROSS-VALIDATION.json is a separate executed V8 comparison of two implementations on the same 15 author example files. Perturbation magnitudes are sensitivity, not an inferred instrument noise distribution. original_compare.py checks the hash-pinned original author's pixel2grid function in Python against an independent area-overlap implementation, not the full preprocessing pipeline. ciliary_archive.py attempts the publisher-linked Source Data ZIP; no data files are published or extracted. Both new CI jobs pending. No clinical or learning authority. Author article DOI 10.1371/journal.pone.0320103; ciliary article DOI 10.1038/s41467-025-57667-z.
