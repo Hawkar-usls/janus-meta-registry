@@ -1,0 +1,28 @@
+name: IO Quantum Observer regression
+on:
+  pull_request:
+    branches: [IO-Intellect-Observer]
+    paths:
+      - 'IO/experiments/quantum_observer_*.mjs'
+      - 'IO/experiments/IO-QUANTUM-OBSERVER-*.json'
+      - 'IO/IO-MANIFEST-v1.0.json'
+      - '.github/workflows/io-quantum-observer-regression.yml'
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Run historical and current synthetic contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          for suffix in r1 r11 r12 r13 r14 r15 r16; do
+            node "IO/experiments/quantum_observer_${suffix}.mjs"
+          done
