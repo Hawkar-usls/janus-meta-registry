@@ -28,7 +28,7 @@ def describe(c,h,w,scale,pol,stability):
     x,y,bw,bh=c["bbox"];m=c["mask"].astype(np.uint8);cnts,_=cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_SIMPLE);cnt=max(cnts,key=cv2.contourArea);area=float(cv2.contourArea(cnt));per=float(cv2.arcLength(cnt,True));hull=float(cv2.contourArea(cv2.convexHull(cnt)))
     if area<=0 or per<=0:return None
     cnt=cv2.approxPolyDP(cnt,.7,True)[:,0,:];poly=[[round((int(v[0])+x)/w,6),round((int(v[1])+y)/h,6)] for v in cnt]
-    ys,xs=np.where(m>0);mid=np.median(xs);upper=m[:max(1,bh//2)];lower=m[max(1,bh//2):]
+    ys,xs=np.where(m>0);mid=(bw-1)/2;upper=m[:max(1,bh//2)];lower=m[max(1,bh//2):]
     def width(q):
         a=np.flatnonzero(q.any(axis=0))
         return int(a[-1]-a[0]+1) if len(a) else None
