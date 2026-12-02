@@ -1,0 +1,26 @@
+name: PULMO R3.0A original reconstruction
+on:
+  push:
+    branches: [research/esp-can-unified-master-20261130]
+    paths: ['research/pulmo/r3_0a/**', '.github/workflows/pulmo-r3-0a-verify.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  original-grid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/pulmo-venv" && "$RUNNER_TEMP/pulmo-venv/bin/pip" install numpy==2.2.6
+      - run: '"$RUNNER_TEMP/pulmo-venv/bin/python" research/pulmo/r3_0a/original_compare.py'
+  ciliary-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 research/pulmo/r3_0a/ciliary_archive.py

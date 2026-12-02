@@ -1,0 +1,9 @@
+# R2.1 Respiratory Digital Twin
+
+Software-only toy mass ledger. All values are dimensionless, with arbitrary transfer/export fractions; these are not physiological parameters, doses, medical targets or predictions. Bound and mobile states are not anatomical compartments. Incoming material is allocated to a bound pool, a fraction is transferred into a mobile pool, and a fraction leaves the mobile pool. The invariant is cumulative input = bound + mobile + cumulative exported. More exported material can coexist with greater retained mass. No inference about PG/VG or therapy follows.
+
+Run with Node.js 18+: `node research/pulmo/r2_1/exam.mjs`. No dependencies. The fixed exam and a separate aggregate ledger oracle execute locally; a genuinely independent runner/reviewer is still required. The V8 tool execution report documents this implementation, not CI or independent replication. SHA-256 fixture hashes bind function text and output, not transport bytes. SourceCheck tests supplied fixture hashes, not live GitHub access. R2.0 source lineage remains a separate gate.
+
+CAN/TWAI and BUZZ are in-memory logical adapters, not native transport integrations or CAN framing. The gateway is illustrative: state is process-local, timestamps are abstract steps, fixed source IDs are not authentication, and there is no persistence, signed provenance, clinical device interface, gas handling or actuation. No human or animal use. Unknown/conflict semantics are conservative within these fixtures; not a production safety implementation. Review receipts are a minimal R2.1 prototype, not the complete R2.0 schema. Do not promote a synthetic pass to clinical evidence.
+
+Parent: R2.0 contract (Git blob ec3208676968d741d500905a7bdd082295824080). Original public observation is not modified or duplicated. PULMO R1.6 lives on main; final merge tree binding remains pending.

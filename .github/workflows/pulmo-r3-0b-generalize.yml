@@ -1,0 +1,26 @@
+name: PULMO R3.0B empirical generalization
+on:
+  push:
+    branches: [research/esp-can-unified-master-20261130]
+    paths: ['research/pulmo/r3_0b/**', '.github/workflows/pulmo-r3-0b-generalize.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  generalize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m venv "$RUNNER_TEMP/pulmo-venv" && "$RUNNER_TEMP/pulmo-venv/bin/pip" install numpy==2.2.6
+      - name: Reacquire pinned dataset and evaluate
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --location --retry 2 --max-time 120 --max-filesize 20000000 'https://raw.githubusercontent.com/monshap/mcc-grid-data/20c976aad8403732f35b32106a7bb6945d0c533e/GridActivity_DataFrame.csv' -o "$tmp/grid.csv"
+          "$RUNNER_TEMP/pulmo-venv/bin/python" research/pulmo/r3_0b/generalize.py "$tmp/grid.csv" | tee "$tmp/aggregate.json"
+          cat "$tmp/aggregate.json" >> "$GITHUB_STEP_SUMMARY"
