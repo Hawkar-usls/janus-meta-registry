@@ -41,11 +41,23 @@ lanes=[
 ("COUNTEREVIDENCE",["clock synchronization","time transfer","group velocity","calibration"],'all:"time transfer" OR all:"clock synchronization" OR all:"group velocity"','"time transfer" OR "clock synchronization"'),
 ("CONTROL",["tachyon particle","tachyonic particle","superluminal signal","front velocity","retrocausal","delayed choice","signal velocity"],'all:"tachyon particle" OR all:"superluminal signal" OR all:"front velocity" OR all:"retrocausality"','"superluminal signal" OR "tachyon particle" OR "retrocausality"')]
 before={r["candidate_id"] for r in map(json.loads,shards.iter_lines(state.root,"candidates"))}
-summary={}
-for lens,kw,aq,zq in lanes:
-    d={"id":"uap_tachyon::"+lens,"title":lens,"enabled":True,"mirror_lens":lens,"keywords":kw,"priority_keywords":kw[:2],"min_score":1,"target_repositories":["Hawkar-usls/janus-meta-registry"],"sources":[{"kind":"arxiv","enabled":True,"query":aq,"max_results":8},{"kind":"zenodo","enabled":True,"query":zq,"max_results":8}]}
-    cfg={**base,"directions":[d],"grazer_tasks":[],"global_budget":{"max_requests_per_run":4,"max_new_candidates_per_run":16,"max_metadata_bytes_per_run":1500000}}
-    summary[lens]=beetle.run_scout(cfg,state,d["id"])
+# R2: global bounded transport, persisted source cooldown and native candidate intake.
+from beetle_r2_homeostasis import Scout, aliases, LIMITS
+require((O/"latest.json").exists(),"PREVIOUS_ACQUISITION_REQUIRED")
+health_path=O/"source-health-r2.json"
+health=json.loads(health_path.read_text()) if health_path.exists() else {}
+known=set()
+for old in map(json.loads,shards.iter_lines(state.root,"candidates")):known.update(aliases(old))
+directions=[{"id":"uap_tachyon::"+lens,"title":lens,"keywords":kw,"priority_keywords":kw[:2],"min_score":1,"aq":aq,"zq":zq} for lens,kw,aq,zq in lanes]
+native_budget=beetle.Budget(max_requests=LIMITS["requests"],max_new_items=LIMITS["items"],max_metadata_bytes=LIMITS["bytes"])
+with requests.Session() as metadata_session:
+    metadata_session.headers["User-Agent"]="JANUS research metadata scout/2.0"
+    scout=Scout(metadata_session,health,known,lambda direction,item:beetle.record_candidate(state,native_budget,direction,item))
+    summary=scout.run(directions)
+    for lens,outcome in summary.items():state.receipt("R2_SOURCE_COVERAGE",{"lane":lens,**outcome})
+    state.save()
+    write(health_path,health)
+    write(O/"r2-homeostasis-receipt.json",{"schema":"janus.beetle.homeostasis.r2","usage":scout.used,"limits":LIMITS,"source_health":health,"coverage":summary,"physical_admission":False})
 rows=list(map(json.loads,shards.iter_lines(state.root,"candidates")));require(len(rows)==len({r["candidate_id"] for r in rows}) and before<={r["candidate_id"] for r in rows},"LEDGER_LOSS")
 def identity(r):
     u=urllib.parse.urlparse(r["url"]);path=u.path.rstrip("/")

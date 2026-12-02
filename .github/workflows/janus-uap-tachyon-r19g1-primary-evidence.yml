@@ -1,16 +1,17 @@
-name: JANUS R1.9G.1 primary evidence hunt
+name: JANUS BEETLE R2 shadow homeostasis
 on:
   push:
-    branches: [research/uap-tachyon-r19g1-primary-evidence-hunt-20261201]
+    branches: [research/uap-beetle-r2-homeostasis-20261202]
     paths:
       - 'research/uap_poss1/janus_uap_tachyon_r19g1_primary_evidence.py'
       - 'registry/uap/JANUS-UAP-TACHYON-R1.9G.1-PRIMARY-EVIDENCE-CONTRACT-2026-12-01-v1.0.json'
-      - 'registry/uap/r19g1-request.json'
+      - 'research/uap_poss1/beetle_r2_homeostasis.py'
+      - 'research/uap_poss1/test_beetle_r2_homeostasis.py'
       - '.github/workflows/janus-uap-tachyon-r19g1-primary-evidence.yml'
 permissions:
   contents: read
 concurrency:
-  group: r19g1-primary-evidence
+  group: beetle-r2-shadow
   cancel-in-progress: false
 jobs:
   exam:
@@ -37,7 +38,9 @@ jobs:
           python-version: '3.12'
       - run: |
           python -m pip install --only-binary=:all: -r native-lapis/requirements-ocean-beetle.txt
-      - name: Run native scout and bounded acquisition
+      - name: Offline fault injection
+        run: python research/uap_poss1/test_beetle_r2_homeostasis.py
+      - name: Run shadow native scout (reuse acquisition)
         run: |
           python research/uap_poss1/janus_uap_tachyon_r19g1_primary_evidence.py native-lapis native-topa
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -45,34 +48,3 @@ jobs:
           name: r19g1-receipt
           path: registry/uap/r19g1-primary-evidence/
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: r19g1-verified-raw
-          path: /tmp/r19g1-raw/
-          if-no-files-found: ignore
-          retention-days: 90
-  publish:
-    needs: exam
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: r19g1-receipt
-          path: /tmp/receipt
-      - name: Publish cumulative research state only
-        run: |
-          set -euo pipefail
-          target=registry/uap/r19g1-primary-evidence
-          test -f /tmp/receipt/latest.json
-          python -m json.tool /tmp/receipt/latest.json >/dev/null
-          mkdir -p "$target"
-          cp -r /tmp/receipt/. "$target/"
-          git add -- "$target"
-          git config user.name 'JANUS UAP Primary Evidence'
-          git config user.email 'actions@users.noreply.github.com'
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -m 'JANUS R1.9G.1 cumulative discovery receipt'
-          git push origin HEAD:refs/heads/research/uap-tachyon-r19g1-primary-evidence-hunt-20261201
