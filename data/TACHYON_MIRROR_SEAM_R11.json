@@ -1,0 +1,113 @@
+{
+  "id": "TACHYON_MIRROR_SEAM_R11",
+  "title": "MIRROR SEAM R1.1 · PROSPECTIVE CAUSALITY",
+  "date": "2026-12-03",
+  "status": "PROTOCOL_DRAFT__SYNTHETIC_SCORER_PASS__PROSPECTIVE_EXECUTION_HOLD",
+  "scope": "Statistical comparison of preregistered prediction accuracy in two classes of civil-time windows. No claim that mirror times are physically special, personal messages, time loops or retrocausality. No interpretation of individual coincidences.",
+  "sources": [
+    {
+      "path": "data/NIMB.json",
+      "blob": "46877a6a151736cb510e692a552ec3984bc12a49",
+      "archive": "PARTIAL"
+    },
+    {
+      "path": "data/JANUS-RECORD-DRIFT-OBSERVATORY-v0.2.json",
+      "blob": "88bbf13f2ae0e64700c1d7b305a39872dc7ec8e7"
+    },
+    {
+      "path": "data/JANUS-RECORD-DRIFT-BASELINE-T0-v0.1.json",
+      "blob": "366027d26dd5a21e75e9fff7ba7ca66be03316b6"
+    }
+  ],
+  "historical": {
+    "status": "EXPLORATORY_ONLY",
+    "mirror_definition": "HH=MM or reverse(HH)=MM in Europe/Kyiv; 37 of 1440 civil minutes",
+    "recent_commit_count": 100,
+    "mirror_hits": 3,
+    "circular_shift_upper_fraction": 0.43680555555555556,
+    "semantic_pairs": 5,
+    "memory_term_difference_per_1000": 3.0922534396293493,
+    "posthoc_sign_flip_two_sided": 0.125,
+    "verified_source_chronology": "Known source logs precede registrations; no reverse causal evidence",
+    "full_git_history": "HOLD: connector capped at 100 commits per listing/search; complete all-ref DAG and original creation metadata not acquired"
+  },
+  "source_candidates": {
+    "nist": {
+      "url": "https://beacon.nist.gov/beacon/2.0/pulse/last",
+      "observed_pulse": 2047123,
+      "utc": "2026-12-03T01:57:00.000Z",
+      "chain": 2,
+      "status": "API_RESPONSE_OBSERVED__SIGNATURE_NOT_VERIFIED"
+    },
+    "drand": {
+      "url": "https://docs.drand.love/docs/specification/",
+      "status": "DOCUMENTATION_AVAILABLE__API_ACCESS_UNCONFIRMED"
+    }
+  },
+  "design": {
+    "status": "DRAFT_NOT_REGISTERED_EXPERIMENT",
+    "n_pairs": 256,
+    "targets": 512,
+    "pair_rule": "One mirror minute and one nonmirror minute within matched calendar date/hour where possible; exact target schedule and randomization algorithm frozen before collection; balanced processing order and equal lead time, no overlapping target pulses. Civil timezone is arbitrary and is not a physical time coordinate.",
+    "prediction": "Exactly one bit per target, fixed algorithm/version with no input from future pulse; deterministic baseline specified before launch. Target outcome first bit of authenticated NIST outputValue (most significant bit of first hex byte). No use of personal documents as messages.",
+    "commitment": "Freeze exact 512 target identities, predictions, source trust anchors, algorithm digest, timezone database and scoring code in independent timestamp receipt before earliest target. Git author timestamp alone insufficient. Separate collection and scoring custodian.",
+    "primary": "One-sided exact McNemar/sign test on discordant paired correctness, mirror greater than control, alpha .005",
+    "secondary": "One-sided exact binomial mirror accuracy versus .5, alpha .005; 150/256 needed",
+    "joint_candidate_rule": "Both tests pass; even then only a statistical candidate, investigate leakage and replicate independently. Null calibration assumes independent fair pulse bits and exchangeable discordant pairs; assess dependence and validity before inference.",
+    "power_single_arm": {
+      "p55": 0.13709530626276667,
+      "p60": 0.700569015100526,
+      "p65": 0.9858290479487902,
+      "actual_alpha": 0.0035406370289426466,
+      "warning": "Not power of joint gate or paired contrast"
+    },
+    "missing_rule": "Any missing, duplicate, late commitment or unverified target causes confirmatory HOLD; no substitution or optional stopping. Report all missing and outcomes. No alternate decoding after seeing results.",
+    "secondary_offsets": "UTC and all 1440 circular shifts descriptive only; no selecting best offset as confirmation.",
+    "launch_gates": [
+      "Independently verified signature and certificate/key provenance",
+      "Fixed complete target schedule, algorithm, predictions and external timestamp",
+      "Independent custodian and blind scoring",
+      "Dependence/validity checks, explicit bounded one-off run; no recurrent personal coincidence tracking"
+    ]
+  },
+  "scorer": {
+    "language": "JavaScript",
+    "code": "function tail(n,k){let t=0,m=2**(-n);for(let i=0;i<=n;i++){if(i>=k)t+=m;if(i<n)m*= (n-i)/(i+1);}return Math.min(1,t)}\nfunction score(rows){if(rows.length!==256||new Set(rows.map(r=>r.id)).size!==256||new Set(rows.flatMap(r=>[r.a.target,r.b.target])).size!==512)return {status:\"HOLD\"};if(rows.some(r=>[r.a,r.b].some(x=>x.valid!==true||![\"0\",\"1\"].includes(x.prediction)||![\"0\",\"1\"].includes(x.outcome))))return {status:\"HOLD\"};let a=0,b=0,onlyA=0,onlyB=0;for(const r of rows){let x=r.a.prediction===r.a.outcome,y=r.b.prediction===r.b.outcome;a+=x;b+=y;onlyA+=x&&!y;onlyB+=y&&!x;}return {status:\"SCORED_SYNTHETIC_OR_AUTHENTICATED_INPUT_ONLY\",a,b,onlyA,onlyB,p_pair:tail(onlyA+onlyB,onlyA),p_above_chance:tail(256,a),candidate:tail(onlyA+onlyB,onlyA)<=.005&&tail(256,a)<=.005}}",
+    "tests": [
+      {
+        "name": "balanced_null",
+        "pass": true
+      },
+      {
+        "name": "injected_positive",
+        "pass": true
+      },
+      {
+        "name": "missing_pair",
+        "pass": true
+      },
+      {
+        "name": "unauthenticated_flag",
+        "pass": true
+      },
+      {
+        "name": "duplicate_pair",
+        "pass": true
+      },
+      {
+        "name": "duplicate_target",
+        "pass": true
+      },
+      {
+        "name": "both_perfect_no_group_effect",
+        "pass": true
+      },
+      {
+        "name": "reverse_effect_no_claim",
+        "pass": true
+      }
+    ],
+    "limits": "Input valid flag is caller-supplied; not a cryptographic verifier. Synthetic extreme fixtures only, no real future outcomes."
+  },
+  "native_admission": false
+}
