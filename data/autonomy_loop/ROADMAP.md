@@ -2,7 +2,7 @@
 
 Automatically rebuilt from pinned public evidence.
 
-Status: **AUTONOMY_PARTIAL** · observed 2026-12-04T19:56:35Z
+Status: **AUTONOMY_PARTIAL** · observed 2026-12-04T20:43:21Z
 
 Current phase: **P0.2**
 
@@ -27,9 +27,9 @@ A successful collector is not proof of useful work or full autonomy.
 ```json
 {
   "native_model": {
-    "attempt_count": 2256,
+    "attempt_count": 2257,
     "promotion_count": 62,
-    "rejection_count": 2194,
+    "rejection_count": 2195,
     "checkpoint_sha256": "06d7e6228ca9aef2dc58eb55fe1c805aa3b66e4f8fb90b0e946ce6af47b1a662",
     "last_training_status": "REJECTED",
     "retained_history_count": 64,
@@ -60,10 +60,10 @@ A successful collector is not proof of useful work or full autonomy.
   },
   "beetle_delivery": {
     "status": "WARN",
-    "observed_at": "2026-12-04T17:12:51.404328Z",
-    "health_age_minutes": 163,
+    "observed_at": "2026-12-04T19:59:45.576589Z",
+    "health_age_minutes": 43,
     "health_clock": "VERIFIED_TIMESTAMP",
-    "routing_gate_age_minutes": 163,
+    "routing_gate_age_minutes": 43,
     "routing_gate_clock": "VERIFIED_TIMESTAMP",
     "max_health_age_minutes": 120,
     "total_pending": 2,
@@ -78,35 +78,32 @@ A successful collector is not proof of useful work or full autonomy.
   "native_decision": "NO_ACTION",
   "forge": "SEARCHED_NO_NOVEL_FALLBACK_CANDIDATE",
   "p03_preflight": {
-    "authority_delta": 0,
+    "schema": "janus.autonomy.p03_preflight.v1",
+    "status": "P03_PREFLIGHT_BLOCKED",
     "blockers": [
       "PRIVATE_ACK_AUTH_UNKNOWN",
       "PRODUCER_ROUTING_HELD"
     ],
-    "full_issue_162_acceptance": false,
-    "home_model_call_attested": false,
-    "home_sequence": 484,
-    "p03_acceptance": false,
-    "pre_route_gate_allowed": false,
+    "public_receiver_count": 18,
+    "public_receiver_pending": 0,
+    "public_receiver_lagging": 0,
     "private_ack_visibility": "UNAVAILABLE",
     "private_receiver_pending": 2,
+    "home_sequence": 484,
+    "home_model_call_attested": false,
+    "pre_route_gate_allowed": false,
     "producer_after_route_pending": 2,
-    "public_receiver_count": 18,
-    "public_receiver_lagging": 0,
-    "public_receiver_pending": 0,
-    "runtime_consumption_attested": false,
-    "schema": "janus.autonomy.p03_preflight.v1",
-    "status": "P03_PREFLIGHT_BLOCKED"
+    "authority_delta": 0,
+    "full_issue_162_acceptance": false,
+    "p03_acceptance": false,
+    "runtime_consumption_attested": false
   }
 }
 ```
 
 ## Evidence-driven tasks
 
-- **P0.2** ROWAN_GENERATION_DRIFT_COORDINATION: 47313954136
 - **P0.2** ROWAN_GENERATION_DRIFT_COSMOS: 47169633619
-- **P0.3** BEETLE_DELIVERY_HEALTH_STALE: {"age_minutes": 163, "max_minutes": 120}
-- **P0.3** BEETLE_ROUTING_GATE_STALE: {"age_minutes": 163, "max_minutes": 120}
 - **P0.3** BEETLE_DELIVERY_PENDING: {"total_pending": 2, "receiver_states": {"UP_TO_DATE": 18, "ACK_UNAVAILABLE": 1}}
 - **P0.3** BEETLE_ROUTING_HELD: "HOLD_SINGLE_RECEIVER_BACKLOG"
 - **P0.3** EXTERNAL_WITNESS_BEETLE_GENESIS_WATCHDOG: "SCHEDULE_SILENCE"
@@ -116,9 +113,9 @@ A successful collector is not proof of useful work or full autonomy.
 - **P0.5** SCOUT_MODEL_SYNTHESIS_DEGRADED: {"snapshots": 17, "synthesis": 0, "expected": 17}
 - **P2** SELF_WRITER_REVIEWED_TASKS_REMAINING: {"accepted": 9, "admitted": 10}
 - **P3** RECENT_TRAINING_ALL_REJECTED: 64
-- **P0.2** WORKFLOW_NOT_SUCCESS_COSMOS_WITNESS: {"conclusion": "failure", "created_at": "2026-12-04T19:54:46Z", "event": "workflow_run", "head_sha": "2c97e27974c296bdb56fd055883ca5e4b2cd3193", "repository": "Hawkar-usls/Janus-Cosmos", "run_attempt": 1, "run_id": 47413181038, "status": "OBSERVED", "url": "https://github.com/Hawkar-usls/Janus-Cosmos/actions/runs/47413181038", "workflow": "cosmos-rowan-ecosystem-witness.yml"}
-- **P0.2** WORKFLOW_NOT_SUCCESS_CROSS_ORGAN_WITNESS: {"conclusion": "failure", "created_at": "2026-12-04T19:25:44Z", "event": "workflow_run", "head_sha": "d425009ccc93ad14d4fa26e86ecf74a70172c3ea", "repository": "Hawkar-usls/janus-meta-registry", "run_attempt": 1, "run_id": 47408198995, "status": "OBSERVED", "url": "https://github.com/Hawkar-usls/janus-meta-registry/actions/runs/47408198995", "workflow": "janus-cross-organ-source-witness.yml"}
-- **P0.2** WORKFLOW_NOT_SUCCESS_ROWAN_WITNESS: {"conclusion": "failure", "created_at": "2026-12-04T19:25:44Z", "event": "workflow_run", "head_sha": "d425009ccc93ad14d4fa26e86ecf74a70172c3ea", "repository": "Hawkar-usls/janus-meta-registry", "run_attempt": 1, "run_id": 47408198979, "status": "OBSERVED", "url": "https://github.com/Hawkar-usls/janus-meta-registry/actions/runs/47408198979", "workflow": "janus-rowan-ecosystem-sync-witness.yml"}
+- **P0.2** WORKFLOW_NOT_SUCCESS_COSMOS_WITNESS: {"repository": "Hawkar-usls/Janus-Cosmos", "workflow": "cosmos-rowan-ecosystem-witness.yml", "status": "OBSERVED", "run_id": 47413181038, "run_attempt": 1, "event": "workflow_run", "conclusion": "failure", "head_sha": "2c97e27974c296bdb56fd055883ca5e4b2cd3193", "created_at": "2026-12-04T19:54:46Z", "url": "https://github.com/Hawkar-usls/Janus-Cosmos/actions/runs/47413181038"}
+- **P0.2** WORKFLOW_NOT_SUCCESS_CROSS_ORGAN_WITNESS: {"repository": "Hawkar-usls/janus-meta-registry", "workflow": "janus-cross-organ-source-witness.yml", "status": "OBSERVED", "run_id": 47413734975, "run_attempt": 1, "event": "workflow_run", "conclusion": "failure", "head_sha": "54c2a131650f5c89efd67298dab2dcee3fa01083", "created_at": "2026-12-04T19:58:06Z", "url": "https://github.com/Hawkar-usls/janus-meta-registry/actions/runs/47413734975"}
+- **P0.2** WORKFLOW_NOT_SUCCESS_ROWAN_WITNESS: {"repository": "Hawkar-usls/janus-meta-registry", "workflow": "janus-rowan-ecosystem-sync-witness.yml", "status": "OBSERVED", "run_id": 47413734934, "run_attempt": 1, "event": "workflow_run", "conclusion": "failure", "head_sha": "54c2a131650f5c89efd67298dab2dcee3fa01083", "created_at": "2026-12-04T19:58:06Z", "url": "https://github.com/Hawkar-usls/janus-meta-registry/actions/runs/47413734934"}
 - **P0.3** P03_SOURCE_PREFLIGHT_BLOCKED: ["PRIVATE_ACK_AUTH_UNKNOWN", "PRODUCER_ROUTING_HELD"]
 
 ## Owner-directed self-assembly (registered, not executable)
