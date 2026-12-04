@@ -1,0 +1,43 @@
+{
+  "schema": "janus.omni.research_journal.v1",
+  "id": "JANUS-G3-JSON-SEMANTIC-PLASTICITY-R3-20261204",
+  "date": "2026-12-04",
+  "parent": "a549856a212ac9f0036d7e2ec6dfa130e422d6b9",
+  "goal": "Eliminate false missing responses, acquire typed value extraction and archival recall without sacrificing prior abilities.",
+  "candidate": {
+    "repo": "Hawkar-usls/-Terminal-for-Janus",
+    "pr": 80,
+    "commit": "5fe027d11a9c727c985b91aee3f5d60edd63943a",
+    "path": "tools/janus_g3_json_semantic_r3.py",
+    "run": 47383879195,
+    "observed_status": "in_progress"
+  },
+  "source": {
+    "durable_parent_commit": "eade8f190448cbf1fbbfe12a5a71198de5275ed9",
+    "parent_adapter_sha256": "55382c144fea189c84725022caf85d09b7ec8f80938dfc5a58bb6e625734389d",
+    "r1_reference_artifact": 15863999010,
+    "r1_reference_sha256": "4a877a2b95f9e7cb0e0c375b480458adc192f653f7205724183d16a3e38b1ff7",
+    "curriculum_artifact": 15860473687
+  },
+  "design": {
+    "training": "Up to 12 source pairs across 4 curated docs plus 8 synthetic pairs. Present and absent same context, different pointer. Positive examples visited twice. Separate archival recall and prior training rehearsal. Two bounded epochs, learning rate adapted only using 4 separate development pairs.",
+    "comparison": "Original durable G3 and R3 on fresh paired test, 70 original held and 10 retention; rejected R1 compared on fresh paired test only. No use of R1 weights as parent. Fixed 192 generation token cap for structured tasks.",
+    "gate": [
+      "At least half correct present cases and improvement over parent",
+      "False missing at most 25% on present cases",
+      "At least 75% correct absent cases",
+      "Original typed lookup gain",
+      "Original missing and recall aggregate not worse",
+      "Zero regression on 10 original retention controls"
+    ],
+    "preservation": "Frozen backbone and original and R1 adapter hashes, exact rollback on 10 retention prompts; research candidate artifact only; no production promotion."
+  },
+  "limitations": [
+    "Run active; no completed new learning confirmed. Code not independently preflight executed.",
+    "Absent queries use conspicuous repeated missing key for dictionaries (or out-of-bounds index for arrays); model may exploit this cue. Counterfactual same-pointer present/absent documents and varied ordinary missing keys needed before robust semantic admission.",
+    "Synthetic fixture groups and previously held archival subtrees not external independent SNAP. Original recall gate only forbids aggregate deterioration, does not demand recall gain. Source examples remain limited to four priority documents.",
+    "No full corpus weight learning, autonomous AUTODIDACT, or durable new candidate promotion. No additional paid external API or local PC used; account billing not independently verified."
+  ],
+  "status": "R3_BALANCED_SEMANTIC_TRAINING_ACTIVE__STRONGER_GATE_PENDING__PRODUCTION_HOLD",
+  "authority_delta": 0
+}
