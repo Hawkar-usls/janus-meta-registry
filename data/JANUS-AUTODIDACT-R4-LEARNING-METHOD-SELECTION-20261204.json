@@ -1,0 +1,94 @@
+{
+  "schema": "janus.omni.research_journal.v1",
+  "id": "JANUS-AUTODIDACT-R4-LEARNING-METHOD-SELECTION-20261204",
+  "date": "2026-12-04",
+  "source_atlas": {
+    "commit": "bec57de77c4df8fde3a313070c7dfef8d84d5440",
+    "blob": "52742a286d32e13b84e82a64f9ebe971c77854ce",
+    "methods": [
+      "DATA_DIFFICULTY",
+      "CONT_REPLAY",
+      "CONT_BALANCED",
+      "CONT_ALIGN",
+      "EVAL_CLASS",
+      "EVAL_ABLATION",
+      "EVAL_RETENTION",
+      "EVAL_HOLDOUT"
+    ]
+  },
+  "goal": "AUTODIDACT should experimentally identify which allowed learning strategy most effectively acquires a particular ability while preserving prior skills; ultimately learn a calibrated method-to-skill mapping.",
+  "candidate": {
+    "repo": "Hawkar-usls/-Terminal-for-Janus",
+    "pr": 80,
+    "commit": "8a5dd00c531c21682b2f373fabecc9bbd5c03c40",
+    "path": "tools/janus_autodidact_method_selection.py",
+    "blob": "aa2242935a0ce8c7e70e49c47be70f2a52a679e6",
+    "run": 47389087127,
+    "status": "in_progress"
+  },
+  "design": {
+    "methods": [
+      "uniform_sgd",
+      "balanced_sgd",
+      "balanced_replay",
+      "balanced_projected"
+    ],
+    "skills": [
+      "rare_positive",
+      "new_feature",
+      "retention_conflict"
+    ],
+    "seeds": [
+      41,
+      73,
+      109
+    ],
+    "gradient_evaluation_budget_per_arm": 240,
+    "fits": 36,
+    "total_candidate_gradient_evaluations": 8640,
+    "model": "4-parameter logistic learner; real gradient updates, not G3",
+    "controls": "Same parent and train/replay data by skill and seed; equal gradient evaluation budget, CPU time separately measured. Compare class macro accuracy and old-task retention.",
+    "selection": "Development-only fixed rule: worst old-task macro decline at most 0.08, average new macro gain >0.02, minimum per-class accuracy >=0.45. Seal chosen method and weights, then evaluate fresh deterministic test fixtures; final exam may reject but never select a different method.",
+    "learning_memory": "Per-method and skill receipts, hashes, negative decisions, time, gradients, raw tiny weights saved. Future skill-to-method predictor must be evaluated on unseen task families."
+  },
+  "g3": {
+    "run": 47383879195,
+    "status": "in_progress at last check",
+    "weights_changed_by_this_cycle": false,
+    "decision": "Do not launch additional heavy G3 training until R3 verified."
+  },
+  "roadmap": [
+    {
+      "id": "R4.1",
+      "name": "Method comparison protocol",
+      "status": "RUNNING"
+    },
+    {
+      "id": "R4.2",
+      "name": "G3 matched learning trials",
+      "status": "HOLD",
+      "gate": "R3 result; same durable parent; source family split; matched tokens/gradient budgets and CPU cost; SFT balancing/replay/projection and DPO as separately justified controls"
+    },
+    {
+      "id": "R4.3",
+      "name": "Method memory and TACHYON prediction",
+      "status": "PROPOSED",
+      "gate": "Predict before trial, score against actual gain, compare against fixed strategy; no model-driven permissions or unbounded dispatch"
+    },
+    {
+      "id": "R4.4",
+      "name": "Protected AUTODIDACT integration",
+      "status": "PROPOSED",
+      "gate": "Locate canonical native interface; validate receipts and cursor, resource authorization and independent SNAP; explicit admission"
+    }
+  ],
+  "limitations": [
+    "Small logistic learner only. No language ability or G3 meta-learning demonstrated. Fixed selector is not learned meta-learning yet.",
+    "Matched gradient evaluations do not imply equal CPU time or optimizer step counts; cost measured separately. Balanced class sampling in this pilot uses step counter; inspect realized counts before claiming exact exposure balance.",
+    "Test fixtures deterministic in same script and from synthetic distributions; not independent SNAP.",
+    "No dedicated native AUTODIDACT strategy module located in inspected main trees of Demiurge, Genesis, Demi_Head and Terminal; this is a separate research candidate, not replacement of native AUTODIDACT.",
+    "No G3 training launched, no local PC or paid external API; billing not verified."
+  ],
+  "status": "METHOD_SELECTION_PROTOCOL_COMMITTED__SYNTHETIC_GRADIENT_EXAM_ACTIVE__G3_ADMISSION_HOLD",
+  "authority_delta": 0
+}
