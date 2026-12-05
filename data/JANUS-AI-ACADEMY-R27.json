@@ -1,0 +1,63 @@
+{
+  "id": "JANUS_AI_ACADEMY_R27",
+  "title": "AI ACADEMY R2.7 · GROUNDED INSTRUCTION AND RETENTION",
+  "date": "2026-12-05",
+  "status": "REAL_BILINGUAL_QA_TRAINING_LAUNCHED__RESULTS_PENDING",
+  "source": {
+    "repository": "Hawkar-usls/Janus-Demiurge",
+    "pr": 881,
+    "commit": "91a0498bf3ff71f24e0758bd15da7d190778f36c",
+    "run": 47550773799
+  },
+  "parent": {
+    "receipt": "54b520b9b556508491773fcd089498806f4e10719faf2047332d6054af89680f",
+    "run": 47548725402,
+    "artifact": 15945210354,
+    "pretrained_bpe": "90f6fc10b33f71c0464fbe807d688e703eb02a5ae921e4ceec60d24e0699bb7b"
+  },
+  "design": {
+    "sources": [
+      {
+        "dataset": "rajpurkar/squad",
+        "language": "en",
+        "license": "CC BY-SA 4.0 as listed"
+      },
+      {
+        "dataset": "google-research-datasets/tydiqa",
+        "config": "secondary_task",
+        "language": "ru",
+        "license": "Apache-2.0 as listed; source passage attribution and redistribution review required"
+      }
+    ],
+    "training_max": 2048,
+    "development": 96,
+    "assessment": 128,
+    "steps_each": 600,
+    "arms": [
+      "frozen BPE parent",
+      "plain SFT",
+      "learned copy attention SFT",
+      "copy attention plus KL and training-context rehearsal"
+    ],
+    "selection": "development exact then F1; no assessment labels used for model selection",
+    "crop": "fixed prefix, budget from question length, no answer-guided assessment cropping",
+    "evaluation": [
+      "actual greedy autoregressive answers",
+      "normalized exact and token F1",
+      "shuffled same-language context",
+      "previous free-answer monitor",
+      "parent BPE and original native protected anchor BPB"
+    ],
+    "native": "original promoted checkpoint frozen and separately measured",
+    "memory": "NIMB journal",
+    "admission": "higher exact, no old correct loss, better than mismatched context, no candidate anchor regression beyond 0.0005; production remains HOLD"
+  },
+  "limits": [
+    "extractive QA not general conversation",
+    "CPU pilot, fixed short context may omit answer",
+    "same steps not identical compute",
+    "no semantic contamination proof",
+    "source licensing review before redistribution",
+    "no PC, paid API, production or Gear credit"
+  ]
+}
