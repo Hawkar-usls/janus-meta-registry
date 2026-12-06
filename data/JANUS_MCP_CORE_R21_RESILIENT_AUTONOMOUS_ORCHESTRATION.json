@@ -1,0 +1,58 @@
+{
+  "id": "JANUS_MCP_CORE_R21_RESILIENT_AUTONOMOUS_ORCHESTRATION",
+  "date": "2026-12-06",
+  "status": "RECOVERY_LAB_SUBMITTED__LIVE_ADMISSION_HOLD",
+  "parent": "JANUS_MCP_CORE_R2_PARALLEL_TRAINING_ORCHESTRATION",
+  "previous_exam": "https://github.com/Hawkar-usls/janus-meta-registry/blob/345ddd975212860e9dff891527fe0444fc578877/data/JANUS_MCP_CORE_R2_EXAM_02.json",
+  "source": {
+    "pr": "https://github.com/Hawkar-usls/Janus-Demiurge/pull/929",
+    "commit": "f11e230467f04e88a72cc67b72241e6d9eb8f39c",
+    "run": "https://github.com/Hawkar-usls/Janus-Demiurge/actions/runs/47648550696",
+    "private_pr": "https://github.com/Hawkar-usls/Janus-mcp-core/pull/3",
+    "private_commit": "154fc896310c1fbc8fc1795e9eb2dcaa23a64f41",
+    "policy_blob_parity": true
+  },
+  "contract": {
+    "fixed_lab_tasks": 4,
+    "max_attempts_per_task": 2,
+    "policy_test_methods": 12,
+    "real_child_exit_and_failure": true,
+    "recovery_on_separate_runner": true,
+    "expected_retry": [
+      "lab_b",
+      "lab_c"
+    ],
+    "expected_completed_not_reexecuted": [
+      "lab_a",
+      "lab_d"
+    ],
+    "expected_replay_rejections": 4,
+    "git_branch": "research/mcp-orchestrator-receipts",
+    "ledger_prefix": "research/mcp_orchestrator/r21_ledger/{run}/{attempt}",
+    "live_reconcile_run": 47647160181,
+    "live_reconcile_expected": "FINALIZED_NO_REPLAY",
+    "prior_archive": "a352c1ea3077a3ceabec6caba074dc2ca2acfc67",
+    "private_readonly_tools": [
+      "get_recovery_policy",
+      "inspect_recovery_snapshot"
+    ]
+  },
+  "limits": {
+    "new_training": false,
+    "paid_budget_usd": 0,
+    "provider_dispatch": false,
+    "production_authority": false,
+    "gs_credit": 0,
+    "owner_pc": false,
+    "remote_mcp_connected": false
+  },
+  "limitations": [
+    "Fixed deterministic lab, not arbitrary training recovery",
+    "Child termination actually exercised, but not whole workflow cancellation or orphan lease recovery",
+    "Known successful R2 run checked via GitHub API; failed/cancelled historical runs without task evidence remain HOLD",
+    "New private MCP tools not runtime tested, no remote endpoint or chat connection",
+    "Git non-force persistence protects against stale branch overwrites; no general distributed queue",
+    "No KEY provider admission"
+  ],
+  "next": "Verify actual run jobs, immutable interrupted and recovered state at exact archive commit, live no-replay witness, 12 policy tests and four completed lab tasks. Before R3, test bounded recovery of actual failed training task and abandoned run reconciliation, SDK facade."
+}
