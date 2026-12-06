@@ -1,0 +1,55 @@
+{
+  "id": "SWARM_INTELLIGENCE_R2_2C",
+  "title": "JANUS · SWARM INTELLIGENCE R2.2C · CONFLICT-AWARE NEURAL PLASTICITY",
+  "version": "2.2C",
+  "date": "2026-12-07",
+  "status": "CONFLICT_AWARE_NATIVE_SHADOW_COMMITTED__EXAM_PENDING__PRODUCTION_HOLD",
+  "predecessor": "data/SWARM_INTELLIGENCE_R2_2B.json",
+  "implementation": {
+    "pr": "https://github.com/Hawkar-usls/janus-distributed-ai-swarm/pull/42",
+    "code": "tools/swarm_intelligence_r2_2c.py",
+    "code_commit": "30a18cc30fdd25884b416a64464dce6089041380",
+    "workflow_commit": "34b7912eb0930d313906c8398c639687e0b903e5"
+  },
+  "source": {
+    "run_id": 47715895768,
+    "parent_sha256": "06d7e6228ca9aef2dc58eb55fe1c805aa3b66e4f8fb90b0e946ce6af47b1a662",
+    "predecessors": [
+      16014828989,
+      16015465937,
+      16015541304
+    ],
+    "baseline": "R2.2A protected router; R2.2B rejected weights preserved but not selected as new starting point"
+  },
+  "protocol": {
+    "variants": [
+      "replay",
+      "distill",
+      "project"
+    ],
+    "optimizer": "plain clipped SGD, learning rate 0.001, same data/initialization for each variant; deliberately not AdamW to preserve projected update direction",
+    "train": "128 new tasks in operands 450–499, original R2.2 replay, synthetic language replay; 32 proposed steps per worker, 64 central per variant; 384 total planned updates, nine candidates",
+    "gradient": "g_new = supervised new gradient; g_ret = supervised replay + language + teacher KL gradient; when dot(g_new,g_ret)<0 project g_new orthogonal to g_ret, add g_ret and clip norm; record cosine, dot, actual step size, before/after retention surrogate",
+    "backtracking": "Try up to four step sizes halved from 0.001; restore saved weights on rejection; reject if measured retention surrogate increases beyond 1e-7; compare with same SGD controls",
+    "calibration": "96 tasks operands 500–549",
+    "confirmation": "96 tasks operands 550–599",
+    "held": "96 tasks operands 600–649",
+    "historical": "72 historical tasks and fixed language anchor; no new training on exam tasks",
+    "objective": "zero paired router losses vs parent and R2.2A, positive routed gain, strict free accuracy superiority to central and control routes, both projected specialists retain parent/predecessor direct correct answers and anchor tolerance, verify projected surrogate nonincrease separately",
+    "snap": "four projection/restore unit checks in separate exam job"
+  },
+  "limitations": [
+    "One seed per split, synthetic narrow templates; not broad intelligence or independent external blind exam.",
+    "Projection constrains a local batch surrogate, not all prior knowledge; exact behavioral exam needed.",
+    "Same planned steps/data, not equal FLOPs; backtracking adds forward passes and can reject updates.",
+    "Plain SGD differs from R2.2B AdamW; compare mechanisms within R2.2C, not attribute cross-stage differences solely to projection.",
+    "Uses R2.2 checkpoint predecessors, not R2.2B rejected candidates; no live native organs, no production mutation, no paid APIs or user PC.",
+    "No GS until canonical benefit evidence; artifacts time limited."
+  ],
+  "execution": {
+    "run_id": 47719122839,
+    "status": "queued",
+    "other_workflow_failure": 47719121673
+  },
+  "results": null
+}
