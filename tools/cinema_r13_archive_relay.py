@@ -39,13 +39,13 @@ def main():
         d=decode(old,PATH)
         if d.get("id")!="CINEMA_SEVEN_SAMURAI_E1" or not d.get("archivist_receipt"):raise ValueError("immutable archive conflict")
         print("ALREADY_ARCHIVED");return
-    commit=call(ORIGIN+"/git/ref/heads/janus/key-observation-history")["object"]["sha"]
-    if not re.fullmatch("[a-f0-9]{40}",commit):raise ValueError("source commit")
-    try:src=call(ORIGIN+"/contents/"+SOURCE+"?ref="+commit)
-    except HTTPError as e:
-        if e.code==404:print("HOLD_DRAFT_PENDING");return
-        raise
-    r=decode(src,SOURCE)
+    commit="9856862ce85ef49d13aacb5b4bec3bab9fed6d28"
+    expected="9f4b49fb6c7334aeb47e91f97d030718b9a23808"
+    url="https://raw.githubusercontent.com/"+ORIGIN+"/"+commit+"/"+SOURCE
+    with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":"JANUS-REGISTRY-CINEMA"}),timeout=25) as f:raw=f.read(500001)
+    if len(raw)>500000 or hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()!=expected:raise ValueError("source blob")
+    src={"sha":expected}
+    r=json.loads(raw)
     if r.get("status")!="DRAFT_READY":print("HOLD_DRAFT_NOT_READY");return
     doc,h=checked(r)
     doc["archivist_receipt"]={"repository":ORIGIN,"commit":commit,"path":SOURCE,"blob":src["sha"],"receipt_sha256":h,"run_id":r["run_id"],"relay":"AUTOMATIC_PULL"}
