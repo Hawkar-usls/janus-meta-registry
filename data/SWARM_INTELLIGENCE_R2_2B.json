@@ -1,0 +1,51 @@
+{
+  "id": "SWARM_INTELLIGENCE_R2_2B",
+  "title": "JANUS · SWARM INTELLIGENCE R2.2B · SELECTIVE NEURAL PLASTICITY",
+  "version": "2.2B",
+  "date": "2026-12-07",
+  "status": "CONTINUAL_NATIVE_SHADOW_TRAINING_COMMITTED__EXAM_PENDING__PRODUCTION_HOLD",
+  "predecessor": "data/SWARM_INTELLIGENCE_R2_2A.json",
+  "implementation": {
+    "pr": "https://github.com/Hawkar-usls/janus-distributed-ai-swarm/pull/42",
+    "code": "tools/swarm_intelligence_r2_2b.py",
+    "code_commit": "303fc2a4574bcd13a94669e489686f28afb7ff69",
+    "workflow_commit": "e844c9c19b20386970f2a30bbb442fd2ad4e15ae"
+  },
+  "source": {
+    "run_id": 47715895768,
+    "parent_sha256": "06d7e6228ca9aef2dc58eb55fe1c805aa3b66e4f8fb90b0e946ce6af47b1a662",
+    "predecessors": [
+      16014828989,
+      16015465937,
+      16015541304
+    ],
+    "prior_route": "comparison:free worker0; missing:free worker1; else original parent"
+  },
+  "protocol": {
+    "training": "128 new tasks operands 250–299 plus replay of original R2.2 128 tasks; both formats; each worker 32 updates, central 64, each step four new and four replay sequences plus one short synthetic language sequence",
+    "variants": [
+      "replay-only (supervised new/replay/language)",
+      "same replay with KL distillation to frozen parent on forced replay and language; predecessor on free replay"
+    ],
+    "optimization": "AdamW 0.00015, second transformer block and norm only; KL weight 1.0; same teacher forward computation in both arms; exact input and supervised token counts checked, CPU/wall measured; no equal FLOP claim",
+    "calibration": "96 tasks 300–349",
+    "confirmation": "96 tasks 350–399",
+    "held": "96 tasks 400–449; disjoint operand ranges from R2.2 and R2.2A",
+    "historical": "72 disclosed R71A items and fixed anchor, neither used as new training examples",
+    "routing": "exact query grammar, explicit format, unknown fallback; two independent calibration stages require gain >=2 and zero lost prior-R2.2A correct; otherwise keep incumbent route",
+    "direct_retention": "zero paired losses against parent and predecessor on held and historical probes and direct specialist anchor NLL <= parent+0.01 and predecessor+0.01",
+    "full_objective": "safe positive gain vs R2.2A, strictly greater held free accuracy than both central variants and replay router, both distill specialists pass direct retention",
+    "budget": "128 total optimizer steps per variant across workers and central, 256 across both; no paid APIs or PC"
+  },
+  "limitations": [
+    "Same-owner single-seed synthetic tasks and narrow grammar; no broad language or reasoning claim.",
+    "Parent and prior specialist teachers are exact frozen checkpoints; teacher behavior not necessarily correct.",
+    "Replay-only control shares inputs; no separate new-only arm to isolate replay effect.",
+    "Prior worker and central generations differ by original training topology, so topology comparison is cumulative, not fresh common initialization.",
+    "No live AURA/KEY/ROWAN or AUTODIDACT integration. Artifacts expire. No production promotion or GS."
+  ],
+  "execution": {
+    "status": "pending"
+  },
+  "results": null
+}
