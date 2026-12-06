@@ -1,0 +1,43 @@
+{
+  "id": "JANUS_GATEWAY_R1_8_5",
+  "version": "1.0",
+  "date": "2026-12-07",
+  "status": "R184_MATCHED_DIAGNOSTIC_SUPPORT__R185_OUTPUT_ONLY_EXAM_PENDING__PRODUCTION_HOLD",
+  "prior": {
+    "r184": {
+      "run": 47719091126,
+      "learning_job": 146302242982,
+      "learning_status": "success",
+      "archive_blob": "1ae40654d230106a1fcda1c4acc9cf2d0178fc3a",
+      "archive_status": "completed",
+      "metrics": {
+        "contexts": 16,
+        "free_correct": 0,
+        "forced_mean_correct": 10,
+        "forced_sum_correct": 11,
+        "similarity_correct": 25,
+        "similarity_comparisons": 32,
+        "opposite_lower_than_same": 11,
+        "opposite_flip": 1
+      },
+      "interpretation": "Restricted choice outperforms free generation; activation substitution affects first-token preference. Evidence supports testing output bottleneck, not proof of fully formed semantic knowledge or general causal localization."
+    }
+  },
+  "candidate": {
+    "source_commit": "66637e46b64f95ba717fdf60d1cc817ef472d83c",
+    "workflow_commit": "9eb2b9cf4dc289471bc984c4fd5f87cb1180e987",
+    "run_ids": [
+      47719384601
+    ],
+    "diagnostic_gate": "Requires successful archived R184, similarity >=24/32 and both forced scores >= free+3/16; logged metrics meet numeric threshold.",
+    "scope": "Freeze all G2 parameters; train separate rank-8 residual on input to frozen output head, teacher-forced targets, 12 training examples including 4 replay examples, two epochs (24 updates), evaluate 18 free-generation tasks before/after (8 transfer,4 novel,6 protected). No candidate answer choices provided during generation. Persist separately bounded safetensors and validated report.",
+    "admission": "Positive transfer gain, no novel aggregate decline, zero per-task regression; research candidate only."
+  },
+  "limitations": [
+    "Curated small authored tasks; reused previously studied lemmas; no independent SNAP",
+    "Forced choice is easier than free generation; activation substitution affects first token and does not localize all output errors",
+    "Gate is heuristic, no statistical significance claim",
+    "Training and archive pending; no production promotion or native organs; no paid provider calls, PC or GS increase"
+  ],
+  "next": "Verify complete R184 archive and R185 actual results; inspect free-generation gains, regressions, candidate bytes and costs."
+}
