@@ -1,0 +1,43 @@
+{
+  "id": "JANUS_EVOLUTION_ADMISSION_R12_ADAPTIVE_WAKE",
+  "date": "2026-12-06",
+  "status": "ADAPTIVE_PLANNER_IMPLEMENTED__CI_PENDING__LIVE_SCHEDULER_HOLD",
+  "owner_directive": "Replace fixed six-hour and hourly retraining with adaptive wake, historical observations, predicted arrivals, pending update count and bounded update decisions.",
+  "supersedes_schedule": [
+    "JANUS_EVOLUTION_ADMISSION_R1",
+    "JANUS_EVOLUTION_ADMISSION_R11_SELECTIVE_NATIVE_ADMISSION"
+  ],
+  "source": {
+    "pr": "https://github.com/Hawkar-usls/Janus-Demiurge/pull/938",
+    "head": "3557d9e11f7bcdc54ff567ac1252a18e7da4ad45",
+    "run": "https://github.com/Hawkar-usls/Janus-Demiurge/actions/runs/47670238731"
+  },
+  "policy": {
+    "heartbeat_cron_utc": "4,19,34,49 * * * *",
+    "adaptive_observation_minutes": {
+      "min": 15,
+      "max": 240
+    },
+    "forecast": "EWMA 0.7 prior + 0.3 observed inter-arrival time; idle backoff, burst of 3 or more reports shortens to 15 min",
+    "identity": "SHA-256 over checkpoint and fixed audit/runtime code and contract files",
+    "dedup": "terminal identity not repeated; new identity audited immediately at next heartbeat; at most 2 attempts with 60 min retry cooldown",
+    "memory": "dedicated Git branch janus/native-evolution-scheduler-v1, sealed state, seen and pending report blobs, history last 128, identity ledger cap256",
+    "inventory": "observe top-level registry data/*EXAM*.json by Git tree hash; unknown reports marked unclassified, not automatically admitted",
+    "budget": "No heavy torch job when planner returns skip; global R1 scheduled audit removed, PR and manual diagnostic remain",
+    "authority": "main-only planner commits and publication; PR read-only tests; no paid API or owner PC"
+  },
+  "baseline_observation": {
+    "registry_data_entries": 3083,
+    "exam_files": 26,
+    "observed_tree": "a2de3fbea7845f8020be9803351855022d42bb6b"
+  },
+  "limitations": [
+    "GitHub heartbeat fixed 15 min; adaptive decision and next due are internal, not dynamic cron; scheduler may be delayed by GitHub",
+    "Unknown exam records are discovered but not classified or executed; general intake R2 pending",
+    "Only one fixed native adapter supported; active periodic revalidation beyond changed identity not yet implemented",
+    "Forecast is simple EWMA, not a trained or validated TACHYON model; no live BEACON link",
+    "PR not merged, planner main-only path not yet exercised; tests fixture only",
+    "R1.1 latest candidate remains HOLD: no positive calibration, zero activated queries, exact fallback"
+  ],
+  "next": "Check planner CI, then main-only durable wake test, actual observation/forecast calibration, typed intake backlog and periodic active health rechecks; confirm no duplicate audit and native consumption."
+}
