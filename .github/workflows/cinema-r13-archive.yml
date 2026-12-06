@@ -1,0 +1,27 @@
+name: CINEMA R1.3 archive relay
+on:
+  push:
+    branches: [main]
+    paths: ['tools/cinema_r13_archive_relay.py','.github/workflows/cinema-r13-archive.yml']
+  schedule:
+    - cron: '29 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: cinema-r13-archive
+  cancel-in-progress: false
+jobs:
+  relay:
+    if: github.repository == 'Hawkar-usls/janus-meta-registry' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          REGISTRY_WRITE_TOKEN: ${{ github.token }}
+        run: python tools/cinema_r13_archive_relay.py
