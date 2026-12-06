@@ -1,0 +1,61 @@
+{
+  "id": "JANUS_MCP_CORE_R23E_ADAPTIVE_SKILL_ACQUISITION",
+  "date": "2026-12-06",
+  "status": "BOUNDED_SKILL_FIRST_EXAM_SUBMITTED__ADMISSION_HOLD",
+  "source": {
+    "pr": "https://github.com/Hawkar-usls/Janus-Demiurge/pull/937",
+    "head": "ba0e2aab48bab1b2c6ddb29e23767cb1e5039763",
+    "runs": [
+      {
+        "id": 47664971236,
+        "status": "in_progress",
+        "conclusion": null
+      }
+    ]
+  },
+  "parent_exam": "https://github.com/Hawkar-usls/janus-meta-registry/blob/677ea5f5101a0cb160468ae85ae24f99fb549d45/data/JANUS_MCP_CORE_R23D_EXAM_09.json",
+  "source_genome": {
+    "archive": "08aa908c2bfbbe84faea6b13b05eafb034ac29ff",
+    "manifest": "2965648dc11e4bf185be29db06a631ee44d732cfafe3f7e9cbfbd2b9afe0088c",
+    "protected_correct": 23
+  },
+  "experiment": {
+    "skills": [
+      "comparison",
+      "parity"
+    ],
+    "new_branch": "128->128 tanh->258 zero output initial residual",
+    "max_updates_per_skill": 1200,
+    "total_max_updates": 2400,
+    "block": 200,
+    "levels": 3,
+    "development_gate": "overall >=70%, each language/answer group >=50%, >=16 distinct prompts and four groups, level 2",
+    "test_gate": "same on held-out test values/templates",
+    "domains": {
+      "train": "0-39",
+      "dev": "40-59",
+      "cal": "60-79",
+      "test": "80-99"
+    },
+    "replay": "old train answer-position KL, weight .5, four replay samples per 12 new",
+    "router": "only after development gate and >=4 positive and negative calibration rows; 200 updates max; threshold .8",
+    "functional_gate": "test skill gate + zero lost old/other/target correct answers, no protected NLL increase, at least one target gain",
+    "budget": "two public CPU jobs max, 20 min each; no paid API"
+  },
+  "mechanisms": {
+    "NIMB": "immutable Git archive selected checkpoints and all training traces",
+    "TACHYON": "rule readiness forecast, no trained predictor",
+    "AUTODIDACT": "bounded curriculum and best-development selection",
+    "ROWAN_I0": "local fixed budget and early stop, no live broker",
+    "AURA": "conditional learned router, not live native AURA",
+    "SNAP": "authored disjoint synthetic development/calibration/test, not independent"
+  },
+  "limitations": [
+    "One seed per skill, no matched intervention control in this stage",
+    "Dev/test prompts deduplicated; exact test count may be less than 40 per skill",
+    "Only simple bilingual yes/no skills; no general arithmetic or semantic intelligence claim",
+    "Selected checkpoint preserved; intermediate block metrics and trace preserved, not every physical checkpoint",
+    "No live native organ activation, production admission or GS"
+  ],
+  "next": "Verify actual skill acquisition, per-class results, routing activation, nonzero retention and Git archive. If failed, diagnose class bias or numeric representation; preserve negative evidence."
+}
