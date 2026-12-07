@@ -1,0 +1,25 @@
+name: CINEMA Gemini archive relay
+on:
+  push:
+    branches: [main]
+    paths: ['tools/cinema_gemini_archive.py','.github/workflows/cinema-gemini-archive.yml']
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cinema-gemini-archive
+  cancel-in-progress: false
+jobs:
+  archive:
+    if: github.repository == 'Hawkar-usls/janus-meta-registry' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - env:
+          REGISTRY_WRITE_TOKEN: ${{ github.token }}
+        run: python -m tools.cinema_gemini_archive
