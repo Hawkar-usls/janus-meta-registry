@@ -1,0 +1,273 @@
+{
+  "id": "ANARCHY",
+  "title": "Анархия / Anarchy",
+  "version": "1.0",
+  "date": "2026-12-07",
+  "language": [
+    "ru",
+    "en"
+  ],
+  "type": "cultural_mechanics_and_engineering_specification",
+  "status": "ARCHIVED_CONCEPT__IMPLEMENTATION_PENDING__NATIVE_HOLD",
+  "archive_fidelity": "Structured manual reconstruction of preceding answer, including substantive mechanics, formulas, simulator assumptions and roadmap; not a bitwise transcript or original UI code. Game rules are distinguished from JANUS proposals.",
+  "purpose": {
+    "ru": "Понимание, прогнозирование и предотвращение системного коллапса без подавления продуктивной изменчивости FLOW.",
+    "en": "Understand, forecast and prevent systemic collapse without suppressing productive FLOW variability."
+  },
+  "games": [
+    {
+      "name": "X-COM: UFO Defense",
+      "year": 1994,
+      "mechanism": "Потеря поддержки / funding withdrawal; alien infiltration and pacts can end national support.",
+      "transfer": "resource and trust erosion",
+      "verification": "series overview; detailed rules require additional verification"
+    },
+    {
+      "name": "X-COM: Apocalypse",
+      "year": 1997,
+      "mechanism": "Организации Mega-Primus, инопланетная инфильтрация, дипломатические конфликты и ущерб от собственных действий.",
+      "transfer": "hidden degradation and collateral damage",
+      "verification": "series overview; detailed rules require additional verification"
+    },
+    {
+      "name": "XCOM: Enemy Unknown / Enemy Within",
+      "years": [
+        2012,
+        2013
+      ],
+      "mechanism": "Паника 1–5 в странах, последствия игнорирования похищений на уровне страны и континента; выход восьми стран означает поражение.",
+      "transfer": "cascade and loss of coalition support",
+      "source": "https://ufopaedia.org/Situation_Room_%28EU2012%29"
+    },
+    {
+      "name": "XCOM 2 / War of the Chosen",
+      "years": [
+        2016,
+        2017
+      ],
+      "mechanism": "Проект Аватар накапливает прогресс, после заполнения шкалы запускается обратный отсчёт, который можно остановить снижением прогресса.",
+      "transfer": "bounded reversibility window",
+      "source": "https://store.steampowered.com/news/posts/?appids=268500&enddate=1454684423"
+    },
+    {
+      "name": "XCOM: Chimera Squad",
+      "year": 2020,
+      "mechanism": "Девять районов с отдельными шкалами недовольства 0–5; общий счётчик анархии 14, расширенный 19. Критический район генерирует анархию при продвижении дня, если не изолирован. Базовый вклад +1; поздние стадии могут увеличивать вклад, точные параметры конфигурации не проверены.",
+      "transfer": "local unrest becomes accumulating systemic debt",
+      "sources": [
+        "https://www.ufopaedia.org/index.php/Anarchy_%28Chimera%29",
+        "https://www.gamepressure.com/xcom-chimera-squad/the-anarchy-level-how-to-lower-it/z2d3f5",
+        "https://www.gamesradar.com/xcom-chimera-squad-district-unrest-city-anarchy/",
+        "https://steamcommunity.com/sharedfiles/filedetails/?id=2072544156"
+      ]
+    }
+  ],
+  "causal_chain": [
+    "Возникновение локального события / event",
+    "Ограниченный ресурс реакции / response scarcity",
+    "Накопление нерешённых проблем / unresolved backlog",
+    "Критический порог / critical unrest",
+    "Повторный вклад во времени / recurring debt",
+    "Системный коллапс / collapse"
+  ],
+  "game_model": {
+    "classification": "Analytical reconstruction, not original source code",
+    "local": "U_i(t+1)=clip(U_i(t)+E_i(t)-R_i(t),0,5)",
+    "global": "A(t+1)=max(0,A(t)+sum_i w_i(t)*I[U_i(t+1)=5 and not quarantined]-S(t))",
+    "baseline": "w_i=1; ignore campaign scaling in simplified simulator",
+    "variables": {
+      "U": "local unrest",
+      "E": "new problems",
+      "R": "local repair",
+      "A": "global anarchy",
+      "S": "global recovery",
+      "w": "campaign-specific contribution"
+    },
+    "simulator": {
+      "critical_districts_range": [
+        0,
+        9
+      ],
+      "initial_anarchy_range": [
+        0,
+        13
+      ],
+      "recovery_per_day_range": [
+        0,
+        5
+      ],
+      "limits": [
+        14,
+        19
+      ],
+      "net": "critical_districts-recovery_per_day",
+      "days": "ceil((limit-initial)/net) for net>0, else infinity",
+      "example": {
+        "districts": [
+          0,
+          2,
+          5,
+          1,
+          3,
+          4,
+          5,
+          2,
+          5
+        ],
+        "anarchy": 6,
+        "critical_count": 3,
+        "baseline_daily_increment": 3
+      }
+    },
+    "caveats": "Unrest drivers include ignored assignments and mission outcomes. Civilian casualties and investigation timing depend on game rules; not quantified here. Quarantine timing differs among guides."
+  },
+  "countermeasures": [
+    {
+      "id": "Vigilance",
+      "effect": "local unrest reduction",
+      "transfer": "targeted repair"
+    },
+    {
+      "id": "Quarantine",
+      "effect": "temporarily freeze district unrest and suppress contribution while active",
+      "transfer": "reversible isolation"
+    },
+    {
+      "id": "Dragnet",
+      "effect": "collect situation rewards without advancing day",
+      "transfer": "time economy"
+    },
+    {
+      "id": "Major Crimes Task Force",
+      "effect": "reduce city anarchy by lowest field team rank",
+      "transfer": "weakest-link distributed recovery"
+    },
+    {
+      "id": "Humanitarian Aid",
+      "effect": "reported broad unrest reduction",
+      "transfer": "distributed stabilization",
+      "verification": "secondary description; exact parameters pending"
+    },
+    {
+      "id": "Crisis Management",
+      "effect": "reported global anarchy reduction",
+      "transfer": "system-wide recovery",
+      "verification": "secondary description; exact parameters pending"
+    },
+    {
+      "id": "Field Teams",
+      "effect": "Finance, Security, Technology; local specialization and income",
+      "transfer": "decentralized repair",
+      "ranks": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.ufopaedia.org/Field_Teams_%28Chimera%29",
+      "supports": "field team abilities and lowest rank rule"
+    },
+    {
+      "url": "https://www.ufopaedia.org/index.php/Anarchy_%28Chimera%29",
+      "supports": "14/19 thresholds"
+    },
+    {
+      "url": "https://www.gamepressure.com/xcom-chimera-squad/field-teams/z1d3f4",
+      "supports": "field team rank and deployment"
+    },
+    {
+      "url": "https://primagames.com/gaming/xcom-chimera-squad-guide-missions-field-teams-unrest-anarchy",
+      "supports": "strategic game mechanics"
+    }
+  ],
+  "janus": {
+    "states": {
+      "FLOW": "productive variation, hypotheses, experiments and learning; not evidence of harm",
+      "UNREST": "verified local impairment requiring attention",
+      "ANARCHY": "accumulated verified operational debt and cross-organ degradation",
+      "HOMEOSTASIS": "recovery without destruction of experience",
+      "UNKNOWN": "missing evidence; neither success nor failure"
+    },
+    "principle": "Локальный успех не гарантирует глобальную жизнеспособность / Local success does not guarantee systemic viability.",
+    "mapping": {
+      "district": "organ",
+      "city_anarchy": "systemic verified degradation debt",
+      "panic_spread": "dependency cascade",
+      "infiltration": "hidden knowledge or trust regression",
+      "field_team": "independent repair capability",
+      "quarantine": "reversible isolation",
+      "avatar_countdown": "forecast time-to-critical",
+      "collateral_damage": "training-induced regression",
+      "critical_missions": "adaptive repair priority"
+    },
+    "guardrails": [
+      "Never treat novelty, disagreement or missing telemetry as failure",
+      "No irreversible deletion or automatic shutdown",
+      "Preserve NIMB experience and negative outcomes",
+      "No paid KEY usage; no user PC",
+      "No GS increases for implementation alone",
+      "Shadow-only until SAMURAI/HOME evidence admission"
+    ],
+    "roadmap": [
+      [
+        "R1.0",
+        "UNREST",
+        "Measure local impairment"
+      ],
+      [
+        "R1.1",
+        "CASCADE",
+        "Dependency propagation"
+      ],
+      [
+        "R1.2",
+        "TACHYON",
+        "Forecast critical state"
+      ],
+      [
+        "R1.3",
+        "BEACON",
+        "Adaptive observation"
+      ],
+      [
+        "R1.4",
+        "QUARANTINE",
+        "Reversible isolation"
+      ],
+      [
+        "R1.5",
+        "NIMB",
+        "Preserve all states and negative experience"
+      ],
+      [
+        "R1.6",
+        "AUTODIDACT",
+        "Learn from verified causes"
+      ],
+      [
+        "R1.7",
+        "KEY × I0",
+        "Free-only resource allocation"
+      ],
+      [
+        "R1.8",
+        "FLOW",
+        "Distinguish productive variation from damage"
+      ],
+      [
+        "R1.9",
+        "SNAP!",
+        "Controlled crisis experiments"
+      ],
+      [
+        "R2.0",
+        "HOMEOSTASIS",
+        "Autonomous prevention and recovery"
+      ]
+    ],
+    "admission": "Test productive FLOW false alarms, sustained critical failure, UNKNOWN, duplicate observations, recovery proof, dependency cascades, budget, rollback and shadow/native separation."
+  }
+}
