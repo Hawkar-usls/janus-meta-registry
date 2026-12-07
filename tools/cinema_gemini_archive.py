@@ -25,14 +25,20 @@ def main():
     t=call(ORIGIN+"/git/commits/"+h)["tree"]["sha"];t=sub(ORIGIN,sub(ORIGIN,t,"key-history"),"metabolism")
     cat=decode(call(REPO+"/contents/data/JANUS_FILMS_LIBRARY.json?ref=8efcc95efb4dad390cc20d1095d3192620ee999a"),"data/JANUS_FILMS_LIBRARY.json")
     ids={x["id"] for x in cat["films"]};assert len(ids)==1202
-    candidates=[x for x in tree(ORIGIN,t) if x["type"]=="blob" and re.fullmatch(r"cinema-gemini-[0-9]+\.json",x["path"])]
-    if len(candidates)>1202:raise ValueError("pilot receipt bound")
+    candidates=[x for x in tree(ORIGIN,t) if x["type"]=="blob" and (x["path"]=="cinema-gemini-47792836157.json" or re.fullmatch(r"cinema-gemini-film-[0-9]+\.json",x["path"]))]
+    if len(candidates)>len(ids):raise ValueError("catalog receipt bound")
+    rh=call(REPO+"/git/ref/heads/main")["object"]["sha"];rt=call(REPO+"/git/commits/"+rh)["tree"]["sha"];existing={x["path"] for x in tree(REPO,sub(REPO,rt,"data")) if x["type"]=="blob"}
     archived=0;held=0
-    for x in sorted(candidates,key=lambda x:int(x["path"].split("-")[-1][:-5])):
-        path="key-history/metabolism/"+x["path"];run=x["path"].split("-")[-1][:-5]
+    for x in sorted(candidates,key=lambda x:x["path"]):
+        ident=1011 if x["path"]=="cinema-gemini-47792836157.json" else int(x["path"].split("-")[-1][:-5])
+        if ident not in ids:raise ValueError("catalog identity")
+        if "CINEMA_GEMINI_"+str(ident)+"_E1.json" in existing:continue
+        path="key-history/metabolism/"+x["path"]
         f=call(ORIGIN+"/contents/"+path+"?ref="+h)
         if f["sha"]!=x["sha"]:raise ValueError("source pin")
-        r=decode(f,path);doc=check(r,run,ids)
+        r=decode(f,path);run=r["run_id"]
+        if not isinstance(run,str) or not run.isdecimal() or r["film_id"]!=ident:raise ValueError("receipt identity")
+        doc=check(r,run,ids)
         if doc is None:held+=1;continue
         target="data/"+doc["id"]+".json";doc=dict(doc);doc["archivist_receipt"]={"repository":ORIGIN,"commit":h,"path":path,"blob":f["sha"],"receipt_sha256":r["receipt_sha256"],"run_id":run,"relay":"AUTOMATIC_PULL"};doc["status"]="EXTERNAL_DRAFT_ARCHIVED__SEMANTIC_HOLD"
         try:
