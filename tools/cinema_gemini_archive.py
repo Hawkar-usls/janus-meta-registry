@@ -1,10 +1,15 @@
 """Pull Gemini drafts from central KEY. Immutable archive, never an accepted film review."""
 import base64,json,os,re
+from urllib.request import Request,urlopen
 from urllib.error import HTTPError
 from tools.cinema_r13_archive_relay import call,decode,sha
 REPO="Hawkar-usls/janus-meta-registry";ORIGIN="Hawkar-usls/Janus-Demiurge"
 def tree(repo,h):
-    d=call(repo+"/git/trees/"+h)
+    if repo not in (REPO,ORIGIN) or not re.fullmatch("[a-f0-9]{40}",h):raise ValueError("tree scope")
+    with urlopen(Request("https://api.github.com/repos/"+repo+"/git/trees/"+h,headers={"Accept":"application/vnd.github+json","User-Agent":"JANUS-CINEMA-RELAY","Authorization":"Bearer "+os.environ["REGISTRY_WRITE_TOKEN"]}),timeout=25) as response:
+        raw=response.read(16000001)
+    if len(raw)>16000000:raise ValueError("tree response bound")
+    d=json.loads(raw)
     if d.get("truncated"):raise ValueError("tree incomplete")
     return d["tree"]
 def sub(repo,h,name):
