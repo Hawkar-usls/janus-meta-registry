@@ -1,0 +1,25 @@
+name: TRIFORCE R1-B neural relational pilot
+on:
+  push:
+    branches:
+      - experiment/triforce-r1b-20261208
+    paths:
+      - experiments/triforce/r1b_neural.py
+      - .github/workflows/triforce-r1b.yml
+permissions:
+  contents: read
+jobs:
+  neural:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Train and examine independent MLP candidates
+        run: python3 experiments/triforce/r1b_neural.py
+      - name: Save measured receipt and neural weights
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforce-r1b-receipt
+          path: triforce-r1b-receipt.json
+          if-no-files-found: error
+          retention-days: 7
