@@ -1,0 +1,28 @@
+name: TRIFORCE R1-E predictive semantic intelligence
+on:
+  push:
+    branches:
+      - experiment/triforce-r1e-20261208
+    paths:
+      - experiments/triforce/r1e_predictive.py
+      - .github/workflows/triforce-r1e.yml
+permissions:
+  contents: read
+jobs:
+  predictive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Train forecast and self-error heads then settle predictions
+        run: python3 experiments/triforce/r1e_predictive.py
+      - name: Preserve weights and forecast-before-reveal chain
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforce-r1e-receipt
+          path: |
+            triforce-r1e-receipt.json
+            forecast-precommit-*.json
+            forecast-settlement-*.json
+          if-no-files-found: error
+          retention-days: 7
