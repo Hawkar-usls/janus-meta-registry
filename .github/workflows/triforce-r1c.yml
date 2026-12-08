@@ -1,0 +1,25 @@
+name: TRIFORCE R1-C semantic reconstruction pilot
+on:
+  push:
+    branches:
+      - experiment/triforce-r1c-20261208
+    paths:
+      - experiments/triforce/r1c_semantic.py
+      - .github/workflows/triforce-r1c.yml
+permissions:
+  contents: read
+jobs:
+  reconstruction:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore R1-B weights and run controlled text exam
+        run: python3 experiments/triforce/r1c_semantic.py
+      - name: Preserve measured receipt and candidate states
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforce-r1c-receipt
+          path: triforce-r1c-receipt.json
+          if-no-files-found: error
+          retention-days: 7
