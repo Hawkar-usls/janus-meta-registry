@@ -1,0 +1,28 @@
+name: TRIFORCE R1-E.1 predictive symbiosis
+on:
+  push:
+    branches:
+      - experiment/triforce-r1e1-20261208
+    paths:
+      - experiments/triforce/r1e1_symbiosis.py
+      - .github/workflows/triforce-r1e1.yml
+permissions:
+  contents: read
+jobs:
+  symbiosis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Train residual and select policies on validation only
+        run: python3 experiments/triforce/r1e1_symbiosis.py
+      - name: Archive measured results and precommit chain
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforce-r1e1-receipt
+          path: |
+            triforce-r1e1-receipt.json
+            r1e1-precommit-*.json
+            r1e1-settlement-*.json
+          if-no-files-found: error
+          retention-days: 7
