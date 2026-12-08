@@ -1,0 +1,250 @@
+{
+  "id": "FLOW_R2_1_R2_6_ANARCHY_AUDIT_20261208",
+  "version": "1.0",
+  "date": "2026-12-08",
+  "as_of": "2026-12-08T08:45:00+02:00",
+  "title": "FLOW R2.1–R2.6 × ANARCHY R1.9 — evidence, limitations, HOLD and next gate",
+  "language": [
+    "ru",
+    "en"
+  ],
+  "status": "AUDIT__SHADOW_EVIDENCE__HOME_HOLD",
+  "scope": "Read-only GitHub audit; receipt summaries and ANARCHY head/CI inspected, raw artifacts not independently recomputed. No new GS or live authority.",
+  "total_synthetic_policy_runs": 5960,
+  "flow": [
+    {
+      "version": "R2.1",
+      "name": "Altitude Intelligence",
+      "pr": 963,
+      "receipt_pr": 908,
+      "head": "d4e2e0f9b6f5b73c3bbacfc3be8a22d752ba1861",
+      "run": 47798456529,
+      "tests": 20,
+      "runs": 1120,
+      "evidence": {
+        "useful": {
+          "altitude": 5253,
+          "forecast": 5094,
+          "flow": 5035,
+          "reactive": 4913,
+          "signal_naive": 4635,
+          "r2_unpaced": 4133,
+          "fixed": 3748
+        }
+      },
+      "limitations": [
+        "Public seeds; exploratory intervals; synthetic utility; linear pacing; unequal realized costs; no independent custodian"
+      ],
+      "hold": "Independent holdout and native admission"
+    },
+    {
+      "version": "R2.2",
+      "name": "Adaptive Altitude",
+      "pr": 964,
+      "receipt_pr": 909,
+      "head": "2dc30bfba65b711a09857bb6a01e3b680ca21806",
+      "run": 47801818314,
+      "tests": 26,
+      "runs": 800,
+      "evidence": {
+        "adaptive": {
+          "useful": 5329,
+          "cost": 10493
+        },
+        "linear": {
+          "useful": 5337,
+          "cost": 12690
+        },
+        "paired_utility_ci95": [
+          -1.275,
+          1.175
+        ]
+      },
+      "limitations": [
+        "Same runner generates and scores seeds; no utility superiority over linear ablation; descriptive efficiency; reserve not necessarily recoverable"
+      ],
+      "hold": "Preserve adaptive and linear; independent joint test"
+    },
+    {
+      "version": "R2.3",
+      "name": "Flight Homeostasis",
+      "pr": 965,
+      "receipt_pr": 910,
+      "head": "7669dd5c5f879dbe98a7ccd412e6cedec6537b63",
+      "run": 47815943254,
+      "tests": 32,
+      "runs": 800,
+      "evidence": {
+        "r22_adaptive": {
+          "useful": 5947,
+          "cost": 11065,
+          "remaining": 1735
+        },
+        "r23": {
+          "useful": 6197,
+          "cost": 11472,
+          "remaining": 1328
+        },
+        "joint_gate_vs_adaptive": false,
+        "utility_noninferiority": true,
+        "cost_superiority": false
+      },
+      "limitations": [
+        "Extra utility costs more; terminal reserve marginal value conditional; synthetic; same-runner custody"
+      ],
+      "hold": "Joint utility/cost gate failed"
+    },
+    {
+      "version": "R2.4",
+      "name": "Opportunity Intelligence",
+      "pr": 966,
+      "receipt_pr": 911,
+      "head": "456a5e3f4131e6e7606f7285a78f1ac286c22083",
+      "run": 47817063663,
+      "tests": 38,
+      "runs": 1440,
+      "evidence": {
+        "objective": "U-lambda*C",
+        "lambda_primary": 0.5,
+        "primary_net_pass": "3/3",
+        "lambda_quarter": "loses to R2.2/R2.3",
+        "lambda_three_quarters": {
+          "wait": 6720,
+          "useful": 0,
+          "cost": 0
+        },
+        "primary_absolute_utility_delta_vs_r23_percent": -28.3
+      },
+      "limitations": [
+        "Designer-defined price; no-op advantage trivial at high price; structural evidence starvation"
+      ],
+      "hold": "Progress and cold-start recovery"
+    },
+    {
+      "version": "R2.5",
+      "name": "Exploration Homeostasis",
+      "pr": 967,
+      "receipt_pr": 912,
+      "head": "37046a1cf826a5b41d52069890929fc1f3696670",
+      "run": 47847341470,
+      "tests": 45,
+      "runs": 1320,
+      "evidence": {
+        "gates": {
+          "barren_bounded": true,
+          "blocked_zero_cost": true,
+          "cold_start_recovery": true,
+          "primary_net_noninferiority_vs_r24": false
+        },
+        "reserve": 0.15,
+        "probe_interval_epochs": 4
+      },
+      "limitations": [
+        "Fixed design rules, not learned; no authenticated durable accounting; same-runner custody"
+      ],
+      "hold": "Net noninferiority failed"
+    },
+    {
+      "version": "R2.6",
+      "name": "Adaptive Curiosity × ANARCHY",
+      "pr": 968,
+      "receipt_pr": 913,
+      "head": "c7a20ca6d89ede4d2026589912940a9419430493",
+      "run": 47849783263,
+      "tests": 50,
+      "runs": 480,
+      "evidence": {
+        "gates": {
+          "barren": true,
+          "blocked": true,
+          "cold_start": true,
+          "crisis_no_advice": true,
+          "flow_unknown_replay_immunity": true,
+          "primary_net_noninferiority": false
+        },
+        "crisis_actions_across_prices": {
+          "r25": 58,
+          "r26_no_anarchy": 20,
+          "r26": 0
+        },
+        "false_blocks": 0,
+        "net": {
+          "lambda_half": {
+            "r25": 178,
+            "r26": 134
+          },
+          "lambda_three_quarters": {
+            "r25": -344.75,
+            "r26": -165
+          }
+        }
+      },
+      "limitations": [
+        "Pinned ANARCHY R1 only; synthetic impairment labels; advisory restrictions only; adaptive cooldown fixed rules; no native authentication"
+      ],
+      "hold": "Primary net noninferiority failed; independent and native admission HOLD"
+    }
+  ],
+  "anarchy": {
+    "pr": 961,
+    "head": "3e60e3dd9d5f8cf56ada50cc5e7f0904b1cb5405",
+    "run": 47866849448,
+    "ci": "success",
+    "draft": true,
+    "merged": false,
+    "registry_source": "https://github.com/Hawkar-usls/janus-meta-registry/blob/2345af8bd40f18cf4cf843e1b92fac01d94fdb89/data/ANARCHY.json",
+    "flow_r26_pinned_head": "2767812bb7021e84a637b27a97721dc4f06a51b4",
+    "implementation": [
+      "R1 shadow evaluator",
+      "R1.1 SQLite journal",
+      "R1.2 adaptive",
+      "R1.3 prospective",
+      "R1.4 acquired",
+      "R1.5 homeostasis",
+      "R1.6 public CI witness",
+      "R1.7 distributed transport",
+      "R1.8 scoped memory/consensus",
+      "R1.9 predictive continuity"
+    ],
+    "limitations": [
+      "CI receipts are not semantic organ health",
+      "Native health UNKNOWN",
+      "Dependency graph HOLD; budget authority NONE; no live quarantine",
+      "Latest R1.9 code not integrated into FLOW R2.6"
+    ],
+    "home": "HOLD"
+  },
+  "common": {
+    "independent_aifc": "HOLD",
+    "native_admission": "HOLD",
+    "semantic_health": "UNKNOWN",
+    "live_resource_authority": "HOLD",
+    "native_neural_training": "NOT_ESTABLISHED",
+    "gs_delta": 0,
+    "paid_calls_in_receipts": 0,
+    "prs": "open/unmerged",
+    "codex_review": "Incomplete due to usage limit; not test failure",
+    "review_evidence": "https://github.com/Hawkar-usls/janus-meta-registry/pull/913#issuecomment-7486270716"
+  },
+  "next": {
+    "id": "FLOW_R2_7_IMMUNE_FLIGHT",
+    "status": "PROPOSED__NOT_EXAMINED",
+    "goals": [
+      "Integrate exact ANARCHY R1.9 scoped output without conflating CI failure with semantic impairment",
+      "Preserve R2.1–R2.6 policies, no-op and ablations",
+      "Pre-register EGO critique, TACHYON forecast, independent custody, joint utility/cost/progress/immunity gates",
+      "Use BEACON authenticated evidence, NIMB continuity, KEY ROWAN I0 free-only, BEATMAKER metrics, AUTODIDACT ACADEMY, RUBICON ARMOR SAMURAI, SNAP AIFC and HOME"
+    ],
+    "gates": [
+      "Zero forbidden actions on verified crises",
+      "Zero false blocks on productive FLOW fixtures",
+      "No exploration collapse in feasible favorable conditions",
+      "Preregistered statistical noninferiority versus best prior policies",
+      "No paid spend; GitHub cloud only",
+      "Rollback on GS regression"
+    ],
+    "admission": "HOLD",
+    "note": "Proposed criteria; thresholds and independent custody must be frozen before examination."
+  },
+  "principle_ru": "ANARCHY защищает способность Януса лететь в хаосе, не подавляя полезную изменчивость."
+}
