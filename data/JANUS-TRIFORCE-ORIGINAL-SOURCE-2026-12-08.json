@@ -1,0 +1,214 @@
+{
+  "user_request_decoded": "Еще более обширно все опиши вплоть до формулы, и сохрани то что имеющееся",
+  "preserved_original_sections": [
+    "meme",
+    "mechanics",
+    "algorithm",
+    "os_specific_instructions",
+    "examples",
+    "cultural_impact"
+  ],
+  "meme": {
+    "name": "Трайфорс / Triforce",
+    "aka": [
+      "Newfags can't triforce",
+      "4chan ASCII Triforce Fails"
+    ],
+    "origin": {
+      "cultural_source": "Артефакт из серии игр The Legend of Zelda: три золотых треугольника, образующих один большой",
+      "platform": "4chan, разделы /b/ и /a/",
+      "first_documented_mention": "29 января 2009 года, анонимный пост на /a/ с фразой «newfags can't triforce»"
+    },
+    "purpose": "Гейткипинг и троллинг новичков. Проверка способности не просто скопировать символы, а собрать их в правильную структуру с учётом поведения конкретного движка форума."
+  },
+  "mechanics": {
+    "core_problem": "При обычном копировании и вставке пирамидка «разваливается» из-за того, что движки обрезают или схлопывают обычные пробелы в начале строки.",
+    "invisible_characters": {
+      "primary": {
+        "name": "Неразрывный пробел / Non-breaking space",
+        "unicode": "U+00A0",
+        "windows": "Alt+255 или Alt+0160",
+        "linux": "Ctrl+Shift+U, затем a0",
+        "macos": "Option+Space",
+        "role": "Удерживает позиции треугольников в строках, не позволяя движку удалить ведущие отступы."
+      },
+      "alternatives": [
+        {
+          "name": "Figure space",
+          "unicode": "U+2007",
+          "role": "Редко используется, но сохраняет ширину цифры"
+        },
+        {
+          "name": "Narrow no-break space",
+          "unicode": "U+202F",
+          "role": "Более узкий неразрывный пробел"
+        },
+        {
+          "name": "Zero-width space",
+          "unicode": "U+200B",
+          "role": "Невидимый разделитель, может помочь против автоформатирования, но не даёт визуального отступа"
+        }
+      ]
+    },
+    "triangle_symbol": {
+      "unicode": "U+25B2 (▲)",
+      "windows_alt_code": "Alt+30",
+      "macos_alt_code": "Option+J",
+      "linux_input": "Ctrl+Shift+U, затем 25b2"
+    },
+    "why_copy_paste_fails": "Пользователь копирует уже готовую пирамидку, но при вставке в поле ввода форума ведущие пробелы, даже если они были неразрывными, обрабатываются движком иначе: trim() удаляет ведущие U+00A0, collapse() заменяет серии пробелов одним обычным пробелом, либо textarea нормализует whitespace. В результате треугольники «съезжают» влево, образуя кривую лесенку.",
+    "platform_model": {
+      "normalization_function": "F(S) = trim_leading(collapse_whitespace(S)) на уязвимых платформах",
+      "safe_context": "pre, code, textarea без trim, а также HTML с сохранением U+00A0",
+      "alignment_error": "E = actual_start - expected_start",
+      "failure_cases": [
+        {
+          "lost": "Ведущий NBSP в верхней строке",
+          "effect": "Верхний треугольник сдвигается влево на 1 клетку",
+          "error": "E_top = -1"
+        },
+        {
+          "lost": "NBSP-зазор между нижними треугольниками",
+          "effect": "Правый нижний треугольник сдвигается влево на g клеток",
+          "error": "E_right = -g"
+        },
+        {
+          "lost": "Все NBSP заменены обычными пробелами и схлопнуты",
+          "effect": "Строки выравниваются по левому краю, трайфорс превращается в лесенку"
+        }
+      ],
+      "success_condition": "F сохраняет U+00A0 и не удаляет ведущие U+00A0 в контексте ввода"
+    }
+  },
+  "formulas": {
+    "symbols": {
+      "NBSP": "неразрывный пробел U+00A0",
+      "▲": "символ U+25B2",
+      "h": "высота каждого маленького треугольника в строках",
+      "g": "число пробельных клеток между двумя нижними треугольниками",
+      "i": "номер строки внутри треугольника, 1 <= i <= h"
+    },
+    "canonical_h1_g1": {
+      "description": "Классический трайфорс из трёх символов ▲",
+      "top_row": "NBSP^1 + ▲^1",
+      "bottom_row": "▲^1 + NBSP^1 + ▲^1",
+      "total_width": 3,
+      "expected_columns": {
+        "top_triangle": [2, 2],
+        "bottom_left": [1, 1],
+        "bottom_right": [3, 3]
+      },
+      "as_string": "\u00a0▲\n▲\u00a0▲"
+    },
+    "generalized_filled_triforce": {
+      "description": "Обобщённый трайфорс, где каждый из трёх треугольников состоит из нескольких строк символов ▲",
+      "bottom_total_width": "W = 2*(2h-1)+g = 4h-2+g",
+      "top_triangle_row": "leading_top(i) = (W-(2i-1))/2 = (4h-2i+g-1)/2; row_top(i) = NBSP^leading_top(i) + ▲^(2i-1)",
+      "bottom_left_row": "row_left(i) = NBSP^(h-i) + ▲^(2i-1)",
+      "bottom_right_row": "row_right(i) = NBSP^(h-i) + ▲^(2i-1)",
+      "bottom_full_row": "row_bottom(i) = row_left(i) + NBSP^g + row_right(i)",
+      "integrality_condition": "4h-2i+g-1 должно быть чётным; при g=1 это выполняется всегда, при чётном g получаются полуцелые отступы",
+      "canonical_check": "h=1, g=1 => leading_top(1)=(4-2+1-1)/2=1; bottom_row=▲+NBSP+▲"
+    },
+    "copy_paste_error_formula": {
+      "definition": "E = actual_start - expected_start",
+      "top_trim": "E_top = -leading_top(i)",
+      "gap_collapse": "E_right = -g",
+      "full_failure": "Если trim_leading удаляет все ведущие NBSP, то для строки i получаем E = -leading(i), то есть строка прижимается к левому краю"
+    }
+  },
+  "algorithm": {
+    "preserved_original_pseudocode": [
+      "FUNCTION generateTriforce(height):",
+      "  // height — высота одного маленького треугольника в строках (обычно 6)",
+      "  // 1. Сгенерировать верхний треугольник",
+      "  FOR i FROM 1 TO height:",
+      "    leadingSpaces = (height - i) * scaleFactor",
+      "    triangleLine = REPEAT(' ', leadingSpaces) + REPEAT('▲', (2*i - 1))",
+      "    OUTPUT triangleLine",
+      "  END FOR",
+      "",
+      "  // 2. Сгенерировать нижний ряд (два треугольника рядом)",
+      "  FOR i FROM 1 TO height:",
+      "    leftOffset = (height - i) * scaleFactor",
+      "    leftTriangle = REPEAT(' ', leftOffset) + REPEAT('▲', (2*i - 1))",
+      "    gap = (height - i) * scaleFactor * 2 + 1",
+      "    rightTriangle = REPEAT(' ', gap) + REPEAT('▲', (2*i - 1))",
+      "    OUTPUT leftTriangle + rightTriangle",
+      "  END FOR"
+    ],
+    "expanded_corrected_pseudocode": [
+      "FUNCTION generateGeneralizedTriforce(h, g, NBSP, TRI):",
+      "  W = 4*h - 2 + g",
+      "  FOR i FROM 1 TO h:",
+      "    leadingTop = (W - (2*i - 1)) / 2",
+      "    OUTPUT REPEAT(NBSP, leadingTop) + REPEAT(TRI, 2*i - 1)",
+      "  END FOR",
+      "  FOR i FROM 1 TO h:",
+      "    left = REPEAT(NBSP, h - i) + REPEAT(TRI, 2*i - 1)",
+      "    right = REPEAT(NBSP, h - i) + REPEAT(TRI, 2*i - 1)",
+      "    OUTPUT left + REPEAT(NBSP, g) + right",
+      "  END FOR"
+    ],
+    "notes": [
+      "В реальных условиях для веб-форумов вместо обычных пробелов в отступах должны использоваться неразрывные пробелы, иначе движок удалит ведущие отступы.",
+      "Классический мем использует только три символа ▲, то есть h=1, g=1.",
+      "Обобщённая формула строит более крупный трайфорс из многих ▲ и полезна как упражнение по ASCII-графике.",
+      "Фрактальный вариант строится рекурсией: T(n+1) = T(n) сверху + T(n) слева снизу + T(n) справа снизу; это первая итерация треугольника Серпинского."
+    ]
+  },
+  "os_specific_instructions": {
+    "windows": {
+      "sequence": "[Alt+255] [Alt+255] [Alt+30] [Enter] [Alt+30] [Alt+255] [Alt+30]",
+      "note": "Коды вводятся на цифровой клавиатуре Numpad; Alt+0160 также даёт NBSP."
+    },
+    "macos": {
+      "sequence": "[Option+Space] [Option+Space] [Option+J] [Enter] [Option+J] [Option+Space] [Option+J]"
+    },
+    "linux_unix": {
+      "sequence": "[Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] 25b2 [Enter] [Enter] [Ctrl+Shift+U] 25b2 [Enter] [Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] 25b2 [Enter]",
+      "alternative": "В некоторых средах можно использовать Compose-последовательность из двух пробелов для неразрывного пробела."
+    }
+  },
+  "examples": {
+    "preserved_original_examples": {
+      "correct": "▲\n▲ ▲",
+      "incorrect_after_copy_paste": "▲\n▲ ▲",
+      "explanation": "В корректном варианте вторая строка имеет невидимый отступ слева, который удерживает правый треугольник на месте. В некорректном варианте отступ пропадает, и правый треугольник «прилипает» к левому."
+    },
+    "centered_canonical": {
+      "correct": "\u00a0▲\n▲\u00a0▲",
+      "incorrect_top_trimmed": "▲\n▲\u00a0▲",
+      "incorrect_gap_removed": "\u00a0▲\n▲▲",
+      "incorrect_all_collapsed": "▲\n▲▲"
+    }
+  },
+  "verification": {
+    "how_to_check": [
+      "Посчитать кодовые точки: в корректном каноническом варианте должно быть 3 символа ▲ и 2 символа U+00A0.",
+      "Проверить позиции: верхний ▲ должен стоять над зазором между нижними ▲.",
+      "Вставить текст в pre/code и в обычное поле: если во втором случае ломается, значит платформа нормализует U+00A0.",
+      "Использовать show invisibles в редакторе, чтобы увидеть NBSP."
+    ],
+    "expected_codepoints_canonical": [
+      "U+00A0",
+      "U+25B2",
+      "U+000A",
+      "U+25B2",
+      "U+00A0",
+      "U+25B2"
+    ]
+  },
+  "variants": {
+    "canonical": "Три символа ▲: верхний по центру, два нижних через NBSP.",
+    "filled": "Каждый треугольник состоит из нескольких строк ▲; формула дана в разделе formulas.generalized_filled_triforce.",
+    "fractal": "Рекурсивный трайфорс из трайфорсов; соответствует треугольнику Серпинского.",
+    "troll_variants": "На /b/ существовали шокирующие и оскорбительные версии; их не следует воспроизводить."
+  },
+  "cultural_impact": {
+    "gatekeeping_mechanism": "Успешное выполнение трайфорса служило маркером «олдфага» — опытного пользователя, знающего технические тонкости платформы. Неудача выдавала «ньюфага».",
+    "spread": "Фраза и вызов распространились на другие имиджборды и форумы, породив множество вариаций.",
+    "programming_challenge": "Стала популярным упражнением по программированию: генерация ASCII-трайфорса с помощью циклов и рекурсии."
+  },
+  "ethics_note": "Механика изначально является троллинг-тестом и гейткипингом. Использовать её лучше как техническую головоломку и пример обработки Unicode/whitespace, а не для травли новичков."
+}
