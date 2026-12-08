@@ -1,0 +1,229 @@
+{
+  "schema": "janus.neuralese.akinator.causal_inquiry.protocol.v1",
+  "id": "JANUS_NEURALESE_AKINATOR_R14_CAUSAL_INQUIRY_PROTOCOL",
+  "date": "2026-12-08",
+  "status": "PROPOSED_PROTOCOL_ONLY__NOT_EXECUTED",
+  "owner_goal_ru": "Каждый следующий вопрос Януса должен быть интеллектуальным следствием предыдущего проверенного ответа, а не очередной независимой генерацией текста.",
+  "parent": {
+    "repo": "Hawkar-usls/Janus-Demiurge",
+    "pr": 1003,
+    "commit": "82c513f9a2ba21ef819ec02887618216188c4764",
+    "run": 48116240422,
+    "observed": "IN_PROGRESS",
+    "source": "research/ego/neuralese_akinator_predictive_inquiry.py",
+    "limitations": "R1.3 evaluates six known-property pairs with four hypotheses, so the informative second property may be identical for opposite first answers. Prompt history and candidate filtering do not themselves prove adaptive neural question selection. Historical TACHYON learns on verified binary response sequence, separate from direct semantic conditional forecasts."
+  },
+  "next_rubicon": {
+    "name": "NEURALESE × AKINATOR R1.4 · CAUSAL INQUIRY",
+    "status": "DESIGN_ONLY",
+    "objective": "Prove answer-conditioned selection of distinct informative questions on fresh branching tasks, retain original language ability; no external dispatch, no paid providers, no PC."
+  },
+  "formalism": {
+    "hypothesis_update": "p_{t+1}(h)=p_t(h) P(a_t|h,q_t)/Σ_j p_t(j)P(a_t|j,q_t) for verified answers only",
+    "deterministic_special_case": "S_{t+1}={h∈S_t : property(h,q_t)=a_t}",
+    "entropy": "H(p_t)=-Σ_h p_t(h) log₂ p_t(h)",
+    "information_gain": "IG(q|p_t)=H(p_t)-Σ_a P(a|q,p_t)H(p_t(.|a,q))",
+    "conditional_question_policy": "πθ(q_{t+1}|S_t,q_t,a_t,verified_history)",
+    "objective": "L_question = CE(q*,πθ)+λ_repeat Pθ(redundant)+λ_invalid Pθ(invalid)+λ_ret L_replay; proposed, not trained",
+    "boundary": "No belief update for UNKNOWN, contradictions, ambiguous translations or unverified response; preserve old hypothesis set and record uncertainty. No claim of truth outside bounded fixtures."
+  },
+  "illustrative_fixture": {
+    "note": "Author-generated worked example for design; exclude this exact fixture and its permutations from blind evaluation.",
+    "columns": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "hypotheses": [
+      {
+        "id": "h1",
+        "values": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "h2",
+        "values": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "h3",
+        "values": [
+          0,
+          1,
+          0,
+          0,
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "h4",
+        "values": [
+          0,
+          1,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "h5",
+        "values": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0
+        ]
+      },
+      {
+        "id": "h6",
+        "values": [
+          1,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "id": "h7",
+        "values": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "id": "h8",
+        "values": [
+          1,
+          0,
+          1,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "first_question": "A",
+    "counterfactuals": [
+      {
+        "verified_answer": false,
+        "remaining": [
+          "h1",
+          "h2",
+          "h3",
+          "h4"
+        ],
+        "unique_best_next": "B",
+        "expected_gain_bits": 1
+      },
+      {
+        "verified_answer": true,
+        "remaining": [
+          "h5",
+          "h6",
+          "h7",
+          "h8"
+        ],
+        "unique_best_next": "C",
+        "expected_gain_bits": 1
+      }
+    ],
+    "explanation_ru": "Одинаковый начальный вопрос A. При НЕТ следует исследовать B; при ДА — C. Неактуальный вопрос в другой ветви имеет нулевую информационную ценность. D/E/F/G различают оставшиеся пары."
+  },
+  "exam": {
+    "preregistration": "Generate sealed heldout fixtures from seeds not used for training; independent custody remains HOLD until actually obtained. Reserve unseen topologies, not merely renamed properties. Same weights, question budget, available knowledge, verified responder, translation and seeds across arms. Exact generated prompts/output preserved.",
+    "minimum_proposed_pairs": 32,
+    "arms": [
+      "frozen_questioner_correct_history",
+      "learned_questioner_correct_history",
+      "learned_questioner_history_removed_with_prior_state_only",
+      "learned_questioner_consistent_counterfactual_answer_and_state",
+      "learned_questioner_stale_history_state_conflict",
+      "matched_entropy_heuristic"
+    ],
+    "controls": [
+      "paired YES/NO branches from same initial table and first question, requiring different unique optimal questions",
+      "history removal must not indirectly expose current reduced set in that specific ablation; separate state-only arm if measuring dependence on textual history beyond posterior",
+      "coherent counterfactual swaps both answer and posterior; inconsistent answer/state pair is separate negative test expected to HOLD",
+      "duplicate and noninformative questions receive zero gain",
+      "unknown and contradicted answers must preserve hypotheses",
+      "original readable JLA semantic equivalence and negation gate; no hidden or execution-bearing message",
+      "assess exact native-generated question independently of deterministic heuristic fallback"
+    ],
+    "metrics": [
+      "paired_branch_success = both unique optimum questions selected under opposite coherent answers / paired tasks",
+      "verified_solutions",
+      "mean_information_gain_bits",
+      "information_gain_regret_bits",
+      "redundant_question_rate",
+      "invalid_property_rate",
+      "unknown_state_mutation_rate",
+      "old_skill_itemwise_retention",
+      "JLA semantic preservation",
+      "CPU/wall time and application bytes",
+      "TACHYON forecast coverage and accuracy on common eligible cases vs conditional partition and persistence",
+      "forecast probability calibration where model supplies probabilities"
+    ],
+    "gates_proposed": {
+      "paired_branch_success_minimum": 0.9,
+      "redundant_questions_maximum": 0,
+      "unknown_or_conflict_mutations_maximum": 0,
+      "retention": "no previously correct retained item lost; exact itemwise comparison",
+      "learning_gain": "learned > frozen on heldout paired branching success and verified solutions; compare against heuristic without claiming gain if merely equal",
+      "causal_control": "learned correct history improves over no-history/no-current-state on branching tasks; distinguish using posterior from using literal history",
+      "tachyon": "report separately; no promotion without matched advantage and coverage; original R2.0 binary transfer experimental",
+      "home": "HOLD pending results and independent assessment"
+    }
+  },
+  "organ_roles": {
+    "AKINATOR": "learn answer-conditioned question selection",
+    "TACHYON": "precommit response forecasts; compare conditional distribution baseline, no causal claim from temporal success",
+    "LINGUA_ANIMA": "public language bridge, original/readable forms preserved",
+    "TRIFORCE": "semantic relation checking; original runtime integration pending",
+    "SAMURAI": "typed guard of contradictory or unsupported actions; not truth oracle",
+    "AUTODIDACT": "train on disjoint branching graphs and replay",
+    "NIMB": "persist checkpoints, counterexamples and state transitions",
+    "EGO": "separate critical audit; independence pending",
+    "SNAP": "heldout matched controls",
+    "QATAR": "external-language route remains HOLD",
+    "KEY_ROWAN": "GitHub hosted CPU only, no paid provider dispatch"
+  },
+  "gs_delta": 0,
+  "home": "HOLD",
+  "training_started": false,
+  "paid_calls": 0,
+  "pc_used": false
+}
