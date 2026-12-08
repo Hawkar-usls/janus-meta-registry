@@ -1,0 +1,25 @@
+name: TRIFORCE R1-D generative semantic inference pilot
+on:
+  push:
+    branches:
+      - experiment/triforce-r1d-20261208
+    paths:
+      - experiments/triforce/r1d_generative.py
+      - .github/workflows/triforce-r1d.yml
+permissions:
+  contents: read
+jobs:
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Train learned text extractor and examine inherited cortex
+        run: python3 experiments/triforce/r1d_generative.py
+      - name: Preserve measured receipt and weights
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforce-r1d-receipt
+          path: triforce-r1d-receipt.json
+          if-no-files-found: error
+          retention-days: 7
