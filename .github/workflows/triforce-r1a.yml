@@ -1,0 +1,25 @@
+name: TRIFORCE R1-A synthetic pilot
+on:
+  push:
+    branches:
+      - experiment/triforce-r1-20261208
+    paths:
+      - experiments/triforce/r1a_pilot.py
+      - .github/workflows/triforce-r1a.yml
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Execute preregistered synthetic exam
+        run: python3 experiments/triforce/r1a_pilot.py
+      - name: Preserve measured receipt and candidate coefficients
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforce-r1a-receipt
+          path: triforce-r1a-receipt.json
+          if-no-files-found: error
+          retention-days: 7
