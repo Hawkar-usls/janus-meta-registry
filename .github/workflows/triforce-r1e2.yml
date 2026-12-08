@@ -1,0 +1,28 @@
+name: TRIFORCE R1-E.2 adaptive predictive intelligence
+on:
+  push:
+    branches:
+      - experiment/triforce-r1e2-20261208
+    paths:
+      - experiments/triforce/r1e2_adaptive.py
+      - .github/workflows/triforce-r1e2.yml
+permissions:
+  contents: read
+jobs:
+  adaptive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Train context-dependent routing and test distribution shift
+        run: python3 experiments/triforce/r1e2_adaptive.py
+      - name: Preserve receipt and precommit chains
+        uses: actions/upload-artifact@v4
+        with:
+          name: triforce-r1e2-receipt
+          path: |
+            triforce-r1e2-receipt.json
+            r1e2-precommit-*.json
+            r1e2-settlement-*.json
+          if-no-files-found: error
+          retention-days: 7
