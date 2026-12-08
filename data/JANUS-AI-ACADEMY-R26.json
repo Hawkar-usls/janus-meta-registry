@@ -1,0 +1,897 @@
+{
+  "id": "JANUS_AI_ACADEMY_R26",
+  "title": "AI ACADEMY R2.6 · LANGUAGE FOUNDATION",
+  "date": "2026-12-05",
+  "status": "BILINGUAL_PRETRAINING_COMPLETED__DOCUMENT_BPB_IMPROVED__FREE_ANSWER_ZERO__ANCHOR_REGRESSION__PRODUCTION_HOLD",
+  "source": {
+    "repository": "Hawkar-usls/Janus-Demiurge",
+    "pr": 880,
+    "commit": "cf647d5c665d1f2db324888923ad5b99ceeb1408",
+    "run": 47548725402
+  },
+  "parent": "e3ad32cbe80f9051787cd8a4fcc1f13196da36eaa47be3fa78b99ef1e7634610",
+  "design": {
+    "corpus": {
+      "source": "https://huggingface.co/datasets/wikimedia/wikipedia",
+      "languages": [
+        "en",
+        "ru"
+      ],
+      "snapshot": "20231101",
+      "license": "dataset lists CC BY-SA 3.0 and GFDL; attribution manifest, no raw text redistribution; weight distribution review before admission",
+      "target_documents": 1024,
+      "split_per_language": {
+        "train": 448,
+        "dev": 32,
+        "exam": 32
+      }
+    },
+    "tokenizer": "train-only byte-level BPE 1536 tokens; exact roundtrip exam",
+    "models": [
+      "frozen native",
+      "native continued byte tokenizer",
+      "original BPE causal transformer 128 width, 4 heads, 3 layers"
+    ],
+    "training": {
+      "pretraining_steps_each": 800,
+      "instruction_steps_each": 300,
+      "batch": 8,
+      "context": 128,
+      "block": 96
+    },
+    "exams": [
+      "bits per UTF-8 byte by language on distinct documents",
+      "32 held-out grounded title prompts",
+      "12 unseen authored general questions",
+      "protected native anchor bits/byte",
+      "actual greedy autoregressive output; no renderer"
+    ],
+    "limits": [
+      "CPU pilot, limited text and authored tasks",
+      "same steps not same compute",
+      "no general benchmark rank, no automatic Gear credit",
+      "no production or paid API, no PC",
+      "source access and training success not yet confirmed"
+    ]
+  },
+  "actual": {
+    "anchor_bpb": {
+      "bpe_foundation_pretrain": {
+        "bits_per_byte": 5.509498613721965,
+        "bytes": 6883,
+        "docs": 12,
+        "tokens": 4327
+      },
+      "bpe_foundation_sft": {
+        "bits_per_byte": 6.426036732709791,
+        "bytes": 6883,
+        "docs": 12,
+        "tokens": 4327
+      },
+      "native": {
+        "bits_per_byte": 2.5366622785620225,
+        "bytes": 6883,
+        "docs": 12,
+        "tokens": 6883
+      },
+      "native_continued_pretrain": {
+        "bits_per_byte": 4.427215715135628,
+        "bytes": 6883,
+        "docs": 12,
+        "tokens": 6883
+      },
+      "native_continued_sft": {
+        "bits_per_byte": 5.312023036538461,
+        "bytes": 6883,
+        "docs": 12,
+        "tokens": 6883
+      }
+    },
+    "corpus": {
+      "counts": {
+        "en": {
+          "dev": {
+            "bytes": 176608,
+            "docs": 32
+          },
+          "exam": {
+            "bytes": 160292,
+            "docs": 32
+          },
+          "train": {
+            "bytes": 2429714,
+            "docs": 448
+          }
+        },
+        "ru": {
+          "dev": {
+            "bytes": 268560,
+            "docs": 32
+          },
+          "exam": {
+            "bytes": 272466,
+            "docs": 32
+          },
+          "train": {
+            "bytes": 3983096,
+            "docs": 448
+          }
+        }
+      },
+      "dataset": "wikimedia/wikipedia",
+      "manifest_sha256": "96fc96004b06a52f12c815b4083ba85b86967fd2f8cb2924c046bc19cda3fc9d",
+      "revision": "b04c8d1ceb2f5cd4588862100d08de323dccfbaa"
+    },
+    "gear_credit": null,
+    "limits": "CPU pilot; real Wikipedia text, first qualifying docs not representative, possible near-duplicates or pretraining overlap. BPE scratch model has 3 layers vs 2 byte native; different vocab/context coverage; same step budget not matched FLOPs. Grounded title copying is bounded, 12 authored free questions not general intelligence. Greedy generation, no templates at inference. No external full benchmark or admission; old checkpoint untouched, no live deployment. Candidate weight distribution subject to corpus-license review.",
+    "parent_checkpoint": "06d7e6228ca9aef2dc58eb55fe1c805aa3b66e4f8fb90b0e946ce6af47b1a662",
+    "production_changed": false,
+    "receipt_sha256": "54b520b9b556508491773fcd089498806f4e10719faf2047332d6054af89680f",
+    "results": {
+      "bpe_foundation_pretrain": {
+        "dev_bpb": {
+          "en": {
+            "bits_per_byte": 3.1797174688821164,
+            "bytes": 19262,
+            "docs": 32,
+            "tokens": 8164
+          },
+          "ru": {
+            "bits_per_byte": 2.0238981091452763,
+            "bytes": 34661,
+            "docs": 32,
+            "tokens": 9129
+          }
+        },
+        "exam_bpb": {
+          "en": {
+            "bits_per_byte": 3.087330812175812,
+            "bytes": 19251,
+            "docs": 32,
+            "tokens": 7921
+          },
+          "ru": {
+            "bits_per_byte": 1.9648936592681006,
+            "bytes": 34893,
+            "docs": 32,
+            "tokens": 8940
+          }
+        },
+        "general": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 6
+            },
+            "ru": {
+              "correct": 0,
+              "n": 6
+            }
+          },
+          "correct": 0,
+          "n": 12
+        },
+        "grounded": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 16
+            },
+            "ru": {
+              "correct": 0,
+              "n": 16
+            }
+          },
+          "correct": 0,
+          "n": 32
+        },
+        "parameters": 808064,
+        "sample": [
+          {
+            "exact": false,
+            "expected": "Rome",
+            "generated": " the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the",
+            "lang": "en",
+            "prompt": "Q: What is the capital of Italy?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "12",
+            "generated": " The the sos, the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the the",
+            "lang": "en",
+            "prompt": "Q: How many months are in a year?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "энергию",
+            "generated": " ВЖа, в ВЖа, в ВЦер, в ВЦоли. ВЦер, В В В В ВЦиса, В В ВЦоля, В",
+            "lang": "ru",
+            "prompt": "Q: Что растения получают от солнечного света?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "Земля",
+            "generated": " В. В В В В В В. В В В. В В. В. В В. В. В В. В В. В В. В В В В В В. В В В В В В В. В",
+            "lang": "ru",
+            "prompt": "Q: На какой планете живут люди?\nJANUS:"
+          }
+        ]
+      },
+      "bpe_foundation_sft": {
+        "dev_bpb": {
+          "en": {
+            "bits_per_byte": 3.6317532286854766,
+            "bytes": 19262,
+            "docs": 32,
+            "tokens": 8164
+          },
+          "ru": {
+            "bits_per_byte": 2.2363471884615285,
+            "bytes": 34661,
+            "docs": 32,
+            "tokens": 9129
+          }
+        },
+        "exam_bpb": {
+          "en": {
+            "bits_per_byte": 3.5339353376378395,
+            "bytes": 19251,
+            "docs": 32,
+            "tokens": 7921
+          },
+          "ru": {
+            "bits_per_byte": 2.1747140599583212,
+            "bytes": 34893,
+            "docs": 32,
+            "tokens": 8940
+          }
+        },
+        "general": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 6
+            },
+            "ru": {
+              "correct": 0,
+              "n": 6
+            }
+          },
+          "correct": 0,
+          "n": 12
+        },
+        "grounded": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 16
+            },
+            "ru": {
+              "correct": 0,
+              "n": 16
+            }
+          },
+          "correct": 0,
+          "n": 32
+        },
+        "parameters": 808064,
+        "sample": [
+          {
+            "exact": false,
+            "expected": "Rome",
+            "generated": " Acust",
+            "lang": "en",
+            "prompt": "Q: What is the capital of Italy?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "12",
+            "generated": " Acust",
+            "lang": "en",
+            "prompt": "Q: How many months are in a year?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "энергию",
+            "generated": " Соли",
+            "lang": "ru",
+            "prompt": "Q: Что растения получают от солнечного света?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "Земля",
+            "generated": " Соли",
+            "lang": "ru",
+            "prompt": "Q: На какой планете живут люди?\nJANUS:"
+          }
+        ]
+      },
+      "native": {
+        "dev_bpb": {
+          "en": {
+            "bits_per_byte": 3.681772232718288,
+            "bytes": 19262,
+            "docs": 32,
+            "tokens": 19262
+          },
+          "ru": {
+            "bits_per_byte": 2.585820466115791,
+            "bytes": 34661,
+            "docs": 32,
+            "tokens": 34661
+          }
+        },
+        "exam_bpb": {
+          "en": {
+            "bits_per_byte": 3.482775589535386,
+            "bytes": 19251,
+            "docs": 32,
+            "tokens": 19251
+          },
+          "ru": {
+            "bits_per_byte": 2.5358991048122115,
+            "bytes": 34893,
+            "docs": 32,
+            "tokens": 34893
+          }
+        },
+        "general": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 6
+            },
+            "ru": {
+              "correct": 0,
+              "n": 6
+            }
+          },
+          "correct": 0,
+          "n": 12
+        },
+        "grounded": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 16
+            },
+            "ru": {
+              "correct": 0,
+              "n": 16
+            }
+          },
+          "correct": 0,
+          "n": 32
+        },
+        "parameters": 446208,
+        "sample": [
+          {
+            "exact": false,
+            "expected": "Rome",
+            "generated": "\n``````\n\nThe the selection selection selection s",
+            "lang": "en",
+            "prompt": "Q: What is the capital of Italy?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "12",
+            "generated": "\n`````\n\n```````\n\n```````\n\n```````\n\n```````\n\n````",
+            "lang": "en",
+            "prompt": "Q: How many months are in a year?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "энергию",
+            "generated": " овоненененененененновон�",
+            "lang": "ru",
+            "prompt": "Q: Что растения получают от солнечного света?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "Земля",
+            "generated": " обововновоненененененен�",
+            "lang": "ru",
+            "prompt": "Q: На какой планете живут люди?\nJANUS:"
+          }
+        ]
+      },
+      "native_continued_pretrain": {
+        "dev_bpb": {
+          "en": {
+            "bits_per_byte": 3.1067806511542253,
+            "bytes": 19262,
+            "docs": 32,
+            "tokens": 19262
+          },
+          "ru": {
+            "bits_per_byte": 2.271726533535835,
+            "bytes": 34661,
+            "docs": 32,
+            "tokens": 34661
+          }
+        },
+        "exam_bpb": {
+          "en": {
+            "bits_per_byte": 3.012121274614212,
+            "bytes": 19251,
+            "docs": 32,
+            "tokens": 19251
+          },
+          "ru": {
+            "bits_per_byte": 2.2267498945496738,
+            "bytes": 34893,
+            "docs": 32,
+            "tokens": 34893
+          }
+        },
+        "general": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 6
+            },
+            "ru": {
+              "correct": 0,
+              "n": 6
+            }
+          },
+          "correct": 0,
+          "n": 12
+        },
+        "grounded": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 16
+            },
+            "ru": {
+              "correct": 0,
+              "n": 16
+            }
+          },
+          "correct": 0,
+          "n": 32
+        },
+        "parameters": 446208,
+        "sample": [
+          {
+            "exact": false,
+            "expected": "Rome",
+            "generated": " and and and the somet and the sof the the contr",
+            "lang": "en",
+            "prompt": "Q: What is the capital of Italy?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "12",
+            "generated": " and and and and the sof the contron the sometic",
+            "lang": "en",
+            "prompt": "Q: How many months are in a year?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "энергию",
+            "generated": " олиннноноводениениениен�",
+            "lang": "ru",
+            "prompt": "Q: Что растения получают от солнечного света?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "Земля",
+            "generated": " одолилиной вололинннинии",
+            "lang": "ru",
+            "prompt": "Q: На какой планете живут люди?\nJANUS:"
+          }
+        ]
+      },
+      "native_continued_sft": {
+        "dev_bpb": {
+          "en": {
+            "bits_per_byte": 3.754236114192068,
+            "bytes": 19262,
+            "docs": 32,
+            "tokens": 19262
+          },
+          "ru": {
+            "bits_per_byte": 2.563952713507659,
+            "bytes": 34661,
+            "docs": 32,
+            "tokens": 34661
+          }
+        },
+        "exam_bpb": {
+          "en": {
+            "bits_per_byte": 3.6432052455508144,
+            "bytes": 19251,
+            "docs": 32,
+            "tokens": 19251
+          },
+          "ru": {
+            "bits_per_byte": 2.5326390625834287,
+            "bytes": 34893,
+            "docs": 32,
+            "tokens": 34893
+          }
+        },
+        "general": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 6
+            },
+            "ru": {
+              "correct": 0,
+              "n": 6
+            }
+          },
+          "correct": 0,
+          "n": 12
+        },
+        "grounded": {
+          "by_lang": {
+            "en": {
+              "correct": 0,
+              "n": 16
+            },
+            "ru": {
+              "correct": 0,
+              "n": 16
+            }
+          },
+          "correct": 0,
+          "n": 32
+        },
+        "parameters": 446208,
+        "sample": [
+          {
+            "exact": false,
+            "expected": "Rome",
+            "generated": " Alanana",
+            "lang": "en",
+            "prompt": "Q: What is the capital of Italy?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "12",
+            "generated": " Anexande sexander",
+            "lang": "en",
+            "prompt": "Q: How many months are in a year?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "энергию",
+            "generated": " ААиноиний инаниний и",
+            "lang": "ru",
+            "prompt": "Q: Что растения получают от солнечного света?\nJANUS:"
+          },
+          {
+            "exact": false,
+            "expected": "Земля",
+            "generated": " Аолонованоноованнононой ",
+            "lang": "ru",
+            "prompt": "Q: На какой планете живут люди?\nJANUS:"
+          }
+        ]
+      }
+    },
+    "schema": "janus.language.foundation.r26",
+    "tokenizer": {
+      "exact_exam_roundtrip": 64,
+      "sha256": "a7e85aef4f702d7eedb9303f9f39a1b749af4a8ea932b831285e7d2809b838b6",
+      "vocab": 1536
+    },
+    "training": {
+      "bpe_foundation": {
+        "cpu_seconds": 70.963380436,
+        "pre_history": [
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.6393566494303213,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 8164
+              },
+              "ru": {
+                "bits_per_byte": 2.3101802486540923,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 9129
+              }
+            },
+            "loss": 5.95802640914917,
+            "step": 200
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.500828679100878,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 8164
+              },
+              "ru": {
+                "bits_per_byte": 2.1792467440636996,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 9129
+              }
+            },
+            "loss": 5.776373386383057,
+            "step": 400
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.26821999430258,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 8164
+              },
+              "ru": {
+                "bits_per_byte": 2.094032472003978,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 9129
+              }
+            },
+            "loss": 5.449497222900391,
+            "step": 600
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.1797174688821164,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 8164
+              },
+              "ru": {
+                "bits_per_byte": 2.0238981091452763,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 9129
+              }
+            },
+            "loss": 5.372856140136719,
+            "step": 800
+          }
+        ],
+        "pre_selected": 800,
+        "pre_steps": 800,
+        "sft_examples": 924,
+        "sft_history": [
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.6317532286854766,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 8164
+              },
+              "ru": {
+                "bits_per_byte": 2.2363471884615285,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 9129
+              }
+            },
+            "dev_exact": 0,
+            "dev_n": 16,
+            "step": 100
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.687679772168092,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 8164
+              },
+              "ru": {
+                "bits_per_byte": 2.2739472157094163,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 9129
+              }
+            },
+            "dev_exact": 0,
+            "dev_n": 16,
+            "step": 200
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.773362391544777,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 8164
+              },
+              "ru": {
+                "bits_per_byte": 2.344611598741485,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 9129
+              }
+            },
+            "dev_exact": 0,
+            "dev_n": 16,
+            "step": 300
+          }
+        ],
+        "sft_selected": 100,
+        "sft_steps": 300,
+        "stream_tokens": {
+          "en": 1009957,
+          "ru": 1034698
+        }
+      },
+      "native_continued": {
+        "cpu_seconds": 54.929655615,
+        "pre_history": [
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.1824964745193682,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 19262
+              },
+              "ru": {
+                "bits_per_byte": 2.349831495885251,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 34661
+              }
+            },
+            "loss": 1.9308925867080688,
+            "step": 200
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.1484870977761017,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 19262
+              },
+              "ru": {
+                "bits_per_byte": 2.303512306791757,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 34661
+              }
+            },
+            "loss": 1.8544081449508667,
+            "step": 400
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.134606800204783,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 19262
+              },
+              "ru": {
+                "bits_per_byte": 2.284402053936327,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 34661
+              }
+            },
+            "loss": 1.93007230758667,
+            "step": 600
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.1067806511542253,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 19262
+              },
+              "ru": {
+                "bits_per_byte": 2.271726533535835,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 34661
+              }
+            },
+            "loss": 1.801486849784851,
+            "step": 800
+          }
+        ],
+        "pre_selected": 800,
+        "pre_steps": 800,
+        "sft_examples": 911,
+        "sft_history": [
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.754236114192068,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 19262
+              },
+              "ru": {
+                "bits_per_byte": 2.563952713507659,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 34661
+              }
+            },
+            "dev_exact": 0,
+            "dev_n": 16,
+            "step": 100
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 3.9031751641311017,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 19262
+              },
+              "ru": {
+                "bits_per_byte": 2.658041905998288,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 34661
+              }
+            },
+            "dev_exact": 0,
+            "dev_n": 16,
+            "step": 200
+          },
+          {
+            "dev_bpb": {
+              "en": {
+                "bits_per_byte": 4.084799727474377,
+                "bytes": 19262,
+                "docs": 32,
+                "tokens": 19262
+              },
+              "ru": {
+                "bits_per_byte": 2.8250570776333492,
+                "bytes": 34661,
+                "docs": 32,
+                "tokens": 34661
+              }
+            },
+            "dev_exact": 0,
+            "dev_n": 16,
+            "step": 300
+          }
+        ],
+        "sft_selected": 100,
+        "sft_steps": 300,
+        "stream_tokens": {
+          "en": 2430610,
+          "ru": 3983992
+        }
+      }
+    },
+    "weights": {
+      "bpe_foundation_pretrain": "90f6fc10b33f71c0464fbe807d688e703eb02a5ae921e4ceec60d24e0699bb7b",
+      "bpe_foundation_sft": "e895fed2fcc1cf8fdd3af941881d722aca53ba2fbdbb4ebcf9d7b93ec95bbb24",
+      "native_continued_pretrain": "20e353c8ce6c73dfbb44ff43b2cf5efb787081d56f3dbe554c60a77a389694fc",
+      "native_continued_sft": "831b122e742c7f40415ced88262fb3d140a5c2478e74b306582f89349a75e0cd"
+    },
+    "job": 145763215097,
+    "artifacts": [
+      {
+        "id": 15945210354,
+        "name": "janus-language-foundation-r26"
+      }
+    ],
+    "evidence_scope": "Compact job log; full report with per-item outputs and complete receipt in artifact."
+  },
+  "diagnosis": {
+    "speech": "All four candidate checkpoints and native baseline scored 0/32 heldout title and 0/12 general greedy generation.",
+    "pretrain": "Improved heldout Wikipedia BPB but substantially regressed protected native anchor.",
+    "sft": "Selected 100 steps by dev exact tie and BPB; no heldout exact answer gain and increased Wikipedia BPB relative to corresponding pretrain.",
+    "admission": "HOLD all candidates; no automatic Gear credit.",
+    "next_experiment": "Investigate train-vs-heldout generation and copy ability; improve instruction corpus and context; compare pretraining retention with mixed rehearsal under same protocol. Do not train on prior assessment questions."
+  }
+}

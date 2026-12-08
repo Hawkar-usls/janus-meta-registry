@@ -1,0 +1,665 @@
+{
+  "id": "JANUS_AI_ACADEMY_R27",
+  "title": "AI ACADEMY R2.7 · GROUNDED INSTRUCTION AND RETENTION",
+  "date": "2026-12-05",
+  "status": "R27_QA_TRAINING_COMPLETED__5_OF_128_EXACT__ANCHOR_REGRESSION__FREE_SPEECH_HOLD",
+  "source": {
+    "repository": "Hawkar-usls/Janus-Demiurge",
+    "pr": 881,
+    "commit": "91a0498bf3ff71f24e0758bd15da7d190778f36c",
+    "run": 47550773799
+  },
+  "parent": {
+    "receipt": "54b520b9b556508491773fcd089498806f4e10719faf2047332d6054af89680f",
+    "run": 47548725402,
+    "artifact": 15945210354,
+    "pretrained_bpe": "90f6fc10b33f71c0464fbe807d688e703eb02a5ae921e4ceec60d24e0699bb7b"
+  },
+  "design": {
+    "sources": [
+      {
+        "dataset": "rajpurkar/squad",
+        "language": "en",
+        "license": "CC BY-SA 4.0 as listed"
+      },
+      {
+        "dataset": "google-research-datasets/tydiqa",
+        "config": "secondary_task",
+        "language": "ru",
+        "license": "Apache-2.0 as listed; source passage attribution and redistribution review required"
+      }
+    ],
+    "training_max": 2048,
+    "development": 96,
+    "assessment": 128,
+    "steps_each": 600,
+    "arms": [
+      "frozen BPE parent",
+      "plain SFT",
+      "learned copy attention SFT",
+      "copy attention plus KL and training-context rehearsal"
+    ],
+    "selection": "development exact then F1; no assessment labels used for model selection",
+    "crop": "fixed prefix, budget from question length, no answer-guided assessment cropping",
+    "evaluation": [
+      "actual greedy autoregressive answers",
+      "normalized exact and token F1",
+      "shuffled same-language context",
+      "previous free-answer monitor",
+      "parent BPE and original native protected anchor BPB"
+    ],
+    "native": "original promoted checkpoint frozen and separately measured",
+    "memory": "NIMB journal",
+    "admission": "higher exact, no old correct loss, better than mismatched context, no candidate anchor regression beyond 0.0005; production remains HOLD"
+  },
+  "limits": [
+    "extractive QA not general conversation",
+    "CPU pilot, fixed short context may omit answer",
+    "same steps not identical compute",
+    "no semantic contamination proof",
+    "source licensing review before redistribution",
+    "no PC, paid API, production or Gear credit"
+  ],
+  "actual": {
+    "anchor_bpb": {
+      "copy_replay": 6.648381583895173,
+      "copy_sft": 9.120256146971052,
+      "native_after": 2.53666228136052,
+      "native_before": 2.53666228136052,
+      "parent_bpe": 5.509498608924541,
+      "plain_sft": 7.107357762089148
+    },
+    "checkpoint": "06d7e6228ca9aef2dc58eb55fe1c805aa3b66e4f8fb90b0e946ce6af47b1a662",
+    "chosen": "copy_sft",
+    "gear_credit": null,
+    "general_monitor": {
+      "copy_replay": {
+        "by_lang": {
+          "en": {
+            "exact": 0,
+            "f1": 0,
+            "n": 6
+          },
+          "ru": {
+            "exact": 0,
+            "f1": 0,
+            "n": 6
+          }
+        },
+        "exact": 0,
+        "f1": 0,
+        "grounded": 0,
+        "n": 12
+      },
+      "copy_sft": {
+        "by_lang": {
+          "en": {
+            "exact": 0,
+            "f1": 0,
+            "n": 6
+          },
+          "ru": {
+            "exact": 0,
+            "f1": 0,
+            "n": 6
+          }
+        },
+        "exact": 0,
+        "f1": 0,
+        "grounded": 0,
+        "n": 12
+      },
+      "parent": {
+        "by_lang": {
+          "en": {
+            "exact": 0,
+            "f1": 0,
+            "n": 6
+          },
+          "ru": {
+            "exact": 0,
+            "f1": 0,
+            "n": 6
+          }
+        },
+        "exact": 0,
+        "f1": 0,
+        "grounded": 0,
+        "n": 12
+      },
+      "plain_sft": {
+        "by_lang": {
+          "en": {
+            "exact": 0,
+            "f1": 0,
+            "n": 6
+          },
+          "ru": {
+            "exact": 0,
+            "f1": 0,
+            "n": 6
+          }
+        },
+        "exact": 0,
+        "f1": 0,
+        "grounded": 0,
+        "n": 12
+      }
+    },
+    "limits": "Real SQuAD and TyDiQA GoldP short-context prefix pilot; answers may be outside prefix, retained in assessment. Public data, no near-duplicate or pretraining contamination proof. Copy distribution is learned autoregressive token generation with source attention, not an oracle span or deterministic answer template, but extractive task not broad speech. Plain vs copy+replay differs in two mechanisms; matched copy-only arm isolates rehearsal approximately. Native immutable path retained, candidate anchor separately evaluated. No official benchmark score, production or unrestricted language claim.",
+    "lost_vs_parent": 0,
+    "mismatched_context": {
+      "by_lang": {
+        "en": {
+          "exact": 0,
+          "f1": 0.005208333333333333,
+          "n": 64
+        },
+        "ru": {
+          "exact": 0,
+          "f1": 0,
+          "n": 64
+        }
+      },
+      "exact": 0,
+      "f1": 0.0026041666666666665,
+      "grounded": 40,
+      "n": 128
+    },
+    "parent_receipt": "54b520b9b556508491773fcd089498806f4e10719faf2047332d6054af89680f",
+    "production_changed": false,
+    "provenance": {
+      "en": {
+        "config": null,
+        "dataset": "rajpurkar/squad",
+        "dev_n": 48,
+        "exam_covered": 23,
+        "exam_n": 64,
+        "revision": "7b6d24c440a36b6815f21b70d25016731768db1f",
+        "split_rule": "no exact context overlap; dev groups from train, exam fixed validation hash sample, context prefix only",
+        "train_n": 1024,
+        "validation_eligible": 10482
+      },
+      "ru": {
+        "config": "secondary_task",
+        "dataset": "google-research-datasets/tydiqa",
+        "dev_n": 48,
+        "exam_covered": 30,
+        "exam_n": 64,
+        "revision": "da78f23f9119363459acbaf46bf89426ff26c259",
+        "split_rule": "no exact context overlap; dev groups from train, exam fixed validation hash sample, context prefix only",
+        "train_n": 1024,
+        "validation_eligible": 808
+      }
+    },
+    "receipt_sha256": "967914a195fbffc6d7d105da881a2dd9e36d41c6c9f6e3ea5942b027b78dde1a",
+    "research_gate": false,
+    "results": {
+      "copy_replay": {
+        "by_lang": {
+          "en": {
+            "exact": 2,
+            "f1": 0.04791666666666666,
+            "n": 64
+          },
+          "ru": {
+            "exact": 3,
+            "f1": 0.05530348557692308,
+            "n": 64
+          }
+        },
+        "exact": 5,
+        "f1": 0.05161007612179487,
+        "grounded": 53,
+        "n": 128,
+        "samples": [
+          {
+            "exact": false,
+            "expected": [
+              "storage conditions, compulsory texts, equipment, etc.",
+              "storage conditions, compulsory texts, equipment"
+            ],
+            "generated": "eararararararararararararararararararararar",
+            "lang": "en",
+            "question": "What does pharmacy legislation mandate?"
+          },
+          {
+            "exact": false,
+            "expected": [
+              "японских версий это просто город где-то в Японии, тогда как североамериканская и европейская версии называют местом действия Лос-Анджелес, Калифорния"
+            ],
+            "generated": "2016",
+            "lang": "ru",
+            "question": "Где происходит действие Ace Attorney?"
+          }
+        ]
+      },
+      "copy_sft": {
+        "by_lang": {
+          "en": {
+            "exact": 2,
+            "f1": 0.062239583333333334,
+            "n": 64
+          },
+          "ru": {
+            "exact": 3,
+            "f1": 0.0673828125,
+            "n": 64
+          }
+        },
+        "exact": 5,
+        "f1": 0.06481119791666667,
+        "grounded": 45,
+        "n": 128,
+        "samples": [
+          {
+            "exact": false,
+            "expected": [
+              "storage conditions, compulsory texts, equipment, etc.",
+              "storage conditions, compulsory texts, equipment"
+            ],
+            "generated": "equount",
+            "lang": "en",
+            "question": "What does pharmacy legislation mandate?"
+          },
+          {
+            "exact": false,
+            "expected": [
+              "японских версий это просто город где-то в Японии, тогда как североамериканская и европейская версии называют местом действия Лос-Анджелес, Калифорния"
+            ],
+            "generated": "20 э э 20 э э",
+            "lang": "ru",
+            "question": "Где происходит действие Ace Attorney?"
+          }
+        ]
+      },
+      "parent": {
+        "by_lang": {
+          "en": {
+            "exact": 0,
+            "f1": 0.03623928463929431,
+            "n": 64
+          },
+          "ru": {
+            "exact": 0,
+            "f1": 0.004738136574074073,
+            "n": 64
+          }
+        },
+        "exact": 0,
+        "f1": 0.02048871060668419,
+        "grounded": 0,
+        "n": 128,
+        "samples": [
+          {
+            "exact": false,
+            "expected": [
+              "storage conditions, compulsory texts, equipment, etc.",
+              "storage conditions, compulsory texts, equipment"
+            ],
+            "generated": "the sa, the sa, the sa, the salged the sa, the sp",
+            "lang": "en",
+            "question": "What does pharmacy legislation mandate?"
+          },
+          {
+            "exact": false,
+            "expected": [
+              "японских версий это просто город где-то в Японии, тогда как североамериканская и европейская версии называют местом действия Лос-Анджелес, Калифорния"
+            ],
+            "generated": "ВЖа, вса, вса, ВЦи. ВЖа, в",
+            "lang": "ru",
+            "question": "Где происходит действие Ace Attorney?"
+          }
+        ]
+      },
+      "plain_sft": {
+        "by_lang": {
+          "en": {
+            "exact": 0,
+            "f1": 0.027770543981481474,
+            "n": 64
+          },
+          "ru": {
+            "exact": 0,
+            "f1": 0,
+            "n": 64
+          }
+        },
+        "exact": 0,
+        "f1": 0.013885271990740737,
+        "grounded": 21,
+        "n": 128,
+        "samples": [
+          {
+            "exact": false,
+            "expected": [
+              "storage conditions, compulsory texts, equipment, etc.",
+              "storage conditions, compulsory texts, equipment"
+            ],
+            "generated": "mree",
+            "lang": "en",
+            "question": "What does pharmacy legislation mandate?"
+          },
+          {
+            "exact": false,
+            "expected": [
+              "японских версий это просто город где-то в Японии, тогда как североамериканская и европейская версии называют местом действия Лос-Анджелес, Калифорния"
+            ],
+            "generated": "Ан",
+            "lang": "ru",
+            "question": "Где происходит действие Ace Attorney?"
+          }
+        ]
+      }
+    },
+    "schema": "janus.language.r27",
+    "split_sha256": "6f637c80afcd579cf73f15173bfeccfee9e925355a1693f1ddd60e727e72c733",
+    "training": {
+      "copy_replay": {
+        "cpu_seconds": 149.91574070300004,
+        "dev_history": [
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 1,
+                  "f1": 0.020833333333333332,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 3,
+                  "f1": 0.09895833333333333,
+                  "n": 48
+                }
+              },
+              "exact": 4,
+              "f1": 0.059895833333333336,
+              "grounded": 34,
+              "n": 96
+            },
+            "loss": 4.494999885559082,
+            "step": 150
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 1,
+                  "f1": 0.020833333333333332,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 2,
+                  "f1": 0.09131276709401709,
+                  "n": 48
+                }
+              },
+              "exact": 3,
+              "f1": 0.05607305021367521,
+              "grounded": 33,
+              "n": 96
+            },
+            "loss": 3.980027675628662,
+            "step": 300
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 1,
+                  "f1": 0.02281746031746032,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 2,
+                  "f1": 0.08460944919278253,
+                  "n": 48
+                }
+              },
+              "exact": 3,
+              "f1": 0.053713454755121424,
+              "grounded": 25,
+              "n": 96
+            },
+            "loss": 4.345395088195801,
+            "step": 450
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 0,
+                  "f1": 0.001984126984126984,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 0,
+                  "f1": 0.02301721970839618,
+                  "n": 48
+                }
+              },
+              "exact": 0,
+              "f1": 0.01250067334626158,
+              "grounded": 17,
+              "n": 96
+            },
+            "loss": 3.802462577819824,
+            "step": 600
+          }
+        ],
+        "selected_step": 150,
+        "steps": 600
+      },
+      "copy_sft": {
+        "cpu_seconds": 98.97988443900002,
+        "dev_history": [
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 0,
+                  "f1": 0.011574074074074075,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 2,
+                  "f1": 0.06770833333333333,
+                  "n": 48
+                }
+              },
+              "exact": 2,
+              "f1": 0.0396412037037037,
+              "grounded": 31,
+              "n": 96
+            },
+            "loss": 3.253025770187378,
+            "step": 150
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 0,
+                  "f1": 0.014880952380952382,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 4,
+                  "f1": 0.1228298611111111,
+                  "n": 48
+                }
+              },
+              "exact": 4,
+              "f1": 0.06885540674603174,
+              "grounded": 36,
+              "n": 96
+            },
+            "loss": 2.819467067718506,
+            "step": 300
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 1,
+                  "f1": 0.02281746031746032,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 1,
+                  "f1": 0.04668209876543209,
+                  "n": 48
+                }
+              },
+              "exact": 2,
+              "f1": 0.03474977954144621,
+              "grounded": 21,
+              "n": 96
+            },
+            "loss": 3.0253591537475586,
+            "step": 450
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 0,
+                  "f1": 0.0014367816091954023,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 2,
+                  "f1": 0.06976010101010101,
+                  "n": 48
+                }
+              },
+              "exact": 2,
+              "f1": 0.035598441309648204,
+              "grounded": 24,
+              "n": 96
+            },
+            "loss": 2.523709535598755,
+            "step": 600
+          }
+        ],
+        "selected_step": 300,
+        "steps": 600
+      },
+      "plain_sft": {
+        "cpu_seconds": 88.97224885600001,
+        "dev_history": [
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 0,
+                  "f1": 0.020182475481798603,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 0,
+                  "f1": 0,
+                  "n": 48
+                }
+              },
+              "exact": 0,
+              "f1": 0.010091237740899301,
+              "grounded": 1,
+              "n": 96
+            },
+            "loss": 4.865070819854736,
+            "step": 150
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 0,
+                  "f1": 0.028714150890241152,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 0,
+                  "f1": 0,
+                  "n": 48
+                }
+              },
+              "exact": 0,
+              "f1": 0.014357075445120576,
+              "grounded": 13,
+              "n": 96
+            },
+            "loss": 4.507602691650391,
+            "step": 300
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 0,
+                  "f1": 0.03415178571428572,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 0,
+                  "f1": 0,
+                  "n": 48
+                }
+              },
+              "exact": 0,
+              "f1": 0.01707589285714286,
+              "grounded": 8,
+              "n": 96
+            },
+            "loss": 4.882910251617432,
+            "step": 450
+          },
+          {
+            "dev": {
+              "by_lang": {
+                "en": {
+                  "exact": 0,
+                  "f1": 0.02042544770752945,
+                  "n": 48
+                },
+                "ru": {
+                  "exact": 0,
+                  "f1": 0.024305555555555552,
+                  "n": 48
+                }
+              },
+              "exact": 0,
+              "f1": 0.022365501631542505,
+              "grounded": 14,
+              "n": 96
+            },
+            "loss": 4.049190044403076,
+            "step": 600
+          }
+        ],
+        "selected_step": 600,
+        "steps": 600
+      }
+    },
+    "weights": {
+      "copy_replay": "931efc2663ae697ddef0ecf8c8bdda752c4c5d3e179fab2adca203f317b3099d",
+      "copy_sft": "b851634499dc1bd7af88249326c0cda51f0b49582a6fba6b82c34254ddfbe72f",
+      "plain_sft": "14f3f85fe754ff6ff64b410a972833e89ea2815001532d0d854e9d953b02704d"
+    },
+    "job": 145769721678,
+    "artifacts": [
+      {
+        "id": 15945377460,
+        "name": "janus-language-r27"
+      }
+    ],
+    "evidence_scope": "Compact job log; full item-level report, split and weights in workflow artifact."
+  },
+  "diagnosis": {
+    "context_coverage": "Only 53/128 evaluation items have a reference answer in cropped context; 75/128 do not. This is a substantial protocol limitation; do not infer 53-item accuracy from aggregate exact without item-level verification.",
+    "speech": "All candidates remain 0/12 on previous no-context general prompts.",
+    "retention": "Copy replay 6.648381583895173 BPB vs copy SFT 9.120256146971052, both regress from parent BPE 5.509498608924541. Original native unchanged.",
+    "admission": "All candidates HOLD. No Gear credit.",
+    "next": "Evaluate longer context and answer coverage with non-oracle windowing; compare retrieval/lexical baselines and frozen-backbone span or pointer head against generation; test question dependence, candidate and native retention, and genuinely new free-response items."
+  }
+}
