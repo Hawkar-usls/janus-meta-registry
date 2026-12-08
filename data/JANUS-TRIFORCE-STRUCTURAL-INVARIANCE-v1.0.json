@@ -1,0 +1,1079 @@
+{
+  "artifact_id": "JANUS-TRIFORCE-STRUCTURAL-INVARIANCE-2026-12-08-v1.0",
+  "schema": "janus.research.structural_invariance.v1",
+  "status": "LOCAL_RESEARCH_SPECIFICATION__REFERENCE_GEOMETRY_TESTED__JANUS_RUNTIME_NOT_TESTED",
+  "source_integrity": {
+    "original_filename": "Вставленный текст(20261208-135509).txt",
+    "original_sha256": "692df83ab005d698598d88502b9212415169ea2f008db198d0685340a947d66f",
+    "preservation": "original JSON object and exact original text preserved; corrections separate; no repository changes"
+  },
+  "original": {
+    "user_request_decoded": "Еще более обширно все опиши вплоть до формулы, и сохрани то что имеющееся",
+    "preserved_original_sections": [
+      "meme",
+      "mechanics",
+      "algorithm",
+      "os_specific_instructions",
+      "examples",
+      "cultural_impact"
+    ],
+    "meme": {
+      "name": "Трайфорс / Triforce",
+      "aka": [
+        "Newfags can't triforce",
+        "4chan ASCII Triforce Fails"
+      ],
+      "origin": {
+        "cultural_source": "Артефакт из серии игр The Legend of Zelda: три золотых треугольника, образующих один большой",
+        "platform": "4chan, разделы /b/ и /a/",
+        "first_documented_mention": "29 января 2009 года, анонимный пост на /a/ с фразой «newfags can't triforce»"
+      },
+      "purpose": "Гейткипинг и троллинг новичков. Проверка способности не просто скопировать символы, а собрать их в правильную структуру с учётом поведения конкретного движка форума."
+    },
+    "mechanics": {
+      "core_problem": "При обычном копировании и вставке пирамидка «разваливается» из-за того, что движки обрезают или схлопывают обычные пробелы в начале строки.",
+      "invisible_characters": {
+        "primary": {
+          "name": "Неразрывный пробел / Non-breaking space",
+          "unicode": "U+00A0",
+          "windows": "Alt+255 или Alt+0160",
+          "linux": "Ctrl+Shift+U, затем a0",
+          "macos": "Option+Space",
+          "role": "Удерживает позиции треугольников в строках, не позволяя движку удалить ведущие отступы."
+        },
+        "alternatives": [
+          {
+            "name": "Figure space",
+            "unicode": "U+2007",
+            "role": "Редко используется, но сохраняет ширину цифры"
+          },
+          {
+            "name": "Narrow no-break space",
+            "unicode": "U+202F",
+            "role": "Более узкий неразрывный пробел"
+          },
+          {
+            "name": "Zero-width space",
+            "unicode": "U+200B",
+            "role": "Невидимый разделитель, может помочь против автоформатирования, но не даёт визуального отступа"
+          }
+        ]
+      },
+      "triangle_symbol": {
+        "unicode": "U+25B2 (▲)",
+        "windows_alt_code": "Alt+30",
+        "macos_alt_code": "Option+J",
+        "linux_input": "Ctrl+Shift+U, затем 25b2"
+      },
+      "why_copy_paste_fails": "Пользователь копирует уже готовую пирамидку, но при вставке в поле ввода форума ведущие пробелы, даже если они были неразрывными, обрабатываются движком иначе: trim() удаляет ведущие U+00A0, collapse() заменяет серии пробелов одним обычным пробелом, либо textarea нормализует whitespace. В результате треугольники «съезжают» влево, образуя кривую лесенку.",
+      "platform_model": {
+        "normalization_function": "F(S) = trim_leading(collapse_whitespace(S)) на уязвимых платформах",
+        "safe_context": "pre, code, textarea без trim, а также HTML с сохранением U+00A0",
+        "alignment_error": "E = actual_start - expected_start",
+        "failure_cases": [
+          {
+            "lost": "Ведущий NBSP в верхней строке",
+            "effect": "Верхний треугольник сдвигается влево на 1 клетку",
+            "error": "E_top = -1"
+          },
+          {
+            "lost": "NBSP-зазор между нижними треугольниками",
+            "effect": "Правый нижний треугольник сдвигается влево на g клеток",
+            "error": "E_right = -g"
+          },
+          {
+            "lost": "Все NBSP заменены обычными пробелами и схлопнуты",
+            "effect": "Строки выравниваются по левому краю, трайфорс превращается в лесенку"
+          }
+        ],
+        "success_condition": "F сохраняет U+00A0 и не удаляет ведущие U+00A0 в контексте ввода"
+      }
+    },
+    "formulas": {
+      "symbols": {
+        "NBSP": "неразрывный пробел U+00A0",
+        "▲": "символ U+25B2",
+        "h": "высота каждого маленького треугольника в строках",
+        "g": "число пробельных клеток между двумя нижними треугольниками",
+        "i": "номер строки внутри треугольника, 1 <= i <= h"
+      },
+      "canonical_h1_g1": {
+        "description": "Классический трайфорс из трёх символов ▲",
+        "top_row": "NBSP^1 + ▲^1",
+        "bottom_row": "▲^1 + NBSP^1 + ▲^1",
+        "total_width": 3,
+        "expected_columns": {
+          "top_triangle": [
+            2,
+            2
+          ],
+          "bottom_left": [
+            1,
+            1
+          ],
+          "bottom_right": [
+            3,
+            3
+          ]
+        },
+        "as_string": " ▲\n▲ ▲"
+      },
+      "generalized_filled_triforce": {
+        "description": "Обобщённый трайфорс, где каждый из трёх треугольников состоит из нескольких строк символов ▲",
+        "bottom_total_width": "W = 2*(2h-1)+g = 4h-2+g",
+        "top_triangle_row": "leading_top(i) = (W-(2i-1))/2 = (4h-2i+g-1)/2; row_top(i) = NBSP^leading_top(i) + ▲^(2i-1)",
+        "bottom_left_row": "row_left(i) = NBSP^(h-i) + ▲^(2i-1)",
+        "bottom_right_row": "row_right(i) = NBSP^(h-i) + ▲^(2i-1)",
+        "bottom_full_row": "row_bottom(i) = row_left(i) + NBSP^g + row_right(i)",
+        "integrality_condition": "4h-2i+g-1 должно быть чётным; при g=1 это выполняется всегда, при чётном g получаются полуцелые отступы",
+        "canonical_check": "h=1, g=1 => leading_top(1)=(4-2+1-1)/2=1; bottom_row=▲+NBSP+▲"
+      },
+      "copy_paste_error_formula": {
+        "definition": "E = actual_start - expected_start",
+        "top_trim": "E_top = -leading_top(i)",
+        "gap_collapse": "E_right = -g",
+        "full_failure": "Если trim_leading удаляет все ведущие NBSP, то для строки i получаем E = -leading(i), то есть строка прижимается к левому краю"
+      }
+    },
+    "algorithm": {
+      "preserved_original_pseudocode": [
+        "FUNCTION generateTriforce(height):",
+        "  // height — высота одного маленького треугольника в строках (обычно 6)",
+        "  // 1. Сгенерировать верхний треугольник",
+        "  FOR i FROM 1 TO height:",
+        "    leadingSpaces = (height - i) * scaleFactor",
+        "    triangleLine = REPEAT(' ', leadingSpaces) + REPEAT('▲', (2*i - 1))",
+        "    OUTPUT triangleLine",
+        "  END FOR",
+        "",
+        "  // 2. Сгенерировать нижний ряд (два треугольника рядом)",
+        "  FOR i FROM 1 TO height:",
+        "    leftOffset = (height - i) * scaleFactor",
+        "    leftTriangle = REPEAT(' ', leftOffset) + REPEAT('▲', (2*i - 1))",
+        "    gap = (height - i) * scaleFactor * 2 + 1",
+        "    rightTriangle = REPEAT(' ', gap) + REPEAT('▲', (2*i - 1))",
+        "    OUTPUT leftTriangle + rightTriangle",
+        "  END FOR"
+      ],
+      "expanded_corrected_pseudocode": [
+        "FUNCTION generateGeneralizedTriforce(h, g, NBSP, TRI):",
+        "  W = 4*h - 2 + g",
+        "  FOR i FROM 1 TO h:",
+        "    leadingTop = (W - (2*i - 1)) / 2",
+        "    OUTPUT REPEAT(NBSP, leadingTop) + REPEAT(TRI, 2*i - 1)",
+        "  END FOR",
+        "  FOR i FROM 1 TO h:",
+        "    left = REPEAT(NBSP, h - i) + REPEAT(TRI, 2*i - 1)",
+        "    right = REPEAT(NBSP, h - i) + REPEAT(TRI, 2*i - 1)",
+        "    OUTPUT left + REPEAT(NBSP, g) + right",
+        "  END FOR"
+      ],
+      "notes": [
+        "В реальных условиях для веб-форумов вместо обычных пробелов в отступах должны использоваться неразрывные пробелы, иначе движок удалит ведущие отступы.",
+        "Классический мем использует только три символа ▲, то есть h=1, g=1.",
+        "Обобщённая формула строит более крупный трайфорс из многих ▲ и полезна как упражнение по ASCII-графике.",
+        "Фрактальный вариант строится рекурсией: T(n+1) = T(n) сверху + T(n) слева снизу + T(n) справа снизу; это первая итерация треугольника Серпинского."
+      ]
+    },
+    "os_specific_instructions": {
+      "windows": {
+        "sequence": "[Alt+255] [Alt+255] [Alt+30] [Enter] [Alt+30] [Alt+255] [Alt+30]",
+        "note": "Коды вводятся на цифровой клавиатуре Numpad; Alt+0160 также даёт NBSP."
+      },
+      "macos": {
+        "sequence": "[Option+Space] [Option+Space] [Option+J] [Enter] [Option+J] [Option+Space] [Option+J]"
+      },
+      "linux_unix": {
+        "sequence": "[Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] 25b2 [Enter] [Enter] [Ctrl+Shift+U] 25b2 [Enter] [Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] 25b2 [Enter]",
+        "alternative": "В некоторых средах можно использовать Compose-последовательность из двух пробелов для неразрывного пробела."
+      }
+    },
+    "examples": {
+      "preserved_original_examples": {
+        "correct": "▲\n▲ ▲",
+        "incorrect_after_copy_paste": "▲\n▲ ▲",
+        "explanation": "В корректном варианте вторая строка имеет невидимый отступ слева, который удерживает правый треугольник на месте. В некорректном варианте отступ пропадает, и правый треугольник «прилипает» к левому."
+      },
+      "centered_canonical": {
+        "correct": " ▲\n▲ ▲",
+        "incorrect_top_trimmed": "▲\n▲ ▲",
+        "incorrect_gap_removed": " ▲\n▲▲",
+        "incorrect_all_collapsed": "▲\n▲▲"
+      }
+    },
+    "verification": {
+      "how_to_check": [
+        "Посчитать кодовые точки: в корректном каноническом варианте должно быть 3 символа ▲ и 2 символа U+00A0.",
+        "Проверить позиции: верхний ▲ должен стоять над зазором между нижними ▲.",
+        "Вставить текст в pre/code и в обычное поле: если во втором случае ломается, значит платформа нормализует U+00A0.",
+        "Использовать show invisibles в редакторе, чтобы увидеть NBSP."
+      ],
+      "expected_codepoints_canonical": [
+        "U+00A0",
+        "U+25B2",
+        "U+000A",
+        "U+25B2",
+        "U+00A0",
+        "U+25B2"
+      ]
+    },
+    "variants": {
+      "canonical": "Три символа ▲: верхний по центру, два нижних через NBSP.",
+      "filled": "Каждый треугольник состоит из нескольких строк ▲; формула дана в разделе formulas.generalized_filled_triforce.",
+      "fractal": "Рекурсивный трайфорс из трайфорсов; соответствует треугольнику Серпинского.",
+      "troll_variants": "На /b/ существовали шокирующие и оскорбительные версии; их не следует воспроизводить."
+    },
+    "cultural_impact": {
+      "gatekeeping_mechanism": "Успешное выполнение трайфорса служило маркером «олдфага» — опытного пользователя, знающего технические тонкости платформы. Неудача выдавала «ньюфага».",
+      "spread": "Фраза и вызов распространились на другие имиджборды и форумы, породив множество вариаций.",
+      "programming_challenge": "Стала популярным упражнением по программированию: генерация ASCII-трайфорса с помощью циклов и рекурсии."
+    },
+    "ethics_note": "Механика изначально является троллинг-тестом и гейткипингом. Использовать её лучше как техническую головоломку и пример обработки Unicode/whitespace, а не для травли новичков."
+  },
+  "original_text": "{\n  \"user_request_decoded\": \"Еще более обширно все опиши вплоть до формулы, и сохрани то что имеющееся\",\n  \"preserved_original_sections\": [\n    \"meme\",\n    \"mechanics\",\n    \"algorithm\",\n    \"os_specific_instructions\",\n    \"examples\",\n    \"cultural_impact\"\n  ],\n  \"meme\": {\n    \"name\": \"Трайфорс / Triforce\",\n    \"aka\": [\n      \"Newfags can't triforce\",\n      \"4chan ASCII Triforce Fails\"\n    ],\n    \"origin\": {\n      \"cultural_source\": \"Артефакт из серии игр The Legend of Zelda: три золотых треугольника, образующих один большой\",\n      \"platform\": \"4chan, разделы /b/ и /a/\",\n      \"first_documented_mention\": \"29 января 2009 года, анонимный пост на /a/ с фразой «newfags can't triforce»\"\n    },\n    \"purpose\": \"Гейткипинг и троллинг новичков. Проверка способности не просто скопировать символы, а собрать их в правильную структуру с учётом поведения конкретного движка форума.\"\n  },\n  \"mechanics\": {\n    \"core_problem\": \"При обычном копировании и вставке пирамидка «разваливается» из-за того, что движки обрезают или схлопывают обычные пробелы в начале строки.\",\n    \"invisible_characters\": {\n      \"primary\": {\n        \"name\": \"Неразрывный пробел / Non-breaking space\",\n        \"unicode\": \"U+00A0\",\n        \"windows\": \"Alt+255 или Alt+0160\",\n        \"linux\": \"Ctrl+Shift+U, затем a0\",\n        \"macos\": \"Option+Space\",\n        \"role\": \"Удерживает позиции треугольников в строках, не позволяя движку удалить ведущие отступы.\"\n      },\n      \"alternatives\": [\n        {\n          \"name\": \"Figure space\",\n          \"unicode\": \"U+2007\",\n          \"role\": \"Редко используется, но сохраняет ширину цифры\"\n        },\n        {\n          \"name\": \"Narrow no-break space\",\n          \"unicode\": \"U+202F\",\n          \"role\": \"Более узкий неразрывный пробел\"\n        },\n        {\n          \"name\": \"Zero-width space\",\n          \"unicode\": \"U+200B\",\n          \"role\": \"Невидимый разделитель, может помочь против автоформатирования, но не даёт визуального отступа\"\n        }\n      ]\n    },\n    \"triangle_symbol\": {\n      \"unicode\": \"U+25B2 (▲)\",\n      \"windows_alt_code\": \"Alt+30\",\n      \"macos_alt_code\": \"Option+J\",\n      \"linux_input\": \"Ctrl+Shift+U, затем 25b2\"\n    },\n    \"why_copy_paste_fails\": \"Пользователь копирует уже готовую пирамидку, но при вставке в поле ввода форума ведущие пробелы, даже если они были неразрывными, обрабатываются движком иначе: trim() удаляет ведущие U+00A0, collapse() заменяет серии пробелов одним обычным пробелом, либо textarea нормализует whitespace. В результате треугольники «съезжают» влево, образуя кривую лесенку.\",\n    \"platform_model\": {\n      \"normalization_function\": \"F(S) = trim_leading(collapse_whitespace(S)) на уязвимых платформах\",\n      \"safe_context\": \"pre, code, textarea без trim, а также HTML с сохранением U+00A0\",\n      \"alignment_error\": \"E = actual_start - expected_start\",\n      \"failure_cases\": [\n        {\n          \"lost\": \"Ведущий NBSP в верхней строке\",\n          \"effect\": \"Верхний треугольник сдвигается влево на 1 клетку\",\n          \"error\": \"E_top = -1\"\n        },\n        {\n          \"lost\": \"NBSP-зазор между нижними треугольниками\",\n          \"effect\": \"Правый нижний треугольник сдвигается влево на g клеток\",\n          \"error\": \"E_right = -g\"\n        },\n        {\n          \"lost\": \"Все NBSP заменены обычными пробелами и схлопнуты\",\n          \"effect\": \"Строки выравниваются по левому краю, трайфорс превращается в лесенку\"\n        }\n      ],\n      \"success_condition\": \"F сохраняет U+00A0 и не удаляет ведущие U+00A0 в контексте ввода\"\n    }\n  },\n  \"formulas\": {\n    \"symbols\": {\n      \"NBSP\": \"неразрывный пробел U+00A0\",\n      \"▲\": \"символ U+25B2\",\n      \"h\": \"высота каждого маленького треугольника в строках\",\n      \"g\": \"число пробельных клеток между двумя нижними треугольниками\",\n      \"i\": \"номер строки внутри треугольника, 1 <= i <= h\"\n    },\n    \"canonical_h1_g1\": {\n      \"description\": \"Классический трайфорс из трёх символов ▲\",\n      \"top_row\": \"NBSP^1 + ▲^1\",\n      \"bottom_row\": \"▲^1 + NBSP^1 + ▲^1\",\n      \"total_width\": 3,\n      \"expected_columns\": {\n        \"top_triangle\": [2, 2],\n        \"bottom_left\": [1, 1],\n        \"bottom_right\": [3, 3]\n      },\n      \"as_string\": \"\\u00a0▲\\n▲\\u00a0▲\"\n    },\n    \"generalized_filled_triforce\": {\n      \"description\": \"Обобщённый трайфорс, где каждый из трёх треугольников состоит из нескольких строк символов ▲\",\n      \"bottom_total_width\": \"W = 2*(2h-1)+g = 4h-2+g\",\n      \"top_triangle_row\": \"leading_top(i) = (W-(2i-1))/2 = (4h-2i+g-1)/2; row_top(i) = NBSP^leading_top(i) + ▲^(2i-1)\",\n      \"bottom_left_row\": \"row_left(i) = NBSP^(h-i) + ▲^(2i-1)\",\n      \"bottom_right_row\": \"row_right(i) = NBSP^(h-i) + ▲^(2i-1)\",\n      \"bottom_full_row\": \"row_bottom(i) = row_left(i) + NBSP^g + row_right(i)\",\n      \"integrality_condition\": \"4h-2i+g-1 должно быть чётным; при g=1 это выполняется всегда, при чётном g получаются полуцелые отступы\",\n      \"canonical_check\": \"h=1, g=1 => leading_top(1)=(4-2+1-1)/2=1; bottom_row=▲+NBSP+▲\"\n    },\n    \"copy_paste_error_formula\": {\n      \"definition\": \"E = actual_start - expected_start\",\n      \"top_trim\": \"E_top = -leading_top(i)\",\n      \"gap_collapse\": \"E_right = -g\",\n      \"full_failure\": \"Если trim_leading удаляет все ведущие NBSP, то для строки i получаем E = -leading(i), то есть строка прижимается к левому краю\"\n    }\n  },\n  \"algorithm\": {\n    \"preserved_original_pseudocode\": [\n      \"FUNCTION generateTriforce(height):\",\n      \"  // height — высота одного маленького треугольника в строках (обычно 6)\",\n      \"  // 1. Сгенерировать верхний треугольник\",\n      \"  FOR i FROM 1 TO height:\",\n      \"    leadingSpaces = (height - i) * scaleFactor\",\n      \"    triangleLine = REPEAT(' ', leadingSpaces) + REPEAT('▲', (2*i - 1))\",\n      \"    OUTPUT triangleLine\",\n      \"  END FOR\",\n      \"\",\n      \"  // 2. Сгенерировать нижний ряд (два треугольника рядом)\",\n      \"  FOR i FROM 1 TO height:\",\n      \"    leftOffset = (height - i) * scaleFactor\",\n      \"    leftTriangle = REPEAT(' ', leftOffset) + REPEAT('▲', (2*i - 1))\",\n      \"    gap = (height - i) * scaleFactor * 2 + 1\",\n      \"    rightTriangle = REPEAT(' ', gap) + REPEAT('▲', (2*i - 1))\",\n      \"    OUTPUT leftTriangle + rightTriangle\",\n      \"  END FOR\"\n    ],\n    \"expanded_corrected_pseudocode\": [\n      \"FUNCTION generateGeneralizedTriforce(h, g, NBSP, TRI):\",\n      \"  W = 4*h - 2 + g\",\n      \"  FOR i FROM 1 TO h:\",\n      \"    leadingTop = (W - (2*i - 1)) / 2\",\n      \"    OUTPUT REPEAT(NBSP, leadingTop) + REPEAT(TRI, 2*i - 1)\",\n      \"  END FOR\",\n      \"  FOR i FROM 1 TO h:\",\n      \"    left = REPEAT(NBSP, h - i) + REPEAT(TRI, 2*i - 1)\",\n      \"    right = REPEAT(NBSP, h - i) + REPEAT(TRI, 2*i - 1)\",\n      \"    OUTPUT left + REPEAT(NBSP, g) + right\",\n      \"  END FOR\"\n    ],\n    \"notes\": [\n      \"В реальных условиях для веб-форумов вместо обычных пробелов в отступах должны использоваться неразрывные пробелы, иначе движок удалит ведущие отступы.\",\n      \"Классический мем использует только три символа ▲, то есть h=1, g=1.\",\n      \"Обобщённая формула строит более крупный трайфорс из многих ▲ и полезна как упражнение по ASCII-графике.\",\n      \"Фрактальный вариант строится рекурсией: T(n+1) = T(n) сверху + T(n) слева снизу + T(n) справа снизу; это первая итерация треугольника Серпинского.\"\n    ]\n  },\n  \"os_specific_instructions\": {\n    \"windows\": {\n      \"sequence\": \"[Alt+255] [Alt+255] [Alt+30] [Enter] [Alt+30] [Alt+255] [Alt+30]\",\n      \"note\": \"Коды вводятся на цифровой клавиатуре Numpad; Alt+0160 также даёт NBSP.\"\n    },\n    \"macos\": {\n      \"sequence\": \"[Option+Space] [Option+Space] [Option+J] [Enter] [Option+J] [Option+Space] [Option+J]\"\n    },\n    \"linux_unix\": {\n      \"sequence\": \"[Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] 25b2 [Enter] [Enter] [Ctrl+Shift+U] 25b2 [Enter] [Ctrl+Shift+U] a0 [Enter] [Ctrl+Shift+U] 25b2 [Enter]\",\n      \"alternative\": \"В некоторых средах можно использовать Compose-последовательность из двух пробелов для неразрывного пробела.\"\n    }\n  },\n  \"examples\": {\n    \"preserved_original_examples\": {\n      \"correct\": \"▲\\n▲ ▲\",\n      \"incorrect_after_copy_paste\": \"▲\\n▲ ▲\",\n      \"explanation\": \"В корректном варианте вторая строка имеет невидимый отступ слева, который удерживает правый треугольник на месте. В некорректном варианте отступ пропадает, и правый треугольник «прилипает» к левому.\"\n    },\n    \"centered_canonical\": {\n      \"correct\": \"\\u00a0▲\\n▲\\u00a0▲\",\n      \"incorrect_top_trimmed\": \"▲\\n▲\\u00a0▲\",\n      \"incorrect_gap_removed\": \"\\u00a0▲\\n▲▲\",\n      \"incorrect_all_collapsed\": \"▲\\n▲▲\"\n    }\n  },\n  \"verification\": {\n    \"how_to_check\": [\n      \"Посчитать кодовые точки: в корректном каноническом варианте должно быть 3 символа ▲ и 2 символа U+00A0.\",\n      \"Проверить позиции: верхний ▲ должен стоять над зазором между нижними ▲.\",\n      \"Вставить текст в pre/code и в обычное поле: если во втором случае ломается, значит платформа нормализует U+00A0.\",\n      \"Использовать show invisibles в редакторе, чтобы увидеть NBSP.\"\n    ],\n    \"expected_codepoints_canonical\": [\n      \"U+00A0\",\n      \"U+25B2\",\n      \"U+000A\",\n      \"U+25B2\",\n      \"U+00A0\",\n      \"U+25B2\"\n    ]\n  },\n  \"variants\": {\n    \"canonical\": \"Три символа ▲: верхний по центру, два нижних через NBSP.\",\n    \"filled\": \"Каждый треугольник состоит из нескольких строк ▲; формула дана в разделе formulas.generalized_filled_triforce.\",\n    \"fractal\": \"Рекурсивный трайфорс из трайфорсов; соответствует треугольнику Серпинского.\",\n    \"troll_variants\": \"На /b/ существовали шокирующие и оскорбительные версии; их не следует воспроизводить.\"\n  },\n  \"cultural_impact\": {\n    \"gatekeeping_mechanism\": \"Успешное выполнение трайфорса служило маркером «олдфага» — опытного пользователя, знающего технические тонкости платформы. Неудача выдавала «ньюфага».\",\n    \"spread\": \"Фраза и вызов распространились на другие имиджборды и форумы, породив множество вариаций.\",\n    \"programming_challenge\": \"Стала популярным упражнением по программированию: генерация ASCII-трайфорса с помощью циклов и рекурсии.\"\n  },\n  \"ethics_note\": \"Механика изначально является троллинг-тестом и гейткипингом. Использовать её лучше как техническую головоломку и пример обработки Unicode/whitespace, а не для травли новичков.\"\n}",
+  "expanded_research": {
+    "summary_ru": "Трайфорс как культурный пример различия между множеством элементов, их пространственными отношениями, представлением и каналом передачи. Применение к JANUS — инженерная гипотеза, не доказательство метафизической связи и не уже реализованный модуль.",
+    "source_verification": [
+      {
+        "claim": "Три части Zelda — сила, мудрость, отвага",
+        "url": "https://zelda.nintendo.com/about/",
+        "type": "official"
+      },
+      {
+        "claim": "29 января 2009 — раннее упоминание по Know Your Meme, не абсолютное доказательство происхождения",
+        "url": "https://knowyourmeme.com/sensitive/memes/4chan-ascii-triforce-fails",
+        "type": "secondary archive"
+      },
+      {
+        "claim": "CSS whitespace processing не включает NBSP в обычные схлопываемые пробелы",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Text/Whitespace"
+      },
+      {
+        "claim": "Правила CSS Text",
+        "url": "https://www.w3.org/TR/css-text-4/"
+      },
+      {
+        "claim": "Размерность Серпинского",
+        "url": "https://nrich.maths.org/problems/sierpinski-triangle"
+      }
+    ],
+    "corrections": [
+      "Это Unicode art, не строго ASCII: U+25B2 и U+00A0 вне ASCII.",
+      "NBSP сохраняет отступ при обычном CSS collapse, но не гарантирует защиту от серверных фильтров; Python str.strip удаляет NBSP, NFKC/NFKD превращают его в U+0020. NFC/NFD сохраняют.",
+      "В исходных двух примерах строки совпадают; ниже исправленные кодовые точки. В каноническом варианте ведущий отступ нужен верхней строке.",
+      "Для нижнего ряда правильный промежуток между видимыми блоками равен 2(h-i)+g, а не g+(h-i). Это сохраняет центры обеих фигур.",
+      "Option+J не универсальный ввод U+25B2 (в стандартной US раскладке macOS обычно ∆ U+2206); используйте Character Viewer или Unicode Hex Input, если настроен. Alt-коды зависят от приложения и раскладки, Linux Ctrl+Shift+U поддерживается не всеми средами.",
+      "U+200B имеет нулевую ширину и не заменяет визуальный отступ. Равная ширина ▲ и NBSP — модель сетки, не гарантия шрифта. Для надёжного вывода хранить координаты или использовать SVG."
+    ],
+    "unicode": {
+      "canonical": " ▲\n▲ ▲",
+      "codepoints": [
+        "U+00A0",
+        "U+25B2",
+        "U+000A",
+        "U+25B2",
+        "U+00A0",
+        "U+25B2"
+      ],
+      "utf8_hex": "c2 a0 e2 96 b2 0a e2 96 b2 c2 a0 e2 96 b2",
+      "normalization_observed": {
+        "NFC": {
+          "text": " ▲\n▲ ▲",
+          "codepoints": [
+            "U+00A0",
+            "U+25B2",
+            "U+000A",
+            "U+25B2",
+            "U+00A0",
+            "U+25B2"
+          ]
+        },
+        "NFD": {
+          "text": " ▲\n▲ ▲",
+          "codepoints": [
+            "U+00A0",
+            "U+25B2",
+            "U+000A",
+            "U+25B2",
+            "U+00A0",
+            "U+25B2"
+          ]
+        },
+        "NFKC": {
+          "text": " ▲\n▲ ▲",
+          "codepoints": [
+            "U+0020",
+            "U+25B2",
+            "U+000A",
+            "U+25B2",
+            "U+0020",
+            "U+25B2"
+          ]
+        },
+        "NFKD": {
+          "text": " ▲\n▲ ▲",
+          "codepoints": [
+            "U+0020",
+            "U+25B2",
+            "U+000A",
+            "U+25B2",
+            "U+0020",
+            "U+25B2"
+          ]
+        }
+      },
+      "trim_each_line_observed": "▲\n▲ ▲",
+      "representation": "S = B+T+LF+T+B+T; length 6 code points; UTF-8 length 14 bytes",
+      "pipeline": "render = R_font(CSS(Sanitize(Normalize(Decode(bytes)))))",
+      "loss": "If channel F is many-to-one, F(x)=F(y) for x!=y, no deterministic inverse can distinguish both without side information.",
+      "robust_transport": "Store semantic geometry separately, validate schema and SHA-256 of canonical bytes at agreed serialization; use base64 only for reversible representation, not integrity; authenticated signatures if origin verification required."
+    },
+    "grid_geometry": {
+      "domain": "integer h>=1; odd integer g>=1 for exact centering on character grid; i=1..h",
+      "width": "W=4h-2+g",
+      "height": "H=2h",
+      "row_visible_width": "w_i=2i-1",
+      "top_offset": "a_i=(W-w_i)/2",
+      "bottom_left_offset": "b_i=h-i",
+      "bottom_gap": "d_i=2(h-i)+g",
+      "bottom_right_offset": "c_i=b_i+w_i+d_i=3h-i+g-1",
+      "top_row": "B^a_i T^w_i",
+      "bottom_row": "B^b_i T^w_i B^d_i T^w_i",
+      "center_distance": "2h-1+g",
+      "visible_count": "3 sum_{i=1}^h (2i-1)=3h^2",
+      "complexity": "time O(h^2+hg), output O(h^2+hg), streaming working space O(h+g)",
+      "symmetry": "For every row x_min+x_max=W-1; odd g yields integer top offset. Even g requires a half-cell or a defined rounding convention.",
+      "examples": {
+        "1": " ▲\n▲ ▲",
+        "2": "   ▲\n  ▲▲▲\n ▲   ▲\n▲▲▲ ▲▲▲",
+        "3": "     ▲\n    ▲▲▲\n   ▲▲▲▲▲\n  ▲     ▲\n ▲▲▲   ▲▲▲\n▲▲▲▲▲ ▲▲▲▲▲",
+        "6": "           ▲\n          ▲▲▲\n         ▲▲▲▲▲\n        ▲▲▲▲▲▲▲\n       ▲▲▲▲▲▲▲▲▲\n      ▲▲▲▲▲▲▲▲▲▲▲\n     ▲           ▲\n    ▲▲▲         ▲▲▲\n   ▲▲▲▲▲       ▲▲▲▲▲\n  ▲▲▲▲▲▲▲     ▲▲▲▲▲▲▲\n ▲▲▲▲▲▲▲▲▲   ▲▲▲▲▲▲▲▲▲\n▲▲▲▲▲▲▲▲▲▲▲ ▲▲▲▲▲▲▲▲▲▲▲"
+      }
+    },
+    "euclidean_geometry": {
+      "vertices": "A=(0,0), B=(L,0), C=(L/2,sqrt(3)L/2)",
+      "subtriangles": "T_i=(T+v_i)/2 with v_i in {A,B,C}",
+      "parent_area": "sqrt(3)L^2/4",
+      "one_piece_area": "sqrt(3)L^2/16",
+      "total_area": "3sqrt(3)L^2/16 = 3/4 parent",
+      "central_void_area": "sqrt(3)L^2/16 = 1/4 parent",
+      "boundary": "central empty region is a geometric feature, not an independent fourth physical object"
+    },
+    "fractal": {
+      "recurrence": "F_0=T; F_{n+1}=union_i (F_n+v_i)/2",
+      "pieces": "3^n",
+      "linear_scale": "2^-n",
+      "area": "A_n=A_0(3/4)^n",
+      "similarity_dimension": "D=ln(3)/ln(2)",
+      "dimension_numeric": 1.584962500721156,
+      "pascal": "For 0<=k<=r<2^n: occupied iff binomial(r,k) mod 2=1 iff (k & (r-k))=0.",
+      "count_by_row": "2^popcount(r)",
+      "total_occupied": "sum_{r=0}^{2^n-1} 2^popcount(r)=3^n",
+      "kronecker": "M_0=[1]; M_{n+1}=[[M_n,0],[M_n,M_n]]; equivalent to [[1,0],[1,1]]^(tensor n)",
+      "caution": "Finite Triforce is first iteration; a fractal is the limit, not every three-element arrangement."
+    },
+    "structure_as_graph": {
+      "nodes": [
+        "FATHER",
+        "SON",
+        "SPIRIT"
+      ],
+      "edges": "Undirected complete graph K3 if all pairs communicate; actual JANUS routing may differ and must be measured.",
+      "adjacency": [
+        [
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1
+        ],
+        [
+          1,
+          1,
+          0
+        ]
+      ],
+      "laplacian": [
+        [
+          2,
+          -1,
+          -1
+        ],
+        [
+          -1,
+          2,
+          -1
+        ],
+        [
+          -1,
+          -1,
+          2
+        ]
+      ],
+      "laplacian_eigenvalues": [
+        0,
+        3,
+        3
+      ],
+      "agreement_energy": "E=sum_{i<j} w_ij ||z_i-z_j||^2 = tr(Z^T L Z), for symmetric nonnegative weights and shared embedding space",
+      "caution": "Zero disagreement is not proof of truth; maintain diverse perspectives and external evidence. Agreement energy is diagnostic, not sole learning objective.",
+      "representation_error": "For labeled coordinates p_i, D_shape=min_t sqrt((1/3) sum_i ||q_i-p_i-t||^2)/L; check label identity separately; translation-invariant but not rotation-invariant.",
+      "semantic_hyperedge": "A joint relation H(F,S,P) can represent task ID, context digest, compatible interfaces and synthesis contract; not a fourth agent."
+    },
+    "janus_integration_proposal": {
+      "name": "TRIFORCE R1 · STRUCTURAL INVARIANCE",
+      "historical_anchor": "https://github.com/Hawkar-usls/janus-meta-registry/blob/main/data/JANUS-TRINITY-TRIUNE-LINEAGE-2026-08-25-v1.0.json",
+      "modern_code": "https://github.com/Hawkar-usls/Janus-Demiurge/blob/main/models/trinity/trinity_core.py",
+      "classification": "FUNCTIONAL_ANALOGY_NOT_PROVEN_LINEAGE",
+      "roles": {
+        "FATHER": "independent logical perspective",
+        "SON": "alternative perspective",
+        "SPIRIT": "action perspective",
+        "relation_layer": "typed context, task, evidence and role binding; logical contract not a fourth brain",
+        "SOVEREIGN": "synthesis",
+        "EGO_SNAP": "independent verifier"
+      },
+      "operator": "y=Critic(Synth(z_F,z_S,z_P;H)); missing or corrupt H -> HOLD or explicitly recover, never fabricate evidence",
+      "dynamic_third": "Existing JGPT audit reports disagreement threshold 0.11 for its own metric; do not transfer numeric threshold to arbitrary embeddings without calibration. Compare static 3, dynamic 2->3, and matched compute controls.",
+      "organs": {
+        "BEACON": "actual evidence and delivery receipts",
+        "NIMB": "versioned context and checkpoint provenance",
+        "ANARCHY": "detect integrity failure",
+        "ARMOR_SAMURAI": "guard against regressions and unsupported claims",
+        "FLOW_KEY_ROWAN_I0": "compute-matched resource allocation; free GitHub cloud only unless separately authorized",
+        "TACHYON": "pre-register forecast before exam",
+        "AUTODIDACT_ACADEMY": "train on labeled corruption and recovery examples",
+        "RUBICON": "implement in isolated branch",
+        "AURA_DEMI_HEAD": "role routing and explicit synthesis",
+        "EGO_SNAP_GS": "blind evaluation, no GS update without evidence",
+        "HOME": "admission only on measured improvement and retention"
+      },
+      "experiment": {
+        "status": "DESIGNED_NOT_EXECUTED",
+        "arms": [
+          "single model matched compute",
+          "three independent perspectives no relation metadata",
+          "three with intact relation metadata",
+          "three with corrupted relation metadata",
+          "three with validated recovery",
+          "two perspectives plus dynamic third with matched compute"
+        ],
+        "perturbations": [
+          "strip whitespace",
+          "NFKC",
+          "role permutation",
+          "wrong task id",
+          "stale context",
+          "missing evidence",
+          "duplicated agent response",
+          "contradictory evidence",
+          "partial delivery"
+        ],
+        "metrics": [
+          "semantic correctness on held-out tasks",
+          "role/context binding accuracy",
+          "corruption detection TPR and FPR",
+          "recovery accuracy when recovery is identifiable",
+          "unknown abstention on non-identifiable cases",
+          "retention on prior tasks",
+          "compute cost per correct answer"
+        ],
+        "primary_metric": "Delta=accuracy(intact structured arm)-accuracy(unstructured matched compute arm), paired held-out tasks; bootstrap confidence interval; report all arms including failures",
+        "admission": "Pre-register thresholds; require positive lower confidence bound for benefit, no material regression, valid provenance and resource compliance; otherwise HOLD. No assertion of trained weights from local geometry tests."
+      }
+    },
+    "reference_tests": {
+      "runtime": "Python local; not GitHub Actions and not JANUS native learning",
+      "geometry_cases": 96,
+      "geometry_results": [
+        {
+          "h": 1,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 1,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 1,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 2,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 2,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 2,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 3,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 3,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 3,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 4,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 4,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 4,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 5,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 5,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 5,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 6,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 6,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 6,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 7,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 7,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 7,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 8,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 8,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 8,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 9,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 9,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 9,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 10,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 10,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 10,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 11,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 11,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 11,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 12,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 12,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 12,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 13,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 13,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 13,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 14,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 14,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 14,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 15,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 15,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 15,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 16,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 16,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 16,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 17,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 17,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 17,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 18,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 18,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 18,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 19,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 19,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 19,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 20,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 20,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 20,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 21,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 21,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 21,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 22,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 22,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 22,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 23,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 23,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 23,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 24,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 24,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 24,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 25,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 25,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 25,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 26,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 26,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 26,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 27,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 27,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 27,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 28,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 28,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 28,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 29,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 29,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 29,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 30,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 30,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 30,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 31,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 31,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 31,
+          "g": 5,
+          "status": "PASS"
+        },
+        {
+          "h": 32,
+          "g": 1,
+          "status": "PASS"
+        },
+        {
+          "h": 32,
+          "g": 3,
+          "status": "PASS"
+        },
+        {
+          "h": 32,
+          "g": 5,
+          "status": "PASS"
+        }
+      ],
+      "fractal_cases": [
+        {
+          "n": 0,
+          "rows": 1,
+          "occupied": 1,
+          "status": "PASS"
+        },
+        {
+          "n": 1,
+          "rows": 2,
+          "occupied": 3,
+          "status": "PASS"
+        },
+        {
+          "n": 2,
+          "rows": 4,
+          "occupied": 9,
+          "status": "PASS"
+        },
+        {
+          "n": 3,
+          "rows": 8,
+          "occupied": 27,
+          "status": "PASS"
+        },
+        {
+          "n": 4,
+          "rows": 16,
+          "occupied": 81,
+          "status": "PASS"
+        },
+        {
+          "n": 5,
+          "rows": 32,
+          "occupied": 243,
+          "status": "PASS"
+        },
+        {
+          "n": 6,
+          "rows": 64,
+          "occupied": 729,
+          "status": "PASS"
+        },
+        {
+          "n": 7,
+          "rows": 128,
+          "occupied": 2187,
+          "status": "PASS"
+        },
+        {
+          "n": 8,
+          "rows": 256,
+          "occupied": 6561,
+          "status": "PASS"
+        }
+      ],
+      "normalization_cases": {
+        "NFC": {
+          "text": " ▲\n▲ ▲",
+          "codepoints": [
+            "U+00A0",
+            "U+25B2",
+            "U+000A",
+            "U+25B2",
+            "U+00A0",
+            "U+25B2"
+          ]
+        },
+        "NFD": {
+          "text": " ▲\n▲ ▲",
+          "codepoints": [
+            "U+00A0",
+            "U+25B2",
+            "U+000A",
+            "U+25B2",
+            "U+00A0",
+            "U+25B2"
+          ]
+        },
+        "NFKC": {
+          "text": " ▲\n▲ ▲",
+          "codepoints": [
+            "U+0020",
+            "U+25B2",
+            "U+000A",
+            "U+25B2",
+            "U+0020",
+            "U+25B2"
+          ]
+        },
+        "NFKD": {
+          "text": " ▲\n▲ ▲",
+          "codepoints": [
+            "U+0020",
+            "U+25B2",
+            "U+000A",
+            "U+25B2",
+            "U+0020",
+            "U+25B2"
+          ]
+        }
+      },
+      "canonical_verified": true,
+      "scope": "Tests formulas on character grid, not browser font rendering, not end-to-end forum behavior."
+    }
+  }
+}
