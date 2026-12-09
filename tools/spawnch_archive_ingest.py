@@ -4,13 +4,13 @@ No remote writes; optional persistence is limited to the local archive branch.""
 import argparse,base64,hashlib,json,pathlib,re,subprocess,sys
 SOURCES={
  "Hawkar-usls/Demi_Head":("spawnch-r1.yml","spawnch-pulse-r11.yml","spawnch-elastic-r12.yml","spawnch-elastic-memory-r13.yml","spawnch-adaptive-endurance-r14.yml","spawnch-rubicon-adaptation-r15.yml","spawnch-continuous-r16.yml","spawnch-homeostasis-r17.yml"),
- "Hawkar-usls/Janus-Demiurge":("native-world-capacity-r18.yml",),
+ "Hawkar-usls/Janus-Demiurge":("native-world-capacity-r18.yml","spawnch-total-organ-r18.yml",),
 }
 DEST="Hawkar-usls/janus-meta-registry"
 STATE="janus/spawnch-stress-ledger"
 START_ID=48286984136
 LIMIT=12
-MARKER=re.compile(r"\b(NATIVE_WORLD_(?:TIER|CAPACITY|STOP)|SPAWNCH_(?:TIER|RESULT|PULSE|PULSE_RESULT|R1[2-7]_(?:RESULT|DECISION|PULSE|ARM|CYCLE|MEMORY|ORGANS|FORECAST|SUMMARY|WORLD|MODULES)))\s+(\{.*\}|\[.*\])\s*$")
+MARKER=re.compile(r"\b(NATIVE_WORLD_(?:TIER|CAPACITY|STOP)|SPAWNCH_(?:TIER|RESULT|PULSE|PULSE_RESULT|R1[2-8]_(?:RESULT|DECISION|PULSE|ARM|CYCLE|MEMORY|ORGANS|FORECAST|SUMMARY|WORLD|MODULES|AGENT_SAMPLE)))\s+(\{.*\}|\[.*\])\s*$")
 def gh(args,timeout=40):
     return subprocess.run(["gh",*args],check=True,capture_output=True,text=True,timeout=timeout).stdout
 def api(path):
