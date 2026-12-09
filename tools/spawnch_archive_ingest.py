@@ -83,8 +83,8 @@ def persist(batch):
         if path!=e["path"] or r["workflow"] not in SOURCES[r["repository"]]:raise ValueError("route")
         if r["receipt_sha256"]!=hashlib.sha256(canonical({k:v for k,v in r.items() if k!="receipt_sha256"})).hexdigest():raise ValueError("digest")
         # Create-only: no SHA, no overwrite. Concurrent creation fails closed.
-        payload=base64.b64encode(canonical(r)).decode()
-        gh(["api","--method","PUT",f"repos/{DEST}/contents/{path}","-f",f"branch={STATE}","-f",f"message=SPAWNCH archive run {r['run_id']} attempt {r['attempt']}","-f",f"content={payload}"],40)
+        payload={"branch":STATE,"message":f"SPAWNCH archive run {r['run_id']} attempt {r['attempt']}","content":base64.b64encode(canonical(r)).decode()}
+        subprocess.run(["gh","api","--method","PUT",f"repos/{DEST}/contents/{path}","--input","-"],input=json.dumps(payload),text=True,capture_output=True,check=True,timeout=40)
 def main():
     a=argparse.ArgumentParser();a.add_argument("mode",choices=["collect","persist"]);a.add_argument("file",type=pathlib.Path);p=a.parse_args()
     if p.mode=="collect":
