@@ -1,0 +1,73 @@
+{
+  "schema": "janus.research.preregistration.v1",
+  "revision": "R2.5E",
+  "date_local": "2026-12-10",
+  "parent": "JANUS-AGAPE-SIMPTOMAT-R2.5D-SEMANTIC-CAUSAL-INTELLIGENCE-RESULT-2026-12-10-v1.0.json",
+  "objective": "Train a gated low-rank native readout specialist to discriminate actual BEETLE source title-summary correspondence, as a bounded prerequisite to semantic utility, not a causal utility exam.",
+  "native": {
+    "repo": "Hawkar-usls/Janus-Demiurge",
+    "base": "6237cdab07e4f1b3895244c07d716efe3362fff3",
+    "checkpoint_sha256": "06d7e6228ca9aef2dc58eb55fe1c805aa3b66e4f8fb90b0e946ce6af47b1a662",
+    "frozen": true
+  },
+  "corpus": {
+    "pin": "c9acbd2dc4d5cdf6e576fe05a968cfa64b6db78f",
+    "source": "actual BEETLE inbox bytes + processing receipts",
+    "split": {
+      "train": [
+        1,
+        52
+      ],
+      "validation": [
+        53,
+        65
+      ],
+      "test": [
+        66,
+        86
+      ],
+      "excluded": [
+        87,
+        108
+      ]
+    },
+    "max_unique_sources": {
+      "train": 160,
+      "validation": 48,
+      "test": 64
+    },
+    "min_unique_sources": {
+      "train": 48,
+      "validation": 16,
+      "test": 24
+    },
+    "dedup": "source URL identity, normalized title, normalized summary and candidate_id across all splits; explicitly reserve and exclude any source present in excluded 87..108",
+    "pairs": "same original title with matching summary and another actual source summary from same split; negatives chosen by lexical title-summary overlap (harder negative) among disjoint source IDs; not fabricated documents, task labels authored from source identity",
+    "prompt": "fixed 36-byte title + 70-byte summary slots with exact UTF8 clipping and spaces, same suffix Match Y/N; remove exact leading title from summary; ensure entire prompt visible",
+    "limitations": "metadata matching is not factual verification or downstream task benefit; historical split is new to this semantic experiment, not prospective independent custody"
+  },
+  "training": {
+    "seeds": [
+      11,
+      23,
+      37
+    ],
+    "rank": 8,
+    "steps": 240,
+    "batch": 16,
+    "lr": 0.003,
+    "architecture": "frozen original transformer final hidden state and original N/Y logits plus rank-8 residual two-label readout, not a new LM or integrated LoRA weights",
+    "arms": [
+      "learned semantic",
+      "learned title-only matched budget",
+      "frozen native semantic",
+      "learned semantic with blank/shuffled content at exam",
+      "deterministic lexical overlap"
+    ],
+    "freeze": "publish data before training, use train/validation only, save best validation NLL checkpoint, publish candidate artifact before test, no holdout tuning",
+    "gate": "every seed: paired both-correct rate strictly exceeds frozen, title-only learned, blank and lexical baseline; no test-item loss relative to frozen semantic; relevant matched score greater than shuffled; unchanged original native routing, frozen checkpoint and sampled old native scoring outputs exact; no production or GS admission without independent exam"
+  },
+  "resource": "free GitHub CPU runner, no paid API calls or local training",
+  "status": "PREREGISTERED__BOUNDED_SEMANTIC_ASSIMILATION",
+  "GS_delta_awarded": 0
+}
