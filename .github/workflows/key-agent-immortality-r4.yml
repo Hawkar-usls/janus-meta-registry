@@ -1,0 +1,76 @@
+name: KEY R4 agent cache portability contract
+on:
+  pull_request:
+    types: [opened]
+    branches: [main]
+    paths: ['.github/actions/janus-agent-cache/**', '.github/workflows/key-agent-immortality-r4.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  seed:
+    if: github.run_attempt == 1 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/key-agent-immortality-r4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      digest: ${{ steps.seed.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create synthetic state
+        id: seed
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os
+          from pathlib import Path
+          p=Path(".janus-agent-cache")/("pilot-"+os.environ["GITHUB_RUN_ID"])/"checkpoint.json"
+          p.parent.mkdir(parents=True)
+          h=hashlib.sha256(b"synthetic").hexdigest()
+          p.write_text(json.dumps(dict(schema="janus.agent.checkpoint.v1",classification="public-safe-synthetic",namespace=p.parent.name,generation=1,model_sha256=h,data_sha256=h,agents=[dict(id=f"a{i}",updates=32,weights=[i/32,0.25],active=i<7) for i in range(23)]),sort_keys=True))
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f:f.write("digest="+hashlib.sha256(p.read_bytes()).hexdigest()+"\n")
+          PY
+      - uses: ./.github/actions/janus-agent-cache
+        with:
+          mode: save
+          namespace: pilot-${{ github.run_id }}
+          sha256: ${{ steps.seed.outputs.digest }}
+          classification: public-safe-synthetic
+          token: ${{ github.token }}
+  wake:
+    needs: seed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/janus-agent-cache
+        id: wake
+        with:
+          mode: restore
+          namespace: pilot-${{ github.run_id }}
+          sha256: ${{ needs.seed.outputs.digest }}
+          classification: public-safe-synthetic
+      - name: Verify exact state and receipt
+        env:
+          HIT: ${{ steps.wake.outputs.cache-hit }}
+          DIGEST: ${{ needs.seed.outputs.digest }}
+        run: |
+          test "$HIT" = true
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          p=Path(".janus-agent-cache")/("pilot-"+os.environ["GITHUB_RUN_ID"])/"checkpoint.json"
+          b=p.read_bytes();d=json.loads(b)
+          assert hashlib.sha256(b).hexdigest()==os.environ["DIGEST"]
+          assert len(d["agents"])==23 and sum(a["active"] for a in d["agents"])==7
+          r=dict(status="PASS_TRANSPORT_ONLY",repository=os.environ["GITHUB_REPOSITORY"],run_id=os.environ["GITHUB_RUN_ID"],agents=23,checkpoint_sha256=os.environ["DIGEST"],paid_api_calls=0,native_admission="HOLD")
+          Path("agent-immortality-receipt.json").write_text(json.dumps(r))
+          print("AGENT_IMMORTALITY",json.dumps(r))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-immortality-receipt
+          path: agent-immortality-receipt.json
+          retention-days: 7
