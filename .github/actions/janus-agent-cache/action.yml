@@ -1,0 +1,111 @@
+name: JANUS Agent Cache v1
+description: Repository-local, content-addressed JSON checkpoint transport; never durable storage.
+inputs:
+  mode:
+    description: save or restore
+    required: true
+  namespace:
+    description: Non-sensitive namespace, lowercase ASCII
+    required: true
+  sha256:
+    description: SHA256 of the exact checkpoint JSON bytes
+    required: true
+  classification:
+    description: Must be public-safe-synthetic for this pilot
+    required: true
+  token:
+    description: Caller token with actions read, used only to check cache quota
+    required: false
+outputs:
+  cache-hit:
+    description: Exact cache restoration result
+    value: ${{ steps.restore.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - name: Validate inputs and path
+      id: contract
+      shell: bash
+      env:
+        MODE: ${{ inputs.mode }}
+        NS: ${{ inputs.namespace }}
+        DIGEST: ${{ inputs.sha256 }}
+        CLASS: ${{ inputs.classification }}
+      run: |
+        set -eu
+        [[ "$MODE" == save || "$MODE" == restore ]]
+        [[ "$NS" =~ ^[a-z0-9][a-z0-9_-]{0,47}$ ]]
+        [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+        [[ "$CLASS" == public-safe-synthetic ]]
+        echo "path=.janus-agent-cache/$NS/checkpoint.json" >> "$GITHUB_OUTPUT"
+        echo "key=janus-agent-v1-$NS-$DIGEST" >> "$GITHUB_OUTPUT"
+        python3 - "$NS" "$MODE" <<'PY'
+        import sys
+        from pathlib import Path
+        p=Path(".janus-agent-cache")/sys.argv[1]/"checkpoint.json"
+        assert not any(q.is_symlink() for q in [p,*p.parents])
+        if sys.argv[2]=="restore": assert not p.exists(), "restore destination must be absent"
+        PY
+    - name: Restore exact checkpoint
+      id: restore
+      if: inputs.mode == 'restore'
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ steps.contract.outputs.path }}
+        key: ${{ steps.contract.outputs.key }}
+        fail-on-cache-miss: true
+    - name: Verify strict data-only checkpoint
+      shell: bash
+      env:
+        PATH_IN: ${{ steps.contract.outputs.path }}
+        DIGEST: ${{ inputs.sha256 }}
+        NS: ${{ inputs.namespace }}
+      run: |
+        python3 - <<'PY'
+        import hashlib,json,math,os,re
+        from pathlib import Path
+        p=Path(os.environ["PATH_IN"])
+        assert p.is_file() and not any(q.is_symlink() for q in [p,*p.parents])
+        assert 0<p.stat().st_size<=1_000_000
+        b=p.read_bytes()
+        assert hashlib.sha256(b).hexdigest()==os.environ["DIGEST"]
+        def unique(pairs):
+            d={}
+            for k,v in pairs:
+                if k in d: raise ValueError("duplicate JSON key")
+                d[k]=v
+            return d
+        d=json.loads(b,object_pairs_hook=unique)
+        assert set(d)=={"schema","classification","namespace","generation","model_sha256","data_sha256","agents"}
+        assert d["schema"]=="janus.agent.checkpoint.v1" and d["classification"]=="public-safe-synthetic" and d["namespace"]==os.environ["NS"]
+        assert type(d["generation"]) is int and d["generation"]>=0
+        assert all(isinstance(d[k],str) and re.fullmatch("[0-9a-f]{64}",d[k]) for k in ["model_sha256","data_sha256"])
+        assert isinstance(d["agents"],list) and 1<=len(d["agents"])<=10000
+        ids=set()
+        for a in d["agents"]:
+            assert set(a)=={"id","updates","weights","active"}
+            assert isinstance(a["id"],str) and re.fullmatch("[a-z0-9_-]{1,64}",a["id"]) and a["id"] not in ids
+            ids.add(a["id"])
+            assert type(a["updates"]) is int and a["updates"]>=0 and type(a["active"]) is bool
+            assert isinstance(a["weights"],list) and len(a["weights"])>0
+            assert all(type(w) in (int,float) and math.isfinite(w) for w in a["weights"])
+        print("JANUS_AGENT_CHECKPOINT_VERIFIED",len(ids),os.environ["DIGEST"])
+        PY
+    - name: Guard repository cache quota before save
+      if: inputs.mode == 'save'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PATH_IN: ${{ steps.contract.outputs.path }}
+      run: |
+        set -eu
+        usage=$(gh api "repos/$GITHUB_REPOSITORY/actions/cache/usage" --jq .active_caches_size_in_bytes)
+        size=$(wc -c < "$PATH_IN")
+        [[ "$usage" =~ ^[0-9]+$ ]]
+        test "$((usage+size+1000000))" -le 9000000000
+    - name: Save exact checkpoint
+      if: inputs.mode == 'save'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ steps.contract.outputs.path }}
+        key: ${{ steps.contract.outputs.key }}
