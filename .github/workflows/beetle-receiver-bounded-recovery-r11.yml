@@ -1,0 +1,82 @@
+name: JANUS Beetle local bounded recovery R1.1
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/beetle-receiver-bounded-recovery-r11.yml']
+  pull_request:
+    paths: ['.github/workflows/beetle-receiver-bounded-recovery-r11.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: janus-beetle-local-recovery-r11
+  cancel-in-progress: false
+jobs:
+  validate:
+    if: github.repository == 'Hawkar-usls/janus-meta-registry' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Hawkar-usls/janus-lapis
+          ref: ec25e78a8e570c55e940838e426e3d2cc8a4d632
+          path: policy
+          persist-credentials: false
+      - name: Verify original receiver recovery policy
+        working-directory: policy
+        run: python3 -m unittest tests.test_beetle_local_receiver_recovery -v
+  recover:
+    needs: validate
+    if: >-
+      ${{ github.repository == 'Hawkar-usls/janus-meta-registry' && github.event.repository.private == false &&
+          github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.run_attempt == 1 }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Hawkar-usls/janus-lapis
+          ref: ec25e78a8e570c55e940838e426e3d2cc8a4d632
+          path: policy
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Hawkar-usls/janus-lapis
+          ref: beetle-state
+          path: source
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: data/beetle-state/mirrors/Hawkar-usls__janus-meta-registry/delivery.json
+      - uses: actions/checkout@v4
+        with:
+          ref: beetle-memory
+          path: local-inbox
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: data/beetle-inbox/ACK.json
+      - name: Recheck exact local ACK and receiver activity immediately before wake
+        id: gate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/janus-beetle-memory-receiver.yml/runs?per_page=100" > receiver-runs.json
+          python3 policy/tools/beetle_local_receiver_recovery.py \
+            --repository "$GITHUB_REPOSITORY" \
+            --sender-queue "source/data/beetle-state/mirrors/${GITHUB_REPOSITORY/\//__}/delivery.json" \
+            --ack local-inbox/data/beetle-inbox/ACK.json --runs receiver-runs.json
+      - name: Wake only this repository's existing receiver
+        if: steps.gate.outputs.dispatch == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/janus-beetle-memory-receiver.yml/dispatches" -f ref=main
+          echo 'BEETLE_R11_LOCAL_WAKE_ISSUED_NOT_ACK'
