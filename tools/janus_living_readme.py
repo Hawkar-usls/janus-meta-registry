@@ -97,6 +97,7 @@ def census(manifest, public_names, get=api):
     verify(manifest)
     enrolled = {x["repo"] for x in manifest["repositories"]}
     known = {x["repo"] for x in manifest["repository_inventory"]}
+    pending = {x["repo"] for x in manifest["repository_inventory"] if x.get("classification_basis") == "PENDING_CONTOUR_REVIEW_NOT_ENROLLED"}
     exclusions = set(manifest["private_or_nonpublic_exclusions"])
     public = {OWNER + "/" + n for n in public_names if isinstance(n, str) and REPO.fullmatch(OWNER + "/" + n)}
     if len(public) != len(public_names) or len(public) > MAX_REPOS:
@@ -108,7 +109,7 @@ def census(manifest, public_names, get=api):
             "authority": "PUBLIC_METADATA_ONLY_NOT_RUNTIME_ATTESTATION",
             "enrolled_count": len(enrolled), "rows": observed,
             "enrolled_unobserved": missing,
-            "unclassified_public_candidates": sorted(public - known - exclusions),
+            "unclassified_public_candidates": sorted(((public - known) | (public & pending)) - exclusions),
             "private_repositories_observed": 0,
             "external_ai_calls": 0}
 
