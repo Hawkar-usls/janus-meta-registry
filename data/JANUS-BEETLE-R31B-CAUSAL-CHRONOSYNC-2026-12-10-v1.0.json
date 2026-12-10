@@ -1,0 +1,108 @@
+{
+  "schema": "janus.beetle.chronosync.r31b.v1",
+  "observed_at_utc": "2026-12-10T11:28:02.037Z",
+  "status": "IMPLEMENTED_PR_OPEN__CI_PENDING__PRODUCTION_HOLD",
+  "predecessor": {
+    "run_id": 48534221345,
+    "job_id": 149109197551,
+    "head": "9ffe07546d2daee5ac7447a43392315e54bad4f5",
+    "conclusion": "success",
+    "updated_at_utc": "2026-12-10T11:25:06Z",
+    "event": "push",
+    "durable_commit": "fb0bcca2778ca218718f995cacfbf4d04a6a1769",
+    "receipt_sha256": "cd2231c6d3bd0605ddf2fa896c7b58cc0dfda4d6da6c90cf33db1daf7051ceeb",
+    "actual_heritage_ideas": [
+      "I01",
+      "I02",
+      "I03",
+      "I04",
+      "I06",
+      "I09",
+      "I10",
+      "I11"
+    ],
+    "actual_heritage_count": 8,
+    "source": "actual run log and commit diff with eight candidate rows and HERITAGE_SCOUT_R31",
+    "routing_gate": "HOLD_DELIVERY_BACKPRESSURE",
+    "receiver_ack_verified": false
+  },
+  "ancestry": {
+    "catalogue_commit": "f35b56b0a560b1336b897966f73204e94ff32d20",
+    "catalogue_sha256": "3e7e29b5fec06039d999aa95b65dff6966f76fb954e1c0fb1e7e306e2032af5d",
+    "chronosync_donor_sha256": "8d400a6ae43f9800cf419ac357433ac7bf8209867c5f6a3d4efbe7316a965c2b",
+    "source_ids": [
+      "C03",
+      "C04"
+    ],
+    "inheritance": "priority packet scheduling, conflict handling and batch commits reimplemented in original Beetle ledgers; not execution of legacy donor"
+  },
+  "implementation": {
+    "repo": "Hawkar-usls/janus-lapis",
+    "pr": 82,
+    "url": "https://github.com/Hawkar-usls/janus-lapis/pull/82",
+    "head": "31d28b622f8a385b4b75b9bbb9951d7514072955",
+    "base": "9ffe07546d2daee5ac7447a43392315e54bad4f5",
+    "files": [
+      "tools/beetle_chronosync.py",
+      "tools/beetle_heritage_scout.py",
+      "tools/universal_beetle.py",
+      "tests/test_beetle_chronosync_r31b.py",
+      ".github/workflows/beetle-heritage-r31.yml",
+      ".github/workflows/universal-beetle-hourly.yml"
+    ],
+    "algorithm": [
+      "Use pinned catalogue content and stable existing candidate IDs",
+      "Reconcile original candidates, seen and CANDIDATE_ADDED receipts",
+      "Order by priority then idea ID, logical append sequence not UTC",
+      "SHA256 candidate and predecessor chain, batch receipt commits bounded prefix",
+      "Verify prior batches and original receipt chain; adopt legacy rows without rewriting",
+      "No new seal on replay; conflict stops normal projection and routing",
+      "Original durable checkpoint salvage and non-force push retained"
+    ],
+    "scope": "heritage intake only; existing receipt chain, no new mutable state; not distributed logical clock, inter-organ sync, delivery or proof",
+    "budget": "unchanged; one catalogue fetch, at most eight new historical candidates per cycle; additional local ledger scans not benchmarked",
+    "delivery_gate": "unchanged",
+    "authority": {
+      "command": false,
+      "runtime": false,
+      "science": false,
+      "knowledge_write": false,
+      "gs_delta": 0
+    }
+  },
+  "exam": {
+    "run_id": 48535561241,
+    "url": "https://github.com/Hawkar-usls/janus-lapis/actions/runs/48535561241",
+    "observed_status": "in_progress",
+    "expected_not_observed": {
+      "new_per_cycle": [
+        8,
+        8,
+        8,
+        6,
+        0
+      ],
+      "sequence": [
+        8,
+        16,
+        24,
+        30,
+        30
+      ],
+      "batches": 4,
+      "legacy_rows_unchanged": true,
+      "duplicate_conflict": true,
+      "forged_batch_rejected": true,
+      "source_tamper_rejected": true
+    },
+    "production_state_written_by_exam": false
+  },
+  "next": "Verify real CI logs and regression checks; clean merge only; production seal and ACK independently checked. R3.2 predictive acquisition only after causal data integrity; no model training yet.",
+  "constraints": {
+    "paid_calls": 0,
+    "pc_dependency": false,
+    "legacy_code_executed": false,
+    "weights_loaded": false,
+    "scientific_promotion": false
+  }
+}
