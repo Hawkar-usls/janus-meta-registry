@@ -1,0 +1,71 @@
+name: CINEMA community review sync
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cinema-community-reviews
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && (github.repository == 'Hawkar-usls/Janus_Cinema' || github.repository == 'Hawkar-usls/janus-meta-registry')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import anonymized public reviews
+        env:
+          REVIEW_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, urllib.error, urllib.request
+          repo = os.environ['GITHUB_REPOSITORY']
+          paths = {'Hawkar-usls/Janus_Cinema': 'state/COMMUNITY_REVIEWS.json',
+                   'Hawkar-usls/janus-meta-registry': 'data/CINEMA_COMMUNITY_REVIEWS.json'}
+          if repo not in paths: raise ValueError('repository scope')
+          api = 'https://tg-pomoyka.hawkarlol.chatgpt.site/api/portal/cinema/export'
+          headers = {'User-Agent': 'JANUS-CINEMA-PUBLIC-REVIEW-SYNC/1.0', 'Accept': 'application/json'}
+          reviews, offset = [], 0
+          for page in range(500):
+              req = urllib.request.Request(api + '?offset=' + str(offset), headers=headers)
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  payload = json.load(response)
+              if not isinstance(payload, dict) or set(payload) != {'reviews', 'next_offset'} or not isinstance(payload['reviews'], list) or len(payload['reviews']) > 200:
+                  raise ValueError('invalid export')
+              for row in payload['reviews']:
+                  if not isinstance(row,dict) or set(row) != {'film_id','review'} or type(row['film_id']) is not int or row['film_id'] < 1 or not isinstance(row['review'],str) or not 20 <= len(row['review']) <= 2000:
+                      raise ValueError('invalid review')
+                  reviews.append({'film_id':row['film_id'], 'review':row['review']})
+              next_offset = payload['next_offset']
+              if next_offset is None: break
+              if type(next_offset) is not int or next_offset != offset+200: raise ValueError('invalid pagination')
+              offset = next_offset
+          else: raise ValueError('export exceeds limit')
+          reviews.sort(key=lambda row:(row['film_id'],row['review']))
+          counts = {}
+          for row in reviews:
+              key = str(row['film_id'])
+              counts[key] = counts.get(key,0)+1
+          data = {'schema':'janus.cinema.community-reviews.v1', 'scope':'PUBLIC_VOLUNTARY_ANONYMOUS_REVIEW_ONLY',
+                  'source':api, 'review_count':len(reviews), 'counts_by_film':counts, 'reviews':reviews,
+                  'interpretation':'Viewer-authored observations; not evidence of a verified viewing or model training.'}
+          raw = (json.dumps(data,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode('utf-8')
+          github = 'https://api.github.com/repos/'+repo+'/contents/'+paths[repo]
+          auth = {'User-Agent':'JANUS-CINEMA-PUBLIC-REVIEW-SYNC/1.0','Accept':'application/vnd.github+json',
+                  'Authorization':'Bearer '+os.environ['REVIEW_TOKEN'], 'X-GitHub-Api-Version':'2022-11-28'}
+          try:
+              with urllib.request.urlopen(urllib.request.Request(github+'?ref=main',headers=auth),timeout=30) as response:
+                  old=json.load(response)
+          except urllib.error.HTTPError as e:
+              if e.code != 404: raise
+              old=None
+          if old and base64.b64decode(old['content']) == raw:
+              print('Snapshot unchanged:',len(reviews),'reviews')
+          else:
+              update={'message':'Sync anonymous CINEMA community reviews', 'branch':'main', 'content':base64.b64encode(raw).decode('ascii')}
+              if old: update['sha']=old['sha']
+              request=urllib.request.Request(github,data=json.dumps(update).encode('utf-8'),headers={**auth,'Content-Type':'application/json'},method='PUT')
+              with urllib.request.urlopen(request,timeout=30) as response: response.read()
+              print('Snapshot synchronized:',len(reviews),'reviews')
+          PY
