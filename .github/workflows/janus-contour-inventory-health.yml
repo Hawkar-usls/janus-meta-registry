@@ -4,12 +4,16 @@ on:
     paths:
       - 'agent-observatory/JANUS_CONTOUR_MANIFEST.json'
       - 'tools/janus_contour_inventory_audit.py'
+      - 'tools/janus_living_readme.py'
+      - 'contracts/JANUS_LIVING_README-v1.json'
       - '.github/workflows/janus-contour-inventory-health.yml'
   push:
     branches: [main]
     paths:
       - 'agent-observatory/JANUS_CONTOUR_MANIFEST.json'
       - 'tools/janus_contour_inventory_audit.py'
+      - 'tools/janus_living_readme.py'
+      - 'contracts/JANUS_LIVING_README-v1.json'
       - '.github/workflows/janus-contour-inventory-health.yml'
   schedule:
     - cron: '28 2 * * *'
@@ -35,3 +39,28 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python tools/janus_contour_inventory_audit.py --live
+
+  living-readme-census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify fail-closed rendering and provenance controls
+        run: python tools/janus_living_readme.py --self-test
+      - name: Observe public JANUS contour only
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/janus_living_readme.py --live
+      - name: Publish read-only job summary
+        run: cat living-readme-census.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: janus-living-readme-census
+          path: living-readme-census.*
+          if-no-files-found: error
+          retention-days: 7
