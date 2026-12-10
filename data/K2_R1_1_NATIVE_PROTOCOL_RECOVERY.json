@@ -1,0 +1,121 @@
+{
+  "artifact_id": "K2_R1_1_NATIVE_PROTOCOL_RECOVERY",
+  "schema": "janus.k2.native_protocol_recovery.v1",
+  "date": "2026-12-10",
+  "status": "FROZEN_IMPLEMENTATION_CONTRACT__EXAM_PENDING",
+  "parent": "https://github.com/Hawkar-usls/janus-meta-registry/blob/ce0ab869acf85d415701b971f07d105e782a3078/K2.json",
+  "sources": [
+    {
+      "repo": "janus-distributed-ai-swarm",
+      "path": "firmware/yaks_gate/Yaks_Gate.ino",
+      "blob": "da024c5fb2f21d75148a2dd9408e4b9dae4b1efb"
+    },
+    {
+      "repo": "janus-distributed-ai-swarm",
+      "path": "firmware/beacon/Beacon_A1.ino",
+      "blob": "89df1765ab7a3de7bdd226072debc3ccc6234be5"
+    },
+    {
+      "repo": "janus-distributed-ai-swarm",
+      "path": "firmware/zim_geek/Zim.ino",
+      "blob": "3f74550acff5dfb08f7d9743ad221ea730b38308"
+    },
+    {
+      "repo": "janus-distributed-ai-swarm",
+      "path": "tools/kenshi_swarm_blackboard.py",
+      "blob": "cad95f1d8d14fb155069be49550642f1168ba798"
+    },
+    {
+      "repo": "janus-distributed-ai-swarm",
+      "path": "tools/kenshi_swarm_runtime.py",
+      "blob": "de53f4366c2fbfc864fa311b2aa1db8ba1a60dd1"
+    },
+    {
+      "repo": "Janus_Genesis",
+      "path": ".janus/KENSHI_SWARM_FOUNDATION.json",
+      "blob": "bb28aed9e28384cfa6e6c3c704dc000f56d7b7b4"
+    },
+    {
+      "repo": "Janus-Demiurge",
+      "path": "scout_swarm/orchestrator/KENSHI_SWARM_BLACKBOARD-v1.json",
+      "blob": "870db91303fcacc59935ebb239cff57b43d49ab5"
+    },
+    {
+      "repo": "Janus-Demiurge",
+      "path": "tachyon_engine.py",
+      "blob": "0b99661ea8f7d7ad76fa5e0884cc66e3b470f00b"
+    },
+    {
+      "repo": "Janus-Demiurge",
+      "path": ".github/workflows/janus-demiurge-conductor.yml",
+      "blob": "1cfdacf5997e55e8aa301f5ff35a000be01291a2"
+    }
+  ],
+  "wire": {
+    "namespace": "k2.kenshi.world_state.v1",
+    "proposed_struct_format": "<2sBB24sIHI2BI4Bb9f",
+    "expected_size_bytes": 85,
+    "verification": "Must independently compile extracted original C++ packed declarations and static_assert size/offsets; confirm little-endian target, compare literal golden bytes from C++ emitter to Python decoding, not only roundtrip. Validate all source variants before claiming compatibility.",
+    "fields": [
+      "magic",
+      "version",
+      "flags",
+      "nodeId",
+      "seq",
+      "worker_id",
+      "uptime_ms",
+      "activeBubbleNodes",
+      "virtualNodes",
+      "worldFlags",
+      "sector",
+      "predictedSector",
+      "jobState",
+      "priority",
+      "rssi",
+      "entropy",
+      "activity",
+      "confidence",
+      "values[6]"
+    ],
+    "constraints": "Preserve raw unknown flags and floats; reject malformed size/magic/version, nonfinite values, invalid node ID, invalid enumerated jobState under source contract. Do not invent global ranges for device-specific values. No TP/PN substitution; no physical firmware changes."
+  },
+  "integration": {
+    "swarm": "Implement codec + admission adapter next to existing Kenshi runtime; use runtime.register_agent only through explicit provisioned identity policy; route admitted telemetry through original blackboard.sync_local_state or emit STATE_DELTA source_bound=false, with raw SHA256 and original sender/session metadata. Never use packet confidence for trust or control authority.",
+    "genesis": "Load exact original foundation. Authorized mapping binds registered transport identity and session to persistent agent_id+lineage_id+worker_id; raw nodeId is not authentication. Use actual blackboard claim_lease semantics, do not grant a lease from telemetry. Reject replay, session rollback, conflicting sender mapping; trusted ingress must establish reboot and sequence wrap explicitly. Persist cursor in versioned append-only checkpoint, single writer or atomic CAS; fail closed on missing/corrupt state. Historical lineage not deleted.",
+    "demiurge": "Use existing 17-scout orchestrator and existing CONDUCTOR path; find real call site, not only README or standalone simulation. Gate resource execution through original KEY/ROWAN; no external calls required for replay. Capture admitted/rejected events, causal handoff, lease fencing and receipt.",
+    "tachyon": "Existing TachyonEngine encodes importance/prompt_len/steps/seed_mod/cpu/ram/gpu/event_type/style; does not encode K2 sector/predictedSector or device fields directly. Never pass arbitrary K2 dict into old encoder or use random predict_world as evidence. Define versioned feature/target contract; use original TACHYON compatible learner only if supported with explicit measured targets, separate model/checkpoint namespace, no overwrite of original. Score predictedSector against later observed sector from same admitted agent/session at preregistered horizon, no label from prediction/confidence. Compare persistence and empirical transition baseline. Until real traces available HOLD predictive learning; synthetic replay proves transport only."
+  },
+  "exam": {
+    "transport": [
+      "C++ golden packets per matching source",
+      "exact 85 bytes after source compiler confirmation",
+      "truncated/oversized/magic/version/NaN/Inf rejected",
+      "unknown agent, forged sender/lineage, duplicates, stale/out-of-order, prior session rejected",
+      "sequence wrap/reboot explicit and bounded",
+      "restart persistence/rollback and concurrent writer negative test",
+      "TP/PN excluded",
+      "raw payload digest and non-authoritative event semantics"
+    ],
+    "runtime": [
+      "original 17 scout identities and lineage unchanged",
+      "original blackboard event IDs/parents validated",
+      "lease conflict/expiry with original implementation",
+      "actual orchestrator integration no parallel dispatcher",
+      "one observed runtime outcome linked to forecast if available"
+    ],
+    "learning": [
+      "frozen chronological split by agent/session",
+      "baseline comparison and denominator",
+      "actual weights if trainable, SHA256 before/after and retention",
+      "untrained or insufficient real outcomes=>HOLD"
+    ],
+    "promotion": "Independent EGO/SNAP code review, GitHub Actions green at exact head, no false authority or regression. Three scheduled cycles separate later; no auto merge or main weight promotion before evidence."
+  },
+  "resources": {
+    "cloud": "GitHub Actions only",
+    "paid_overage": false,
+    "external_api_calls": 0,
+    "physical_deployment": false,
+    "README": "MIT-style actual launch status, last verified Kyiv time, source/run links, explicit HOLD"
+  }
+}
