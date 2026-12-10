@@ -1,0 +1,379 @@
+{
+  "schema": "janus.external_architecture_acquisition.v1",
+  "artifact_id": "JANUS-UNREAL-ENGINE-R1-2026-12-10",
+  "created_at_local_date": "2026-12-10",
+  "timezone": "Europe/Kyiv",
+  "status": "STATIC_SOURCE_ACQUISITION__IMPLEMENTATION_AND_EXAM_HOLD",
+  "evidence_class": "ARCHIVAL_TECHNICAL_OBSERVATION_AND_PREREGISTRATION",
+  "purpose": "Extract transferable architectural principles from an authorized locally installed Unreal Engine for JANUS; no Epic source redistribution or claim of affiliation.",
+  "provenance": {
+    "engine": "Unreal Engine",
+    "version": "5.5.4",
+    "changelist": 40574608,
+    "compatible_changelist": 37670630,
+    "branch": "++UE5+Release-5.5",
+    "platform": "Windows",
+    "observed_from": [
+      "Epic Launcher installation manifest",
+      "Engine/Build/Build.version",
+      "selected locally installed Engine headers and directory listings"
+    ],
+    "documentation": {
+      "archives_observed": [
+        "Engine/Documentation/Builds/CppAPI-HTML.tgz",
+        "Engine/Documentation/Builds/BlueprintAPI-HTML.tgz"
+      ],
+      "local_page_read": "CppAPI-HTML.tgz:en-US/API/Runtime/Core/Tasks/FPipe/index.html",
+      "local_page_version_label": "5.2",
+      "version_conflict": "Archived page labels itself 5.2 and describes FIFO broadly; installed 5.5.4 header qualifies FIFO when prerequisites are absent. Prefer installed header. Blueprint archive located but contents not read; other pages not exhaustively read.",
+      "external_secondary": [
+        "https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Core/Tasks?application_version=5.5",
+        "https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/CoreUObject/Serialization/FDerivedData?application_version=5.5",
+        "https://dev.epicgames.com/documentation/unreal-engine/API/Plugins/MassAIBehavior/Tasks?application_version=5.5",
+        "https://dev.epicgames.com/documentation/unreal-engine/API/Runtime/Engine/PhysicsEngine/FPhysicsPredictionSettings/bEnablePhysicsPr-?application_version=5.5",
+        "https://dev.epicgames.com/documentation/unreal-engine/overview-of-mass-entity-in-unreal-engine",
+        "https://dev.epicgames.com/documentation/unreal-engine/overview-of-state-tree-in-unreal-engine",
+        "https://dev.epicgames.com/documentation/unreal-engine/replication-graph-in-unreal-engine"
+      ],
+      "external_version_note": "Unversioned overview pages may show newer engine releases; not evidence of installed implementation."
+    },
+    "privacy": "Local absolute path, device identifiers and personal data omitted from public registry. Only paraphrased concepts and relative source identifiers; no copied Epic source or archive."
+  },
+  "mechanisms": [
+    {
+      "id": "UE01",
+      "name": "Task prerequisites and completion",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/Core/Public/Tasks/Task.h",
+      "observation": "Task handles expose completion and bounded waits; the header declares nested tasks and prerequisite helpers; BusyWait is deprecated in 5.5.",
+      "janus_organs": [
+        "CONDUCTOR",
+        "DEMIURGE",
+        "SPAWNCH"
+      ],
+      "proposed_adaptation": "Use explicit DAG and durable dependency receipts; no downstream task ready until parents are committed; use nonblocking queue polling across runners.",
+      "proposed_falsification_exam": "Inject failed/missing parents and runner interruption; zero premature dependent starts; compare useful completions/minute against baseline."
+    },
+    {
+      "id": "UE02",
+      "name": "Per-resource serial task pipes",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/Core/Public/Tasks/Pipe.h",
+      "observation": "FPipe prevents simultaneous execution inside one pipe. FIFO applies without prerequisites; dependencies can change enqueue ordering. Pipe lifetime must cover outstanding tasks.",
+      "janus_organs": [
+        "CONDUCTOR",
+        "RUBICON",
+        "NIMB",
+        "ANARCHY"
+      ],
+      "proposed_adaptation": "One logical write lane per resource, generation CAS and fencing token; dependency order explicit, not inferred from launch order.",
+      "proposed_falsification_exam": "Two writers, stale lease, out-of-order parent, canceled runner; zero lost updates; unrelated lanes remain concurrent."
+    },
+    {
+      "id": "UE03",
+      "name": "Bounded concurrency",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/Core/Public/Tasks/TaskConcurrencyLimiter.h",
+      "observation": "A bounded slot queue grants and releases concurrency permits.",
+      "janus_organs": [
+        "KEY",
+        "ROWAN",
+        "SPAWNCH",
+        "FLOW"
+      ],
+      "proposed_adaptation": "Lease permits before dispatch; cap by free quota, memory and runner availability; finally release or reclaim expired fenced lease.",
+      "proposed_falsification_exam": "Compare completion, peak memory, slot leaks, cost and starvation under burst and failure; no paid calls."
+    },
+    {
+      "id": "UE04",
+      "name": "Archetype and chunk processing",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/MassEntity/Public/MassEntityQuery.h",
+      "observation": "Queries cache compatible archetypes using version/hash and process matching chunks, optionally in parallel.",
+      "janus_organs": [
+        "GENESIS",
+        "SPAWNCH",
+        "SWARM",
+        "DEMIURGE"
+      ],
+      "proposed_adaptation": "Represent agent attributes as typed fragments: identity, capability manifest, weight generation, budget, job, health and GS; group by compatible workload and batch on a runner. Keep weights immutable and referenced by digest.",
+      "proposed_falsification_exam": "Compare real agent workload with per-agent dispatch at equal compute; verify identities/results and no regression of protected skills."
+    },
+    {
+      "id": "UE05",
+      "name": "Read/write dependency solving",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/MassEntity/Public/MassProcessorDependencySolver.h",
+      "observation": "Execution requirements distinguish read/write access to fragments, shared data and subsystems.",
+      "janus_organs": [
+        "CONDUCTOR",
+        "ANARCHY",
+        "RUBICON",
+        "GRAF"
+      ],
+      "proposed_adaptation": "Declare R and W sets; conflict(A,B) iff W_A intersects (R_B union W_B) or W_B intersects R_A; build acyclic dependency graph; reject cycles.",
+      "proposed_falsification_exam": "Replay conflicting and independent real operations; zero concurrent conflicting writes; demonstrate independent work overlaps."
+    },
+    {
+      "id": "UE06",
+      "name": "Deferred structural mutations",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/MassEntity/Public/MassCommandBuffer.h",
+      "observation": "Commands batch entity mutations; insertion is restricted to owner thread and prohibited during flushing.",
+      "janus_organs": [
+        "GENESIS",
+        "SPAWNCH",
+        "CONDUCTOR",
+        "NIMB"
+      ],
+      "proposed_adaptation": "Collect typed mutation intents per worker, validate generation and apply at a defined barrier; idempotent command UUID; persist outcome receipts.",
+      "proposed_falsification_exam": "Crash before/after apply; replay duplicate and invalid generation; compare final canonical state and exactly-once logical effects."
+    },
+    {
+      "id": "UE07",
+      "name": "Hierarchical state execution",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Plugins/Runtime/StateTree/Source/StateTreeModule/Public/StateTreeExecutionContext.h",
+      "observation": "Execution context is temporary; instance data persists separately; external data requirements are provided through a callback.",
+      "janus_organs": [
+        "DEMIURGE",
+        "DEMI_HEAD",
+        "AUTODIDACT",
+        "ANARCHY"
+      ],
+      "proposed_adaptation": "Agent lifecycle states born/ready/research/learn/exam/checkpoint/recover/sleep; durable instance state and explicit external requirements; transition on evidence, not simulated success.",
+      "proposed_falsification_exam": "Interrupt at every state; recover from durable checkpoint with same generation and no false transitions."
+    },
+    {
+      "id": "UE08",
+      "name": "Behavior-tree task selection",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/AIModule/Classes/BehaviorTree/BehaviorTreeComponent.h",
+      "observation": "Execution requests include task search ranges, subtree identity, continuation result and restart information; pending execution has a lock.",
+      "janus_organs": [
+        "DEMIURGE",
+        "RUBICON",
+        "AKINATOR",
+        "AURA"
+      ],
+      "proposed_adaptation": "Compose bounded research behaviors with typed results, guarded branches, explicit resume and safe abort; no unbounded autonomy or action outside permissions.",
+      "proposed_falsification_exam": "Check branch selection with missing evidence and failures; no duplicate side effects, forbidden actions or fabricated results."
+    },
+    {
+      "id": "UE09",
+      "name": "Significance-based update frequency",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Plugins/Runtime/SignificanceManager/Source/SignificanceManager/Public/SignificanceManager.h",
+      "observation": "Registered objects receive significance scores for detail/tick decisions; post-processing can be concurrent or sequential; unregister is required.",
+      "janus_organs": [
+        "TACHYON",
+        "FLOW",
+        "KEY",
+        "ROWAN",
+        "ANARCHY"
+      ],
+      "proposed_adaptation": "Priority = (estimated marginal verified utility + criticality + capped waiting-age bonus)/(estimated runner seconds + epsilon); reserve minimum service and critical recovery budget. Score is scheduling policy, not GS.",
+      "proposed_falsification_exam": "Compare equal-cost static schedule; monitor p95 wait, useful outcomes, starvation and forecasting calibration."
+    },
+    {
+      "id": "UE10",
+      "name": "Relevant-state replication",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Plugins/Runtime/ReplicationGraph/Source/Public/ReplicationGraph.h",
+      "observation": "Persistent global/shared/per-connection lists are gathered, filtered and prioritized; base graph is intended for specialization.",
+      "janus_organs": [
+        "GRAF",
+        "NIMB",
+        "BEACON",
+        "TACHYON"
+      ],
+      "proposed_adaptation": "Maintain subscription index organ -> relevant artifact families; send manifests/deltas only to authorized subscribers; dedup by generation+digest; verify receipt and immutable origin. Full snapshot on gap.",
+      "proposed_falsification_exam": "Measure bytes, retrieval latency and verified useful deliveries vs broadcast; inject replay/gap/stale version; zero unauthorized or false delivery."
+    },
+    {
+      "id": "UE11",
+      "name": "Derived data caching",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Developer/DerivedDataCache/Public/DerivedDataCacheInterface.h",
+      "observation": "Cache lookup returns existing derived results or invokes a derivation and stores it; async handles allow completion checks.",
+      "janus_organs": [
+        "KEY",
+        "GRAF",
+        "DEMI_HEAD",
+        "NIMB"
+      ],
+      "proposed_adaptation": "Cache key SHA256(canonical toolchain, dependency lock, input digest, derivation version, platform); verify outputs on restore; derived cache is disposable, authoritative weights/receipts separately persisted.",
+      "proposed_falsification_exam": "Cold/warm A/B actual runner workflow, compare duration/cache hit rate and digest parity; invalidation and corrupted cache test; no cross-repo cache assumption."
+    },
+    {
+      "id": "UE12",
+      "name": "Reference-aware reclamation",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/CoreUObject/Public/UObject/GarbageCollection.h",
+      "observation": "Header exposes GC keep flags, reference collection and batching of slow callbacks.",
+      "janus_organs": [
+        "NIMB",
+        "KEY",
+        "ANARCHY"
+      ],
+      "proposed_adaptation": "Proposed mark-and-sweep for derived cache only: roots are active generations, pinned best weights, in-flight leases and retention policy; dry-run and approved deletion. Never delete registry evidence or protected weights.",
+      "proposed_falsification_exam": "Use disposable fixtures and read-only real inventory; zero protected roots eligible, recover corrupted index without loss."
+    },
+    {
+      "id": "UE13",
+      "name": "Streaming handle lifetime and type identity",
+      "evidence_level": "LOCAL_HEADER_INSPECTED",
+      "source_engine_relative": "Source/Runtime/Engine/Classes/Engine/StreamableManager.h",
+      "observation": "Header exposes streamable handle callback declarations and warns that internal type identifiers are not stable across processes.",
+      "janus_organs": [
+        "GRAF",
+        "NIMB",
+        "HRAiN",
+        "iNAiHR"
+      ],
+      "proposed_adaptation": "Use stable schema IDs and digest-addressed lazy load handles; prefetch bounded content when forecast utility exceeds transfer/storage costs; pin active handles.",
+      "proposed_falsification_exam": "Restart across runners; correct schema binding and payload digest; quantify hit latency and false prefetch cost."
+    },
+    {
+      "id": "UE14",
+      "name": "Network prediction and reconciliation",
+      "evidence_level": "DIRECTORY_OBSERVED_EXTERNAL_REFERENCE",
+      "source_engine_relative": "Plugins/Runtime/NetworkPrediction",
+      "observation": "Plugin directory exists; implementation not inspected. Online 5.5 physics prediction reference describes timestamp alignment and history for resimulation.",
+      "janus_organs": [
+        "TACHYON",
+        "NIMB",
+        "AIFC",
+        "GENESIS"
+      ],
+      "proposed_adaptation": "Proposed speculative state fork, authoritative reconciliation and replay from saved input. No speculative state may publish as evidence; no claim of physical retrocausality.",
+      "proposed_falsification_exam": "Timestamp predictions before outcomes; compare against no-prediction baseline; verify reconciliation and no leakage."
+    },
+    {
+      "id": "UE15",
+      "name": "Modular features and world simulation",
+      "evidence_level": "DIRECTORY_OBSERVED_ONLY",
+      "source_engine_relative": "Plugins/Runtime/GameFeatures; Plugins/Runtime/ModularGameplay; Plugins/Runtime/SmartObjects; Plugins/Runtime/ZoneGraph; Plugins/Runtime/MassGameplay",
+      "observation": "Directories exist; implementation not inspected.",
+      "janus_organs": [
+        "GENESIS",
+        "DEMIURGE",
+        "SPAWNCH",
+        "RUBICON"
+      ],
+      "proposed_adaptation": "Investigate opt-in agent capabilities, spatial/resource indexing, and claim/release interaction reservations; separate world rules from learned policy.",
+      "proposed_falsification_exam": "First inspect implementation and licenses; then test actual Genesis agents with contention, revoke and restart."
+    },
+    {
+      "id": "UE16",
+      "name": "Profiling and observability",
+      "evidence_level": "DIRECTORY_OBSERVED_ONLY",
+      "source_engine_relative": "Source/Runtime/TraceLog; Source/Runtime/PerfCounters; Source/Runtime/AutomationTest",
+      "observation": "Directories exist; implementation not inspected.",
+      "janus_organs": [
+        "EGO",
+        "SNAP!",
+        "BEACON",
+        "GEAR SCORE"
+      ],
+      "proposed_adaptation": "Proposed correlated spans for queue, dependency, setup, transfer, training, checkpoint, exam; measure p50/p95, bytes, useful GS delta and failures independently.",
+      "proposed_falsification_exam": "Trace actual GitHub run IDs with missing-event detection; no GS increase solely from instrumentation."
+    },
+    {
+      "id": "UE17",
+      "name": "Neural and sensory runtime candidates",
+      "evidence_level": "DIRECTORY_OBSERVED_ONLY",
+      "source_engine_relative": "Source/Runtime/NNE; Source/Runtime/SignalProcessing; Source/Runtime/NavigationSystem; Source/Runtime/PhysicsCore",
+      "observation": "Directories exist; implementation not inspected.",
+      "janus_organs": [
+        "SWARM",
+        "AUTODIDACT",
+        "RETINA",
+        "CAPSULE",
+        "GENESIS"
+      ],
+      "proposed_adaptation": "Investigate backend abstraction, sensor pipelines, navigation and simulated observations separately; no neural training or physical validity inferred from directory names.",
+      "proposed_falsification_exam": "Inspect APIs and licensing first; compare native Janus baseline with a bounded adaptation on real inputs."
+    }
+  ],
+  "proposed_integration_order": [
+    {
+      "phase": "P0",
+      "ids": [
+        "UE01",
+        "UE02",
+        "UE03",
+        "UE05",
+        "UE06"
+      ],
+      "goal": "Reliable real inter-organ execution before adding new infrastructure."
+    },
+    {
+      "phase": "P1",
+      "ids": [
+        "UE04",
+        "UE07",
+        "UE08",
+        "UE09"
+      ],
+      "goal": "Agent population, lifecycle and resource-efficient real tasks."
+    },
+    {
+      "phase": "P2",
+      "ids": [
+        "UE10",
+        "UE11",
+        "UE12",
+        "UE13"
+      ],
+      "goal": "Verified knowledge/weight delivery and warm cache."
+    },
+    {
+      "phase": "P3",
+      "ids": [
+        "UE14",
+        "UE15",
+        "UE16",
+        "UE17"
+      ],
+      "goal": "Further inspect and validate before implementing."
+    }
+  ],
+  "exam_contract": {
+    "status": "NOT_RUN",
+    "baseline": "Current best actual JANUS generation, pinned SHA, equal free runner budget; no synthetic-only evidence of live integration.",
+    "measurements": [
+      "useful verified jobs per runner minute",
+      "p50/p95 completion and waiting time",
+      "peak memory",
+      "bytes transferred",
+      "cache hit/miss and reproducibility",
+      "duplicate side effects",
+      "protected skill retention",
+      "verified GS"
+    ],
+    "hard_gates": [
+      "zero paid usage",
+      "zero conflicting committed mutations",
+      "zero fabricated receipts",
+      "no loss of protected weights or evidence",
+      "no lower GS promotion",
+      "independent EGO/SNAP! review with NIMB provenance"
+    ],
+    "rollback": "Keep best generation; any hard gate failure or GS regression rejects candidate.",
+    "gs_delta": 0,
+    "gs_delta_interpretation": "No change claimed; no experiment run."
+  },
+  "limitations": [
+    "Selected header prefixes only; no exhaustive audit of engine, implementation bodies, binaries or documentation archives.",
+    "JANUS organ mappings and formulas are proposals, not evidence of existing integration or Unreal algorithms.",
+    "No engine execution, training or runtime benchmark performed.",
+    "No local PC file modifications intended; archive read via stdout only.",
+    "GitHub Actions caches are repository scoped; cross-repository authority must use authorized durable storage."
+  ],
+  "counts": {
+    "mechanisms": 17,
+    "local_header_inspected": 13,
+    "directory_based_candidates": 4
+  }
+}
