@@ -34,9 +34,20 @@ jobs:
               if not isinstance(payload, dict) or set(payload) != {'reviews', 'next_offset'} or not isinstance(payload['reviews'], list) or len(payload['reviews']) > 200:
                   raise ValueError('invalid export')
               for row in payload['reviews']:
-                  if not isinstance(row,dict) or set(row) != {'film_id','review'} or type(row['film_id']) is not int or row['film_id'] < 1 or not isinstance(row['review'],str) or not 20 <= len(row['review']) <= 2000:
+                  if not isinstance(row,dict) or set(row) not in ({'film_id','review'}, {'film_id','review','quiz'}) or type(row['film_id']) is not int or row['film_id'] < 1 or not isinstance(row['review'],str) or not 20 <= len(row['review']) <= 2000:
                       raise ValueError('invalid review')
-                  reviews.append({'film_id':row['film_id'], 'review':row['review']})
+                  entry = {'film_id':row['film_id'], 'review':row['review']}
+                  if 'quiz' in row:
+                      q = row['quiz']
+                      if not isinstance(q,dict) or set(q) != {'schema','classification','source','source_label','responses'} or q['schema'] != 'cinema-quiz-v1' or q['classification'] != 'VIEWER_INTERPRETATION_UNVERIFIED':
+                          raise ValueError('invalid quiz')
+                      if q['source'] is not None and (not isinstance(q['source'],str) or not q['source'].startswith('https://') or len(q['source']) > 500): raise ValueError('invalid source')
+                      if q['source_label'] is not None and (not isinstance(q['source_label'],str) or len(q['source_label']) > 200): raise ValueError('invalid source label')
+                      if not isinstance(q['responses'],list) or len(q['responses']) != 6: raise ValueError('invalid responses')
+                      for response in q['responses']:
+                          if not isinstance(response,dict) or set(response) != {'question_id','question','answer'} or any(not isinstance(response[k],str) or not 1 <= len(response[k]) <= 1000 for k in response): raise ValueError('invalid response')
+                      entry['quiz'] = q
+                  reviews.append(entry)
               next_offset = payload['next_offset']
               if next_offset is None: break
               if type(next_offset) is not int or next_offset != offset+200: raise ValueError('invalid pagination')
@@ -47,7 +58,7 @@ jobs:
           for row in reviews:
               key = str(row['film_id'])
               counts[key] = counts.get(key,0)+1
-          data = {'schema':'janus.cinema.community-reviews.v1', 'scope':'PUBLIC_VOLUNTARY_ANONYMOUS_REVIEW_ONLY',
+          data = {'schema':'janus.cinema.community-reviews.v1', 'scope':'PUBLIC_VOLUNTARY_ANONYMOUS_REVIEWS_AND_QUESTIONNAIRES',
                   'source':api, 'review_count':len(reviews), 'counts_by_film':counts, 'reviews':reviews,
                   'interpretation':'Viewer-authored observations; not evidence of a verified viewing or model training.'}
           raw = (json.dumps(data,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode('utf-8')
