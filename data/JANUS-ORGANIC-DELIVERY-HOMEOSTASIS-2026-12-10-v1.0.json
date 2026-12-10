@@ -1,0 +1,70 @@
+{
+  "schema": "janus.organic_delivery_homeostasis.observation.v1",
+  "date": "2026-12-10",
+  "status": "LIVE_ACK_RECOVERED__NORMAL_ROUTING_PASS__CROFT_DELIVERY_HOLD",
+  "observed": {
+    "aifc": {
+      "before_sequence": 109,
+      "after_sequence": 110,
+      "source_batch": "7e4b2e7d62c70572213b",
+      "sha256": "1ba81feed8eb1bac4ad1cef72a1daf7f0d7241f030e8642e23dfe2869579c7c8",
+      "oldest_pending_before_minutes": 699,
+      "receiver_run": 48654827460,
+      "receiver_commit": "bc8b4935b8f70114c6fcea811e03571fa5e55249",
+      "ack_utc": "2026-12-10T21:45:40.684825Z",
+      "conclusion": "success",
+      "mechanism": "operator-triggered existing workflow through comment-only main update; no protection or cadence change",
+      "root_cause": "scheduled receiver sparse; platform vs code cause not proven"
+    },
+    "beetle": {
+      "blocked_run": 48653963769,
+      "recovered_run": 48654409032,
+      "gate_at": "2026-12-10T21:46:26.945077Z",
+      "gate_status": "ROUTING_ALLOWED",
+      "receiver_count": 20,
+      "pending_before_route": 0,
+      "selected_contexts": 747,
+      "recipients_new_packets": 16
+    },
+    "croft": {
+      "native_candidates": 23,
+      "projected_contexts": 610,
+      "routed_contexts": 0,
+      "quality_status": "UNVERIFIED",
+      "first_run_selected_four_lenses": true,
+      "second_run_selected": false
+    },
+    "demiurge": {
+      "new_sequence": 111,
+      "batch_id": "a558c947258ceef1d3ff",
+      "sha256": "147042dc60df59f4c4767e1c131fb5338f6502f556cf5ac273051779e2ee0d81",
+      "items": 48,
+      "croft_items": 0,
+      "confirmed_inbox_sequence": 110,
+      "processing_sequence": 110
+    }
+  },
+  "engineering_learning_candidate": {
+    "classification": "OPERATOR_OBSERVED__CANDIDATE_NOT_TRAINING_ADMITTED",
+    "problem": "successful collector run does not imply routed discovery; stale ACK can stop all routing, then current scheduler rotation excludes previously collected lanes",
+    "mechanism": "existing router derives route authorization solely from current effective config and bounded recent tail; selection ranks by score/lens, not unsent-first",
+    "repair_confirmed": "existing receiver wake advanced durable ACK, subsequent gate allowed",
+    "repair_pending": "bounded backlog fairness, current authorization and domain relevance; durable proof of actual CROFT delivery",
+    "native_training": false,
+    "training_eligible": false,
+    "gs_delta": 0,
+    "authority_delta": 0
+  },
+  "copilot": {
+    "aifc_issue": "https://github.com/Hawkar-usls/AIFC/issues/96",
+    "lapis_issue": "https://github.com/Hawkar-usls/janus-lapis/issues/90",
+    "assignment_confirmed": true,
+    "reviewed_pr": false
+  },
+  "limitations": [
+    "No CROFT delivery or native training proven",
+    "Source relevance not validated; generic mirror terms may cause false matches",
+    "Receiver wake is operator assisted, not autonomous correction",
+    "No production code fix for scheduler rotation yet; no new organ or workflow"
+  ]
+}
