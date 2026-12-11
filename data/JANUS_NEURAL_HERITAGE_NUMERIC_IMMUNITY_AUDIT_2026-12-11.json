@@ -1,0 +1,221 @@
+{
+  "schema": "janus.neural_heritage.audit.v1",
+  "date": "2026-12-11",
+  "scope": "Focused source archaeology of neural inheritance, numeric guards, recovery and retention in public Janus repositories; not exhaustive all repository history",
+  "baseline": {
+    "repository": "Hawkar-usls/Janus-Demiurge",
+    "deployment": "5da695a2c2b560d094b2c96735bc808105e49f24",
+    "trainer_blob": "24bdd518ed86d0394b65fde9c0625e0c99d75363",
+    "native_run": 48738607685,
+    "job": 149825035201
+  },
+  "findings": [
+    {
+      "id": "N01",
+      "severity": "HIGH",
+      "status": "GAP_ACTIVE_TRAINER",
+      "source": {
+        "path": "janus_model/train_registry.py",
+        "blob": "24bdd518ed86d0394b65fde9c0625e0c99d75363",
+        "lines": [
+          363,
+          403
+        ]
+      },
+      "finding": "Accepted parent weights strict-loaded into new candidate; AdamW freshly instantiated; new run seed and generator; full same-attempt restoration exists, cross-generation optimizer/RNG continuation not integrated.",
+      "recommendation": "Separate exact interrupted-attempt recovery from new training generation. Only consider compatible optimizer history with accepted parent and matching parameter semantics; compare reset and preserved optimizer under frozen cost-matched criteria. No automatic reuse of rejected descendants."
+    },
+    {
+      "id": "N02",
+      "severity": "HIGH",
+      "status": "GAP_ACTIVE_TRAINER",
+      "source": {
+        "path": "janus_model/train_registry.py",
+        "blob": "24bdd518ed86d0394b65fde9c0625e0c99d75363",
+        "lines": [
+          395,
+          405
+        ]
+      },
+      "finding": "No explicit finite loss, gradient tensors or norm before optimizer update; clip_grad_norm_ without error_if_nonfinite; no immediate post-update parameter or optimizer state finite check. Current portable pack and eval promotion gates provide later protections, not per-step rejection.",
+      "donor": {
+        "path": "tools/janus_neural_kombucha.py",
+        "blob": "e7fb2cf386eae1ef16b4a72f265300b355746ecb",
+        "commit": "ff0aa90c37f9c314baa7b9dbe6bbfb9e7edf695e"
+      },
+      "recommendation": "Fail closed locally on nonfinite before optimizer step, reject candidate if post-update tensor/state invalid, keep verified parent. Archive finite typed error evidence; no silent substitution or invented successful step."
+    },
+    {
+      "id": "N03",
+      "status": "PRESENT_SAME_ATTEMPT",
+      "source": {
+        "path": "janus_model/extensions/native_continuity.py",
+        "blob": "a950c8461f46ae48266b104b8912feb9998592fc",
+        "branch": "research/heritage-training-continuity-r16",
+        "merge": "d8958b13949f49b096e57b060ee99bde51add0d1"
+      },
+      "finding": "Atomic typed model, AdamW step/moments, Python and torch RNG, batch generator, trace. Strict shape, dtype, tied weights, optimizer groups and state IDs, identity checks, finite portable decoder. Same attempt only; keep."
+    },
+    {
+      "id": "N04",
+      "status": "PRESENT_PORTABLE",
+      "source": {
+        "path": "janus_model/extensions/native_portable.py",
+        "blob": "6f01fde6da54229828f48fc496840db361392fc5"
+      },
+      "finding": "Data-only tensor serialization, bounded shape/size, finite values, integrity checks. Do not replace with legacy untrusted pickle."
+    },
+    {
+      "id": "N05",
+      "status": "HISTORICAL_NOT_ACTIVE",
+      "source": {
+        "repo": "Hawkar-usls/janus-meta-registry",
+        "path": "src/genesis/JGPT.py",
+        "blob": "2ab4127a684fea04a42b387844860c3cc1953257",
+        "lines": [
+          327,
+          395
+        ]
+      },
+      "finding": "GradientBlackholeGuard measures norm/EMA, starvation, spike; replaces and zeroes nonfinite gradients. Historical train_cycle nevertheless calls optimizer.step; zero gradient does not guarantee immutable weights/optimizer. EMA computed from nonfinite norm can poison diagnostic history.",
+      "recommendation": "Reuse safe diagnostics only after finite checks; reject step rather than zero-and-step."
+    },
+    {
+      "id": "N06",
+      "status": "HISTORICAL_REFERENCE_ONLY",
+      "source": {
+        "repo": "Hawkar-usls/Janus_Genesis",
+        "path": "archaeology/gpt_sources_20261113/reference_only/JGPT1_GEX_Quantum_JGP1_8d83a11500c9.py.txt",
+        "blob": "cf694cc214f6f206ef33ef4bb6c1258f72711d39"
+      },
+      "finding": "Full/partial compatible tensor load, geometry mismatch diagnostics, spike/starvation counters, bounded LR scaling, historic rewind. Shape match alone not semantic compatibility. No importing executable historical file."
+    },
+    {
+      "id": "N07",
+      "status": "HISTORICAL_GUARD_WITH_HAZARDS",
+      "source": {
+        "path": "trainer.py",
+        "blob": "b074be966f243991b072d3ce1446487b9bb413fa",
+        "lines": [
+          115,
+          202
+        ]
+      },
+      "finding": "Old CPU branch skips nonfinite loss/norm, halves LR; CUDA AMP branch has delicate scaler state and calls scaler.step after rejected norm; logits are sanitized/clamped, potentially hiding numerical defects. Reuse principles not wholesale historical implementation."
+    },
+    {
+      "id": "N08",
+      "status": "HISTORICAL_RESTORE_NOT_PRODUCTION",
+      "source": {
+        "path": "core.py",
+        "blob": "47a9c50b6b8c440ad4f5c4c241af725f713c3c5c",
+        "lines": [
+          493,
+          518
+        ]
+      },
+      "finding": "Snapshot deepcopies model and optional optimizer; restore creates new model but takes supplied optimizer, risking stale parameter binding. Some calls snapshot weights without optimizer. Not evidence of correct full inheritance."
+    },
+    {
+      "id": "N09",
+      "status": "EXISTING_DONOR_NOT_BOUND_TO_NATIVE_TRAINER",
+      "source": {
+        "path": "tools/essence_v38_inheritance.py",
+        "blob": "7680abbf24ccd42f115cbfa9737bdb071b1f50d1"
+      },
+      "finding": "Strict float32 raw tensor manifest, initial weight hash equals parent, rejects nonfinite loss/grad/norm, fresh optimizer explicitly documented. Rejected-step count distinct from successful updates; field trained_steps is planned loop length, not necessarily actual accepted count."
+    },
+    {
+      "id": "N10",
+      "status": "EXISTING_READ_ONLY_DIAGNOSTIC",
+      "source": {
+        "path": "restored/homeostasis_guard.py",
+        "blob": "eda99e04cf9fe7e83692121e20775404a345f74e"
+      },
+      "finding": "Numeric score/val/gradient admissibility and rollback proposal; no automatic rollback authority. Legacy sidecar tools/janus_legacy_homeostasis_guard.py rejects nonfinite metric values."
+    },
+    {
+      "id": "N11",
+      "status": "HISTORICAL_PR_UNMERGED",
+      "source": {
+        "pr": 944,
+        "head": "edc6678827e3eaf9dae8d0cf5837aac55d57001e",
+        "registry": "data/JANUS_EVOLUTION_ADMISSION_R17_DURABLE_INTELLECTUAL_CONTINUITY.json",
+        "registry_commit": "b0bcc3109665304228a2c70f938817b8eebad829"
+      },
+      "finding": "Durable cross-run transfer experiment, controlled process kill and separate runner, not integrated production failover. Current NIMB timeline archive after training; no proof of recovery after abrupt runner loss before archive."
+    },
+    {
+      "id": "N12",
+      "status": "RESEARCH_NEGATIVE",
+      "source": {
+        "commit": "4800c1443e732b3ff1c569999f4722c4cbd536ea",
+        "run": 47715248093,
+        "registry": "data/JANUS-R23-EVOLUTIONARY-INTELLIGENCE.json",
+        "registry_commit": "7612e2c55afa580e32fb0fc8cdcc02c7d157fd11"
+      },
+      "finding": "Gradient projection and compatible-head restoration observed, fusion gain not confirmed; parent retained; synthetic same-family tests, not live native trainer. Not equivalent to NaN protection."
+    },
+    {
+      "id": "N13",
+      "status": "RESEARCH_NEGATIVE",
+      "source": {
+        "path": "docs/ESSENCE_V49_FIRST_PROSPECTIVE_FINDINGS.md",
+        "blob": "d547d1cbf1e9b4cf6cc5685b532f93497a7aa340",
+        "run": 43755360999
+      },
+      "finding": "Replay+KL old routing 16/16 vs naive 8/16, parent 15/16. New-source Lapis exact 0/6; no admission. Do not reuse seen exam as fresh or claim broad gain."
+    },
+    {
+      "id": "N14",
+      "status": "RESEARCH_NEGATIVE",
+      "source": {
+        "repo": "Hawkar-usls/janus-meta-registry",
+        "path": "data/JANUS-KEY-R23-ADAPTIVE-PLASTICITY-HOMEOSTASIS-RESULT.json",
+        "blob": "ac2550c2cf5aa540c9aa7dcbc64c710e316b56ad"
+      },
+      "finding": "Transactional rollback demonstrated in scoped G2 LoRA experiment; EWC control lost four old examples; research gate HOLD. Not native AUTODIDACT/NIMB admission."
+    },
+    {
+      "id": "N15",
+      "status": "HISTORICAL_RECORD",
+      "source": {
+        "repo": "Hawkar-usls/janus-meta-registry",
+        "path": "data/JANUS-CORE-15100-MARCH-PHYSARUM-CONTRACT-SINGULARITY-RECOVERY-2026-08-18-v1.0.json",
+        "blob": "d6dc50052ca0057a4272939ed81799fd141e1e87"
+      },
+      "finding": "March 24 archive documents NaN guard, cold rewind, bounded geometry intent; also historical Physarum evaporation >1 hazard. Registry document is not reopened original rar."
+    }
+  ],
+  "live_metrology": {
+    "run": 48738607685,
+    "receipt": "530550c334e0be043965dd511a91f07f38ce02a82cec0c6b57162dbd998a5362",
+    "window_seconds": 76.373700293,
+    "observed_call_envelope_seconds": 18.874124479,
+    "process_cpu_seconds": 19.037952235,
+    "envelope_fraction": 0.24712858492637288,
+    "largest_unobserved_seconds": 33.725148075,
+    "receipts": 241,
+    "training_steps": 240,
+    "restore_step": 120,
+    "all_training_step_spans_match": true,
+    "candidate": "REJECTED",
+    "cross_runner_continuity": "UNKNOWN",
+    "exact_duty_cycle": null
+  },
+  "limitations": [
+    "Default-branch code search is indexed and may lag; selected historical branches and Git commits inspected, not every revision or private/local backup.",
+    "No historical file execution, no new training, no changes to runtime or weights, no authority or promotion claims.",
+    "No evidence the current observed candidate rejection was caused by NaN.",
+    "No current comprehensive organ-by-organ inheritance exam."
+  ],
+  "priority": [
+    "Native finite guard and failure evidence without promotion change",
+    "Compatible exact continuation versus fresh-generation reset: distinguish and validate",
+    "Separate immutable parent retention and rejection ledger",
+    "Independent protected-skill retention tests; reuse historical lessons without retuning prior exam"
+  ],
+  "authority_delta": 0,
+  "gs_delta": 0,
+  "training_performed": false
+}
