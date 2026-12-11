@@ -1,0 +1,41 @@
+{
+  "schema": "janus.osiris.r16d.causal_synaptic_cartography.preregistration.v1",
+  "date": "2026-12-11",
+  "status": "R16C_PARENT_REPLAY_FAILED__NEW_COHORT_PREREGISTERED",
+  "r16c_failure": {
+    "run": 48778493674,
+    "job": 149960434347,
+    "error": "R15_PARENT_MISMATCH",
+    "seed": 15001,
+    "observed": "86450a62be3050fa111c57818ce48b54766cba7d491bd75949651211386cc222",
+    "expected": "2b4717075b7693beb97b6d25b5a3373700f754e82d7756a3778d38fdd4ca562e",
+    "cause": "UNRESOLVED; model, trainer, weather and meta source blobs unchanged across examined refs; runtime numerical variance possible but not established",
+    "decision": "Do not claim exact old checkpoint reproduction; use explicitly new research cohort, compare methods only within identical current parents, preserve observed historical hash mismatch."
+  },
+  "experiment": {
+    "task": "existing ERA5 weather development cohort",
+    "seeds": [
+      15001,
+      15002,
+      15003
+    ],
+    "snapshot_sha256": "a3ccbb1008fa8c693c7a70be7242f3362ae25c980eebbc91d997292b73670260",
+    "parent": "120 native MAAT-guarded steps, each seed has one fresh parent; record tensor digest and historical match flag; no production weights",
+    "map": "R16C reversible probes from old/new training pools only; per tensor flag if >= half measured probes old loss increases and new loss decreases",
+    "arms": [
+      "FROZEN",
+      "REPLAY equal average of old/new gradients",
+      "GLOBAL_PROJECTION subtract global opposing old-gradient component from new gradient",
+      "MAP_PROJECTION same tensorwise correction only on map-flagged tensors"
+    ],
+    "matched": "60 steps each; same old/new batches; two backward gradient measurements and one MAAT guarded surrogate backward per step; same AdamW .003, clipping and weight decay; no old or new holdout used for map",
+    "criteria": "map must beat replay and global projection on new MAE, frozen and persistence baseline; old MAE and NLL no worse than frozen for every seed; report actual outcomes even if negative",
+    "scope": "development only, same weather skill and prior holdout. No cross-skill transfer claim."
+  },
+  "second_task": {
+    "candidate": "RIVER Meta Registry next JSON category G1, exact NIMB/GENESIS recovery capsule",
+    "status": "HOLD_INDEPENDENT_ADAPTATION_DATA",
+    "reason": "R14 had 5 train and 0 eligible held targets; cannot use prior validation/test as fresh independent training. Model shapes differ; transfer diagnostic policy, not raw tensor coordinates."
+  },
+  "authority": "no production promotion, no extra authority, no external AI, GS=0"
+}
