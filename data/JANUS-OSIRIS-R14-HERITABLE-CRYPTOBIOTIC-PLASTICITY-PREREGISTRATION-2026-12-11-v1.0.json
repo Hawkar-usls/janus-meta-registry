@@ -1,0 +1,69 @@
+{
+  "schema": "janus.osiris.r14.experience_learning.preregistration.v1",
+  "date": "2026-12-11",
+  "status": "PREREGISTERED_BOUNDED_RESEARCH_PILOT",
+  "source": {
+    "r13": {
+      "repository": "Hawkar-usls/Janus_Genesis",
+      "run": 48774011305,
+      "job": 149945085264,
+      "artifact": 16516144292,
+      "artifact_zip_sha256": "51ebd50b01f32c70165755d3ccfefab4a33244d653e4d2f92449044e03032466",
+      "observed_log": "2026-12-11T11:32:54.3092596Z OSIRIS_R13_COPY_FAULT_EXAM=3/3",
+      "scope": "controlled copies, exact restoration, not training"
+    },
+    "river": {
+      "repository": "Hawkar-usls/Janus_Genesis",
+      "commit": "38c0f810cba64cd8c3f5b7cffce34d5314a934d3",
+      "path": "research/nimb_neural_population/river-r12a/48758456542",
+      "run": 48758456542,
+      "g1_tensor": "0633b0caf3d315804c0616c6757cba0bf672141ef5c62030e6fb5f02f6a721dd",
+      "g2_receipt": "f886ed81d097bc288c012dc857796ab6ba859eeec0ce453d0a5c31d40ad7c778",
+      "g2_status": "HOLD_LOCAL_VALIDATION",
+      "g2_adaptive_max_preclip_norm": 6.45340633392334,
+      "g2_accuracy": 0.663212,
+      "g2_reset_accuracy": 0.689119,
+      "g2_top3": 0.756477,
+      "g1_top3": 0.777202
+    }
+  },
+  "hypothesis": "A manually preregistered half learning rate after a rejected high-gradient continuation may improve retention and new chronological performance; not a causal conclusion or a learned TACHYON prediction. R13 only supports integrity verification, not learning-rate choice.",
+  "data": {
+    "repository": "Hawkar-usls/janus-meta-registry",
+    "old_head": "73adbe4d5422703658927fc44f4f5929794fe0e4",
+    "new_head": "6c5e48ff7ca197e0e569b8cb128dd30e1996ae19",
+    "source": "real first-parent commits adding JSON, original OCEAN classifier and frozen label map; exclude OSIRIS/TARDIGRADE records and existing chronology exclusions",
+    "split": "first half of newly observed events for train; skip 16 targets after boundary; remaining holdout, require >=16 targets each; old validation and old test retention separately",
+    "limits": "new chronological sample in same task, not independent task families; source head frozen before experiment; possible correlated events"
+  },
+  "arms": {
+    "frozen": "G1 no update",
+    "standard": "G1 + AdamW lr .004",
+    "experience": "G1 + AdamW lr .002, manually chosen using G2 adverse history"
+  },
+  "matched": {
+    "seeds": [
+      14001,
+      14002,
+      14003
+    ],
+    "steps": 60,
+    "batch": 32,
+    "gradient_clip": 1,
+    "identical_batches": true,
+    "parent_identical": true,
+    "optimizer_reset_both": true
+  },
+  "criteria": {
+    "primary": "mean heldout log loss experience < standard AND < frozen",
+    "retention": "each seed old validation and old test accuracy >= frozen and old log loss <= frozen on both; report top3/brier separately",
+    "no_claim_if_insufficient_data": true,
+    "gs_delta": 0
+  },
+  "limits": [
+    "No MAAT gradient archive of schema required by native TACHYON, so do not feed fabricated inputs to it",
+    "No autonomous AUTODIDACT or TACHYON learning proven",
+    "No independent task families yet; no new labels from controlled faults",
+    "No deployment, no production mutation, no automatic promotion; no external AI"
+  ]
+}
