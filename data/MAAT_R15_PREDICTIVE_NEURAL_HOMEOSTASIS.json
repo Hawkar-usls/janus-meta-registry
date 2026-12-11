@@ -1,0 +1,69 @@
+{
+  "schema": "janus.maat.predictive_neural_homeostasis.r15.plan.v1",
+  "status": "DESIGN_ONLY__R14_ATTESTATION_REQUIRED",
+  "created_date": "2026-12-11",
+  "dependency": "https://github.com/Hawkar-usls/Demi_Head/issues/164",
+  "baseline": {
+    "source_run": 48743048736,
+    "independent_runs": 1,
+    "observed_successful_steps": 240,
+    "adaptive_loss_delta": 0.024022288620471954,
+    "anchor_loss_delta": 0.04090770085652662,
+    "terminal": "REJECTED",
+    "source_blob": "d68d9accf1f1493088607aab44f0ece8466c9850"
+  },
+  "source_paths": {
+    "MAAT": "Hawkar-usls/Janus-Demiurge/janus_model/train_registry.py",
+    "TACHYON": "Hawkar-usls/Janus-Demiurge/tachyon_engine.py",
+    "KEY": "Hawkar-usls/Janus-Demiurge/tools/key_external_ai_egress.py"
+  },
+  "stages": [
+    {
+      "id": "R1.5A",
+      "mode": "shadow",
+      "requirements": [
+        "Extend actual MAAT guarded_step observation path; preserve fail-stop behavior and report failures without treating missing as zero",
+        "Collect named layer pre/post-clip norms, missing/nonfinite counts, relative update norm, clipping scale, train loss dynamics and timestamps; bind to parent, run, step, feature schema and receipt digest",
+        "Reuse native TachyonEngine with versioned dedicated feature encoder and model namespace; no incompatible pretrained weights, no silent defaults for missing measurements",
+        "Emit prediction before target horizon, append-only seal, then join to actual independent evaluation outcomes"
+      ]
+    },
+    {
+      "id": "R1.5B",
+      "mode": "comparative",
+      "requirements": [
+        "Chronological train/calibration/test splits grouped by entire run and parent lineage; independent real runs, no step-level leakage",
+        "Compare persistence, EWMA and native TACHYON candidate on Brier score, PR-AUC when both labels exist, recall, false alarms, lead time and runtime cost; insufficient evidence HOLD",
+        "Use separate diagnostic validation data for intermediate probes and untouched final holdout; never use final holdout for tuning"
+      ]
+    },
+    {
+      "id": "R1.5C",
+      "mode": "bounded_intervention_after_attestation",
+      "requirements": [
+        "SIMPTOMAT machine-domain hypothesis review; existing gates authorize only bounded interventions in isolated candidate training, never incumbent mutation",
+        "Matched parent, corpus, seed and budget control vs guarded predictive policy; compare anchor and adaptive loss, false alarms, resource overhead, confirmed regression prevention",
+        "NIMB retains only attested model/feature lineage; next real CONDUCTOR cycle consumes prior receipt; preserve original promotion_gate and rollback"
+      ]
+    }
+  ],
+  "math": {
+    "layer_norm": "g_l(t)=||grad_theta_l L_t||_2",
+    "relative_update": "u_l(t)=||theta_l(t+1)-theta_l(t)||_2/(||theta_l(t)||_2+epsilon)",
+    "ewma": "m_t=alpha*x_t+(1-alpha)*m_(t-1)",
+    "risk_target": "y_t,H=1 if anchor regression exceeds frozen tolerance at predeclared future diagnostic horizon H, otherwise 0 if observable; missing target UNKNOWN",
+    "prediction": "p_t=P(y_t,H=1|x_<=t), calibrated on separate runs",
+    "brier": "mean((p-y)^2)",
+    "lead": "t_event-t_first_valid_alarm"
+  },
+  "constraints": {
+    "no_synthetic_capability_proof": true,
+    "paid_overage": false,
+    "external_ai": "KEY only; Copilot optional bounded teacher/review; no direct CLI bypass",
+    "weight_promotion": "existing independent gate only",
+    "authority_delta": 0,
+    "gs_delta": 0,
+    "github_actions_only": true
+  },
+  "acceptance": "R1.4 native receipts required before R1.5 capability admission; shadow instrumentation may be prepared but not represented as operational predictive protection. No claim of predictive gain from a single rejected run."
+}
