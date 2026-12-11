@@ -1,0 +1,43 @@
+{
+  "schema": "janus.osiris.r16a.selective_plasticity.preregistration.v1",
+  "date": "2026-12-11",
+  "status": "DEVELOPMENT_ONLY_PREREGISTERED",
+  "source": {
+    "run": 48775635286,
+    "artifact": 16518491325,
+    "snapshot_sha256": "a3ccbb1008fa8c693c7a70be7242f3362ae25c980eebbc91d997292b73670260",
+    "r15_retention": "0/3",
+    "autodidact_prior": "Hawkar-usls/-Terminal-for-Janus@e024ce212e462224a4b410171fa587b1bbb0e4de:tools/janus_g3_method_competition.py",
+    "maat": "janus_model/train_registry.py:maat_guarded_step,maat_parameter_observation"
+  },
+  "arms": {
+    "frozen": "no adaptation",
+    "standard": "AdamW .003",
+    "half": "AdamW .0015",
+    "replay": "AdamW .003 with 16 new +16 old training examples per update",
+    "selective": "AdamW .003; protect highest 25% of absolute-gradient importance coordinates per tensor, estimated on 8 prior-training batches; restore protected coordinates after every update; verify exact equality"
+  },
+  "design": {
+    "seeds": [
+      15001,
+      15002,
+      15003
+    ],
+    "same_parent_training_and_new_batches_as_R15": true,
+    "steps": 60,
+    "batch": 32,
+    "old_replay_source": "parent training split only, never retention/test",
+    "same_snapshot": true,
+    "importance_overhead_backward_passes": 8,
+    "compute": "60 adaptation backprops per arm, selective extra 8 backward passes; replay differs in new-example exposure; report explicitly",
+    "metric": "MAE and NLL on old retention, new MAE; compare all arms and persistence baseline",
+    "admit": "development candidate only if mean new MAE beats frozen, standard and persistence and every seed retains old MAE and NLL; no final admission from previously observed holdout"
+  },
+  "limits": [
+    "Same previously examined ERA5 dataset: development only, not unseen generalization",
+    "No native AUTODIDACT G3 runtime integration, method adapted from prior research",
+    "MAAT guards numerical integrity, not causal importance; importance is experimental heuristic",
+    "NIMB production ledger not written; artifacts are finite research custody",
+    "No autonomous promotion, no production weights or external AI, GS=0"
+  ]
+}
