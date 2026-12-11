@@ -74,7 +74,7 @@ def verify_queue(s):
             elif kind == "RETIRE_UNVERIFIED_CI":
                 need(tid == "ci-eval-add40c8a39bde3459f38e1598c4651e2da0fc301"
                      and tip == "78df3290d2589744f76df1027da85dfefb691c329f66909946299c81ebb70133"
-                     and d == {"source_sha256": "46ac9db28000bb6fbcfc6b67c430b96a34600f0b08e2bd6b5d9c70cb8ccbdd",
+                     and d == {"source_sha256": "46ac9db28000bb6fbcfc6b67c430b96a34600f0b08e2bd6b6b5d9c70cb8ccbdd",
                                "holder": "gha-43591356101-arm64", "generation": 1,
                                "run_id": 43591356101, "job_id": 132436720279, "artifact_id": 14112865595,
                                "reason": "RECEIPT_UNAVAILABLE_OUTCOME_UNVERIFIED_NO_REPLAY"}
