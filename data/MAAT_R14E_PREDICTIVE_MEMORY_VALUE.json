@@ -1,0 +1,82 @@
+{
+  "schema": "janus.maat.tachyon.memory_value.r14e.v1",
+  "status": "FEATURE_CONTRACT_IMPLEMENTED_IN_PR__CAUSAL_LABELS_HOLD",
+  "dependencies": {
+    "nimb_pr": "https://github.com/Hawkar-usls/Janus-Demiurge/pull/1170",
+    "tachyon_pr": "https://github.com/Hawkar-usls/Janus-Demiurge/pull/1171",
+    "task": "https://github.com/Hawkar-usls/Janus-Demiurge/issues/1165"
+  },
+  "observations": {
+    "parent_checkpoint_sha256": "06d7e6228ca9aef2dc58eb55fe1c805aa3b66e4f8fb90b0e946ce6af47b1a662",
+    "runs": [
+      {
+        "id": "48752885779",
+        "adaptive": [
+          1.3532553886373837,
+          1.3674273043870926
+        ],
+        "anchor": [
+          1.7524126768112183,
+          1.7904005348682404
+        ],
+        "status": "REJECTED"
+      },
+      {
+        "id": "48754552378",
+        "adaptive": [
+          1.3317305048306782,
+          1.353335032860438
+        ],
+        "anchor": [
+          1.7524126768112183,
+          1.7979938834905624
+        ],
+        "status": "REJECTED",
+        "artifact_id": 16506485323,
+        "log_events": 480
+      }
+    ],
+    "independent_parent_groups": 1,
+    "matched_memory_intervention_trials": 0,
+    "archive_verified_remote": false
+  },
+  "estimand": {
+    "utility": "L_adaptive_without_memory - L_adaptive_with_memory",
+    "constraint": "L_anchor_with_memory <= L_anchor_without_memory + prospectively frozen tolerance; original checkpoint gate unchanged",
+    "value": "expected signed utility / actual incremental stored bytes",
+    "zero_incremental_bytes": "report utility and zero marginal cost separately; do not divide by zero",
+    "scope": "retention prioritization only; no deletion authority"
+  },
+  "experiment": {
+    "match": [
+      "parent_checkpoint_sha256",
+      "corpus and holdout hashes",
+      "seed",
+      "optimizer",
+      "steps",
+      "compute budget",
+      "evaluation contract"
+    ],
+    "intervention": "verified memory-derived decision only, no final holdout leakage; freeze prediction before outcome",
+    "labels": "real paired trials; preserve negative and unknown results",
+    "split": "chronological group by parent lineage and source archive; disjoint fit/calibration/test",
+    "minimum": "use legacy 50-sample floor only as engineering starting point, count independent paired groups not steps; validate power prospectively",
+    "baselines": [
+      "zero utility",
+      "historical mean by lineage-safe training subset",
+      "byte cost only",
+      "separate calibrated TACHYON"
+    ],
+    "metrics": [
+      "MAE of signed utility",
+      "rank correlation",
+      "realized utility under equal storage budget",
+      "anchor regressions",
+      "prediction coverage and abstention",
+      "CPU time and bytes"
+    ],
+    "gate": "real NIMB remote ACK, KEY admission, EGO/SNAP independent evaluation; no deletion or promotion authority"
+  },
+  "authority_delta": 0,
+  "gs_delta": 0
+}
