@@ -71,6 +71,19 @@ def verify_queue(s):
                 need(row["state"] == "LEASED" and d.get("generation") == row["generation"]
                      and d.get("reason") == "EXPIRED_OUTCOME_UNCERTAIN", "BAD_HOLD")
                 row["state"] = "HOLD"
+            elif kind == "RETIRE_UNVERIFIED_CI":
+                need(tid == "ci-eval-add40c8a39bde3459f38e1598c4651e2da0fc301"
+                     and tip == "78df3290d2589744f76df1027da85dfefb691c329f66909946299c81ebb70133"
+                     and d == {"source_sha256": "46ac9db28000bb6fbcfc6b67c430b96a34600f0b08e2bd6b5d9c70cb8ccbdd",
+                               "holder": "gha-43591356101-arm64", "generation": 1,
+                               "run_id": 43591356101, "job_id": 132436720279, "artifact_id": 14112865595,
+                               "reason": "RECEIPT_UNAVAILABLE_OUTCOME_UNVERIFIED_NO_REPLAY"}
+                     and row["state"] == "HOLD" and row["kind"] == "pure_module_eval"
+                     and row["source_sha256"] == d["source_sha256"]
+                     and row["holder"] == d["holder"] and row["generation"] == d["generation"]
+                     and row["checkpoint_sha256"] is None and row["result_sha256"] is None,
+                     "UNVERIFIED_RETIREMENT_REFUSED")
+                row["state"] = "RETIRED_UNVERIFIED"
             elif kind == "SKIP_SUPERSEDED":
                 need(row["state"] == "QUEUED"
                      and d.get("source_sha256") == row["source_sha256"]
@@ -117,7 +130,7 @@ def validate(zip_path, receipt_path):
             archive_state = verify_queue(segment["queue"])
             need(archive_state["tip"] == segment.get("queue_tip_sha256"), "ARCHIVE_QUEUE_SHA_MISMATCH")
             for tid,row in segment["queue"]["tasks"].items():
-                need(row["state"] in ("COMPLETE","SKIPPED"), "ARCHIVE_NONTERMINAL")
+                need(row["state"] in ("COMPLETE","SKIPPED","RETIRED_UNVERIFIED"), "ARCHIVE_NONTERMINAL")
                 covered.setdefault(row["source_sha256"],(serial,sd,[]))[2].append((tid,row["state"]))
             previous = sd
         need(head.get("segment_digest_sha256") == previous and
