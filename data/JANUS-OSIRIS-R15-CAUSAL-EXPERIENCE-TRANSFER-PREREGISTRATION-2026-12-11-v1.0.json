@@ -1,0 +1,62 @@
+{
+  "schema": "janus.osiris.r15.causal_experience_transfer.preregistration.v1",
+  "date": "2026-12-11",
+  "status": "EXPLORATORY_FALSIFICATION__R14_NOT_POSITIVE",
+  "r14": {
+    "run": 48775202115,
+    "job": 149949490256,
+    "artifact": 16517663979,
+    "status": "HOLD_INSUFFICIENT_NEW_EVENTS",
+    "train_n": 5,
+    "held_n": 0,
+    "receipt_sha256": "c64605d448fb4fa850f36b313339d2fa59acf9cb7a51669910919a3e3cd88863",
+    "training_executed": false
+  },
+  "hypothesis": "The rejected RIVER G2 history motivates testing a half learning-rate adaptation rule; not yet a validated strategy or learned TACHYON policy. A different real task can falsify this candidate, not confirm transfer of a previously established benefit.",
+  "target": {
+    "repository": "Hawkar-usls/Janus-Demiurge",
+    "original_module": "experiments/ocean_transformer/real_weather_forecast.py",
+    "original_workflow": ".github/workflows/janus-ocean-real-weather.yml",
+    "task": "24-hour temperature prediction using existing Kyiv public benchmark, ERA5 reanalysis (not station observations)",
+    "archive_dates": [
+      "2025-01-01",
+      "2026-11-30"
+    ],
+    "source": "existing Open-Meteo ERA5 archive",
+    "split": "first 60% parent training; 60–70% old retention; 70–85% adaptation; final 15% independent time holdout; each boundary uses 48 hour gap and 24h target restriction",
+    "frozen_data_digest_required": true
+  },
+  "arms": {
+    "frozen": "same pretrained parent, no update",
+    "standard": "AdamW 0.003",
+    "experience": "AdamW 0.0015, fixed half-rate heuristic"
+  },
+  "matched": {
+    "seeds": [
+      15001,
+      15002,
+      15003
+    ],
+    "parent_training_steps": 120,
+    "adaptation_steps": 60,
+    "batch": 32,
+    "gradient_clip": 1,
+    "weight_decay": 0.0005,
+    "identical_parent_per_pair": true,
+    "identical_adaptation_batches": true
+  },
+  "criteria": {
+    "primary": "mean new held-out MAE experience < both standard and frozen",
+    "retention": "old MAE and NLL experience <= frozen for every seed",
+    "report": "all arms, seeds, MAE NLL RMSE and tensor digests; no silent exclusions",
+    "claim_ceiling": "single cross-domain exploratory test, no causal transfer conclusion until R14 positive and replication across additional task families"
+  },
+  "constraints": {
+    "production_promotion": false,
+    "external_ai_calls": 0,
+    "gs_delta": 0,
+    "no_automatic_restart_or_recovery": true,
+    "operator_authority_unchanged": true,
+    "no_synthetic_data": true
+  }
+}
