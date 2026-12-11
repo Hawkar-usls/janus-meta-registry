@@ -1,0 +1,69 @@
+name: TERMINAL R4 adaptive attention memory
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/terminal-adaptive-attention-r40.yml'
+  schedule:
+    - cron: '13 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: terminal-adaptive-attention-r40
+  cancel-in-progress: false
+jobs:
+  learn:
+    if: github.repository == 'Hawkar-usls/janus-meta-registry' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: Hawkar-usls/-Terminal-for-Janus
+          ref: 6842e01debc97b74a0e5cf28e7cb80b9d365d075
+          path: _terminal_source
+          persist-credentials: false
+      - name: Learn attention from real public workflow history
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TERMINAL_SOURCE_SHA: 6842e01debc97b74a0e5cf28e7cb80b9d365d075
+        run: |
+          test "$(git -C _terminal_source rev-parse HEAD)" = "$TERMINAL_SOURCE_SHA"
+          python3 -m py_compile _terminal_source/tools/janus_adaptive_attention_r40.py
+          python3 _terminal_source/tools/janus_adaptive_attention_r40.py "$GITHUB_WORKSPACE"
+      - name: Persist bounded data-only memory without force push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          p="data/terminal-adaptive-attention/r40"
+          f="$p/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.json"
+          test -s "$f"
+          test -s "$p/latest.json"
+          git config user.name 'JANUS TERMINAL'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- "$f" "$p/latest.json"
+          git diff --cached --name-only
+          git commit -m "TERMINAL R4 observation $GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT"
+          gh auth setup-git
+          for i in 1 2 3; do
+            git fetch origin main
+            git rebase origin/main || { git rebase --abort; exit 1; }
+            if git push origin HEAD:main; then exit 0; fi
+          done
+          exit 1
+      - name: Preserve run evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: terminal-attention-r40-${{ github.run_id }}-${{ github.run_attempt }}
+          path: data/terminal-adaptive-attention/r40/${{ github.run_id }}-${{ github.run_attempt }}.json
+          retention-days: 14
+          if-no-files-found: error
