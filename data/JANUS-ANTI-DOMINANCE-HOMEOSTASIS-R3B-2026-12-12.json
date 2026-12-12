@@ -1,0 +1,74 @@
+{
+  "schema": "janus.research.anti_dominance_homeostasis.r3b.v1",
+  "status": "IMPLEMENTED_GATED_ON_DURABLE_R3A",
+  "predecessor": "data/JANUS-ANTI-DOMINANCE-HOMEOSTASIS-R3A-2026-12-12.json",
+  "objective": {
+    "formula": "U = 0.5*mean(relative own loss gains) + 0.5*min(relative own loss gains)",
+    "training": "maximize expected measured U under categorical allocation policy; entropy regularizer 0.01; no MAE target",
+    "policy": "6-8-5 MLP, 101 trainable parameters",
+    "features": "two initial probe losses, two pilot marginal gains, two mean pilot training losses",
+    "allocations": [
+      [
+        4,
+        20
+      ],
+      [
+        8,
+        16
+      ],
+      [
+        12,
+        12
+      ],
+      [
+        16,
+        8
+      ],
+      [
+        20,
+        4
+      ]
+    ]
+  },
+  "exam": {
+    "calibration_seeds": [
+      91401,
+      91402,
+      91403,
+      91404,
+      91405,
+      91406,
+      91407,
+      91408
+    ],
+    "test_seeds": [
+      91501,
+      91502,
+      91503
+    ],
+    "calibration_agent_updates": 320,
+    "exam_agent_updates": 360,
+    "policy_updates": 120,
+    "baselines": [
+      "EQUAL",
+      "FIXED_BEST",
+      "PILOT_GREEDY",
+      "ADAPTIVE_UCB"
+    ],
+    "budget_updates_per_arm": 24,
+    "minimum_per_agent": 4,
+    "screen": "strict utility improvement versus every baseline on each seed, no collective or weakest-agent regression versus equal and both local MAAT gates pass"
+  },
+  "limits": [
+    "two historical lineages and corpora",
+    "actual calibration prefix snapshots, independent agents only",
+    "same-job plan attestation",
+    "no working-weight or allocation authority changes",
+    "equal gradient count not equal CPU",
+    "objective weights are engineering hypotheses"
+  ],
+  "code_commit": "ed0e38d3f491b440456cc64cc9fd88399d3c66d8",
+  "authority_delta": 0,
+  "production_promotion": false,
+  "gs_delta": 0
+}
