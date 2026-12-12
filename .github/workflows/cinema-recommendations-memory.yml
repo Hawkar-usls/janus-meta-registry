@@ -34,7 +34,7 @@ jobs:
                   if not isinstance(row,dict) or set(row)!={'schema','classification','film_id','film_title','answers','questions'}: raise ValueError('invalid record')
                   if row['schema']!='janus.cinema.recommendation.v1' or row['classification']!='VIEWER_PREFERENCE_UNVERIFIED' or type(row['film_id']) is not int or row['film_id']<1 or not isinstance(row['film_title'],str) or not 1<=len(row['film_title'])<=200 or type(row['questions']) is not int or not 2<=row['questions']<=5: raise ValueError('invalid values')
                   answers=row['answers']
-                  if not isinstance(answers,dict) or set(answers)!={'status','genre','era','country','director'} or answers['status'] not in ('all','unwatched','watchlist') or answers['era'] not in ('','classic','late','modern') or any(not isinstance(answers[k],str) or len(answers[k])>200 for k in ('genre','country','director')): raise ValueError('invalid answers')
+                  if not isinstance(answers,dict) or set(answers) not in ({'status','genre','era','country','director'}, {'status','genre','era','country','director','color'}) or answers.get('color','') not in ('','bw','color') or answers['status'] not in ('all','unwatched','watchlist') or answers['era'] not in ('','classic','late','modern') or any(not isinstance(answers[k],str) or len(answers[k])>200 for k in ('genre','country','director')): raise ValueError('invalid answers')
                   rows.append(row)
               next_offset=payload['next_offset']
               if next_offset is None: break
