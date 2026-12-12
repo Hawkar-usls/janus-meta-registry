@@ -1,0 +1,63 @@
+name: CINEMA recommendation memory sync
+on:
+  schedule:
+    - cron: '43 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cinema-recommendation-memory
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main' && (github.repository == 'Hawkar-usls/Janus_Cinema' || github.repository == 'Hawkar-usls/janus-meta-registry')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Import explicitly shared anonymous recommendations
+        env:
+          MEMORY_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os, urllib.error, urllib.request
+          repo = os.environ['GITHUB_REPOSITORY']
+          paths = {'Hawkar-usls/Janus_Cinema':'state/COMMUNITY_RECOMMENDATIONS.json', 'Hawkar-usls/janus-meta-registry':'data/CINEMA_COMMUNITY_RECOMMENDATIONS.json'}
+          if repo not in paths: raise ValueError('repository scope')
+          api = 'https://tg-pomoyka.hawkarlol.chatgpt.site/api/portal/cinema/recommendations/export'
+          headers = {'User-Agent':'JANUS-CINEMA-RECOMMENDATIONS/1.0', 'Accept':'application/json'}
+          rows, offset = [], 0
+          for page in range(500):
+              request = urllib.request.Request(api+'?offset='+str(offset), headers=headers)
+              with urllib.request.urlopen(request,timeout=30) as response: payload=json.load(response)
+              if not isinstance(payload,dict) or set(payload)!={'recommendations','next_offset'} or not isinstance(payload['recommendations'],list) or len(payload['recommendations'])>200: raise ValueError('invalid export')
+              for row in payload['recommendations']:
+                  if not isinstance(row,dict) or set(row)!={'schema','classification','film_id','film_title','answers','questions'}: raise ValueError('invalid record')
+                  if row['schema']!='janus.cinema.recommendation.v1' or row['classification']!='VIEWER_PREFERENCE_UNVERIFIED' or type(row['film_id']) is not int or row['film_id']<1 or not isinstance(row['film_title'],str) or not 1<=len(row['film_title'])<=200 or type(row['questions']) is not int or not 2<=row['questions']<=5: raise ValueError('invalid values')
+                  answers=row['answers']
+                  if not isinstance(answers,dict) or set(answers)!={'status','genre','era','country','director'} or answers['status'] not in ('all','unwatched','watchlist') or answers['era'] not in ('','classic','late','modern') or any(not isinstance(answers[k],str) or len(answers[k])>200 for k in ('genre','country','director')): raise ValueError('invalid answers')
+                  rows.append(row)
+              next_offset=payload['next_offset']
+              if next_offset is None: break
+              if type(next_offset) is not int or next_offset!=offset+200: raise ValueError('invalid pagination')
+              offset=next_offset
+          else: raise ValueError('export exceeds limit')
+          rows.sort(key=lambda row:json.dumps(row,ensure_ascii=True,sort_keys=True))
+          data={'schema':'janus.cinema.community-recommendations.v1','scope':'PUBLIC_VOLUNTARY_ANONYMOUS','source':api,'count':len(rows),'recommendations':rows,'interpretation':'Self-reported preferences and suggested films; not verified viewing, accepted knowledge, or proof of model training.'}
+          raw=(json.dumps(data,ensure_ascii=False,sort_keys=True,indent=2)+'\n').encode('utf-8')
+          url='https://api.github.com/repos/'+repo+'/contents/'+paths[repo]
+          auth={'User-Agent':'JANUS-CINEMA-RECOMMENDATIONS/1.0','Accept':'application/vnd.github+json','Authorization':'Bearer '+os.environ['MEMORY_TOKEN'],'X-GitHub-Api-Version':'2022-11-28'}
+          try:
+              with urllib.request.urlopen(urllib.request.Request(url+'?ref=main',headers=auth),timeout=30) as response: old=json.load(response)
+          except urllib.error.HTTPError as error:
+              if error.code!=404: raise
+              old=None
+          if old and base64.b64decode(old['content'])==raw:
+              print('Snapshot unchanged:',len(rows),'records')
+          else:
+              body={'message':'Sync anonymous CINEMA recommendation memory','branch':'main','content':base64.b64encode(raw).decode('ascii')}
+              if old: body['sha']=old['sha']
+              request=urllib.request.Request(url,data=json.dumps(body).encode('utf-8'),headers={**auth,'Content-Type':'application/json'},method='PUT')
+              with urllib.request.urlopen(request,timeout=30) as response: response.read()
+              print('Snapshot synchronized:',len(rows),'records')
+          PY
+
