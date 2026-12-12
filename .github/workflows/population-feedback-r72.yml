@@ -1,0 +1,46 @@
+name: JANUS R7.2 population feedback intake
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/population-feedback-r72.yml
+      - tools/population_feedback_r72.py
+  workflow_dispatch:
+  schedule:
+    - cron: '38 */6 * * *'
+
+permissions:
+  contents: write
+concurrency:
+  group: janus-registry-population-feedback-r72
+  cancel-in-progress: false
+jobs:
+  import-feedback:
+    if: github.repository == 'Hawkar-usls/janus-meta-registry' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/checkout@v4
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: main
+          path: runtime/demiurge-source
+          sparse-checkout: janus_model/state/population-r7
+          persist-credentials: false
+      - name: Verify sealed population history and emit advisory tasks
+        run: |
+          set -euo pipefail
+          python3 -m py_compile tools/population_feedback_r72.py
+          python3 tools/population_feedback_r72.py
+          test -d agent-observatory/population-feedback-r72 || exit 0
+          git add -- agent-observatory/population-feedback-r72
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=janus-registry-feedback -c user.email=janus-registry-feedback@users.noreply.github.com commit -m "META REGISTRY: import durable R7 measured agent feedback"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          git fetch origin main
+          for FILE in agent-observatory/population-feedback-r72/*.json; do git show "origin/main:$FILE" | cmp - "$FILE"; done
+          echo 'R72_REGISTRY_READBACK=PASS'
