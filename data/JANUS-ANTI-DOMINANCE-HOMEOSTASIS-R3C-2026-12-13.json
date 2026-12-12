@@ -1,0 +1,70 @@
+{
+  "schema": "janus.research.anti_dominance_homeostasis.r3c.v1",
+  "status": "IMPLEMENTED_GATED_ON_DURABLE_R3B",
+  "date": "2026-12-13",
+  "predecessor": "data/JANUS-ANTI-DOMINANCE-HOMEOSTASIS-R3B-2026-12-12.json",
+  "objective": {
+    "utility": "0.5*mean(gains)+0.5*min(gains)",
+    "future_value": "U1+0.9*(U2-U1)",
+    "discount": 0.9,
+    "scope": "two-phase open-loop choice; actual change of curriculum slices, no synthetic reward"
+  },
+  "experiment": {
+    "phase_budget": 8,
+    "agent_minimum_per_phase": 2,
+    "allocations": [
+      [
+        2,
+        6
+      ],
+      [
+        4,
+        4
+      ],
+      [
+        6,
+        2
+      ]
+    ],
+    "paths": 9,
+    "calibration_seeds": [
+      91601,
+      91602,
+      91603,
+      91604
+    ],
+    "exam_seeds": [
+      91701,
+      91702,
+      91703
+    ],
+    "calibration_agent_updates": 576,
+    "exam_agent_updates": 192,
+    "policy_updates": 240,
+    "networks": {
+      "future": "6-8-9 MLP, 137 parameters",
+      "myopic": "6-8-3 MLP, 83 parameters"
+    },
+    "baselines": [
+      "EQUAL",
+      "FIXED_FUTURE",
+      "MYOPIC with best calibration tail"
+    ],
+    "screen": "strict future-value improvement against each baseline on each held seed; no regression versus equal in collective final gain or weakest agent; both local gates pass"
+  },
+  "limitations": [
+    "two historical lineages",
+    "four calibration seeds",
+    "real but historical corpus slices",
+    "same-job prospective plans",
+    "not online multi-cycle control",
+    "not equal CPU",
+    "no candidate weight archive or EGO independence",
+    "utility and discount coefficients are research hypotheses"
+  ],
+  "code_commit": "8a83adf1c6f7ea149e0f28c7b032eae2d3f41f44",
+  "authority_delta": 0,
+  "production_promotion": false,
+  "provider_calls": 0,
+  "gs_delta": 0
+}
