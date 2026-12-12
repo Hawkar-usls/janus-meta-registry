@@ -17,7 +17,7 @@ jobs:
   learn:
     if: github.repository == 'Hawkar-usls/janus-meta-registry' && github.ref == 'refs/heads/main' && github.event.repository.private == false
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 12
     permissions:
       contents: write
       actions: read
@@ -28,13 +28,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: Hawkar-usls/-Terminal-for-Janus
-          ref: d68e8cdbb707eb27664acd07e6b7967dea57f421
+          ref: 29517f167099da5cffc2084028b39ed138d1ea75
           path: _terminal_source
           persist-credentials: false
       - name: Learn attention from real public workflow history
         env:
           GH_TOKEN: ${{ github.token }}
-          TERMINAL_SOURCE_SHA: d68e8cdbb707eb27664acd07e6b7967dea57f421
+          TERMINAL_SOURCE_SHA: 29517f167099da5cffc2084028b39ed138d1ea75
         run: |
           test "$(git -C _terminal_source rev-parse HEAD)" = "$TERMINAL_SOURCE_SHA"
           python3 -m py_compile _terminal_source/tools/janus_adaptive_attention_r40.py
