@@ -1,0 +1,62 @@
+{
+  "schema": "janus.async_champion.custody.r1.prepared",
+  "date_kyiv": "2026-12-13",
+  "status": "IMPLEMENTATION_CANDIDATE__NOT_DEPLOYED_OR_TESTED",
+  "law": "data/JANUS-META-REGISTRY-FIRST-LAW-R1-2026-12-13.json",
+  "sources": [
+    {
+      "repo": "Hawkar-usls/Janus-Demiurge",
+      "path": "tools/conductor_candidate_continuity_r12.py",
+      "role": "original restore"
+    },
+    {
+      "repo": "Hawkar-usls/Janus-Demiurge",
+      "path": "janus_model/extensions/native_continuity.py",
+      "role": "original optimizer/RNG exact restore"
+    },
+    {
+      "repo": "Hawkar-usls/Janus-Demiurge",
+      "path": "demiurge/conductor/state/CHAMPION_LEAGUE_BIDIRECTIONAL_R1/f564076b04c0373b75524069a5e2b53fb47c4f3e5ec52c872ed522137d1d61e9/result.json",
+      "blob": "86c141ae7f3a7995d3457216991978ed49eab849",
+      "seal": "770dcc83066be3077bbaf1d0c469f3b95094af00d27fad63172404a8b5a68708"
+    }
+  ],
+  "archives": [
+    {
+      "agent": "CHAMPION",
+      "bytes": 5494141,
+      "blob": "9bda0bc2e6298fe7609b79a8c6d39273d80d76fb"
+    },
+    {
+      "agent": "SCOUT_GENESIS_17",
+      "bytes": 5478860,
+      "blob": "61e21efb3f945c1a0afd7a443b9bffdfff0b5555"
+    },
+    {
+      "agent": "SCOUT_HRAIN_02",
+      "bytes": 5477841,
+      "blob": "7617039104259bb40e8e1c12e3910f4ec7ed4b71"
+    }
+  ],
+  "prepared": {
+    "path": "tools/conductor_async_champion_custody_r1.py",
+    "content": "\"\"\"Real league archive custody, sequential vs two isolated subprocess workers.\nNo training, no promotion. Reuse original R12 and native_continuity codec.\n\"\"\"\nimport concurrent.futures,json,os,subprocess,sys,time,math\nfrom pathlib import Path\nfrom janus_model.extensions.temporal_address import seal,verified\nROOT=Path(\"demiurge/conductor/state/CHAMPION_LEAGUE_BIDIRECTIONAL_R1/f564076b04c0373b75524069a5e2b53fb47c4f3e5ec52c872ed522137d1d61e9\")\nOUT=Path(\"demiurge/conductor/state/ASYNC_CHAMPION_CUSTODY_R1\")\nWORK=Path(\"runtime/async-champion-custody-r1\")\nRECEIPT=\"770dcc83066be3077bbaf1d0c469f3b95094af00d27fad63172404a8b5a68708\"\nAGENTS=(\"CHAMPION\",\"SCOUT_GENESIS_17\",\"SCOUT_HRAIN_02\")\ndef need(ok,msg):\n    if not ok: raise ValueError(msg)\ndef read():\n    d=json.loads((ROOT/\"result.json\").read_bytes())\n    p=json.loads((ROOT/\"plan.json\").read_bytes())\n    need(verified(d) and verified(p) and d[\"sha256\"]==RECEIPT and d[\"plan\"]==p[\"sha256\"]\n         and d[\"authority\"] is False and d[\"production_promotion\"] is False\n         and d[\"actual_updates\"]==36 and set(d[\"rows\"])==set(AGENTS),\"LEAGUE_BIND\")\n    return d,p\ndef worker(agent,mode):\n    import torch,resource,random\n    from tools import conductor_candidate_continuity_r12 as custody, demiurge_population_r7 as pop\n    d,p=read()\n    need(agent in AGENTS and mode in (\"serial\",\"parallel\"),\"WORKER_SCOPE\")\n    pop.c.configure()\n    row=d[\"rows\"][agent][\"SELECTIVE_DONOR\"]\n    need(row[\"retention\"] is True and row[\"updates\"]==4,\"ROW_BIND\")\n    begin=time.monotonic_ns();cpu=time.process_time()\n    model,m,s,offset=custody.restore(ROOT,row[\"archive\"],agent,row[\"tensor\"],WORK/mode/agent,p[\"parents\"][agent],p[\"sha256\"])\n    need(offset==row[\"optimizer_steps\"] and s[\"trace\"]==row[\"trace\"],\"TRACE_OR_OFFSET\")\n    # Restore complete optimizer and RNG using original codec.  No step is taken.\n    opt=torch.optim.AdamW(model.parameters(),lr=s[\"optimizer\"][\"param_groups\"][0][\"lr\"],weight_decay=.01)\n    gen=torch.Generator()\n    trace=pop.c.restore(WORK/mode/agent,m[\"identity\"],m[\"sha256\"],model,opt,gen)\n    need(trace==s[\"trace\"] and custody.exact_state(dict(model.state_dict()),s[\"model\"])\n        and custody.exact_state(opt.state_dict(),s[\"optimizer\"]) and random.getstate()==s[\"python_rng\"]\n        and torch.equal(torch.get_rng_state(),s[\"torch_rng\"]) and torch.equal(gen.get_state(),s[\"batch_rng\"]),\"EXACT_RESTORE\")\n    record={\"agent\":agent,\"operation\":row[\"operation\"],\"archive\":row[\"archive\"][\"sha256\"],\n            \"manifest\":m[\"sha256\"],\"tensor\":row[\"tensor\"],\"offset\":offset,\"exact_restore\":True,\n            \"cpu_seconds\":time.process_time()-cpu,\"start_ns\":begin,\"end_ns\":time.monotonic_ns(),\n            \"max_rss_kib\":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}\n    with (WORK/mode/(agent+\".json\")).open(\"x\",encoding=\"utf-8\") as f:json.dump(record,f,allow_nan=False)\ndef main():\n    need(os.environ.get(\"GITHUB_REPOSITORY\")==\"Hawkar-usls/Janus-Demiurge\"\n         and os.environ.get(\"GITHUB_REF\")==\"refs/heads/main\",\"SCOPE\")\n    d,p=read()\n    dest=OUT/(RECEIPT+\".json\")\n    if dest.exists():return\n    WORK.mkdir(parents=True,exist_ok=False)\n    modes={}\n    for mode,width in ((\"serial\",1),(\"parallel\",2)):\n        (WORK/mode).mkdir()\n        env={**os.environ,\"OMP_NUM_THREADS\":\"1\",\"MKL_NUM_THREADS\":\"1\"}\n        def invoke(a):\n            subprocess.run([sys.executable,\"-m\",\"tools.conductor_async_champion_custody_r1\",\"worker\",a,mode],\n                           env=env,check=True,timeout=90)\n        begin=time.monotonic_ns()\n        with concurrent.futures.ThreadPoolExecutor(max_workers=width) as pool:\n            list(pool.map(invoke,AGENTS))\n        wall=(time.monotonic_ns()-begin)/1e9\n        rows=[json.loads((WORK/mode/(a+\".json\")).read_bytes()) for a in AGENTS]\n        modes[mode]={\"wall_seconds\":wall,\"restore_cpu_seconds\":sum(r[\"cpu_seconds\"] for r in rows),\n                     \"max_individual_rss_kib\":max(r[\"max_rss_kib\"] for r in rows),\"rows\":rows}\n    keys=(\"agent\",\"operation\",\"archive\",\"manifest\",\"tensor\",\"offset\",\"exact_restore\")\n    need([[r[k] for k in keys] for r in modes[\"serial\"][\"rows\"]]==[[r[k] for k in keys] for r in modes[\"parallel\"][\"rows\"]],\"MODE_MISMATCH\")\n    rows=modes[\"parallel\"][\"rows\"]\n    overlaps=sum(max(0,min(a[\"end_ns\"],b[\"end_ns\"])-max(a[\"start_ns\"],b[\"start_ns\"])) for i,a in enumerate(rows) for b in rows[i+1:])/1e9\n    result=seal({\"schema\":\"janus.async_champion.custody.r1\",\"source\":RECEIPT,\"plan\":p[\"sha256\"],\n                 \"run\":os.environ[\"GITHUB_RUN_ID\"],\"modes\":modes,\"parallel_restore_overlap_seconds\":overlaps,\n                 \"measured_wall_speedup\":modes[\"serial\"][\"wall_seconds\"]/modes[\"parallel\"][\"wall_seconds\"],\n                 \"adaptive_research_candidate\":{\"recipient\":\"CHAMPION\",\"archive\":d[\"rows\"][\"CHAMPION\"][\"SELECTIVE_DONOR\"][\"archive\"],\n                 \"status\":\"RESTORED_RESEARCH_ONLY__INDEPENDENT_EXAM_REQUIRED\",\"production_promotion\":False},\n                 \"scope\":\"Actual archive reconstruction benchmark; worker launch and import included in wall time; CPU and RSS measured per restore, not full process resource accounting. No gradients.\",\n                 \"status\":\"EXACT_RESTORE_BOTH_MODES\",\"gradient_updates_new\":0,\"authority\":False,\"gs_delta\":0})\n    dest.parent.mkdir(parents=True,exist_ok=True)\n    with dest.open(\"x\",encoding=\"utf-8\") as f:json.dump(result,f,sort_keys=True,allow_nan=False)\n    print(\"ASYNC_CHAMPION_CUSTODY\",result[\"measured_wall_speedup\"],overlaps,flush=True)\nif __name__==\"__main__\":\n    if len(sys.argv)==4 and sys.argv[1]==\"worker\":worker(sys.argv[2],sys.argv[3])\n    elif len(sys.argv)==1:main()\n    else:raise ValueError(\"ARGS\")\n",
+    "workflow_insert_before": "Persist global conductor state and cycle receipt",
+    "command": "python -m py_compile tools/conductor_async_champion_custody_r1.py && python -m tools.conductor_async_champion_custody_r1",
+    "timeout_minutes": 15,
+    "continue_on_error": true,
+    "scope": "existing conduct main job, one-shot receipt; no new scheduler"
+  },
+  "acceptance": "Verify actual archive read and identical restored model/optimizer/RNG and trace in both execution modes, report measured wall speedup even if negative; actual overlap, no duplicate learning credit. Verify source APIs and compatibility in existing runtime before deployment. If no safe window no code writes. Follow with genuinely new real paired training cohort only after custody gate. Keep production unchanged.",
+  "blocker": {
+    "conductor_49115144699": "completed success",
+    "active_runs": [
+      49117481865,
+      49117467134
+    ],
+    "reason": "Scout Swarm and Sentinel active; Sentinel persistent writer pending, do not disrupt current source guards."
+  },
+  "gradient_updates_new": 0,
+  "authority": false,
+  "gs_delta": 0
+}
