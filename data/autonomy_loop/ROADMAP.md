@@ -2,7 +2,7 @@
 
 Automatically rebuilt from pinned public evidence.
 
-Status: **AUTONOMY_PARTIAL** · observed 2026-12-13T13:28:38Z
+Status: **AUTONOMY_PARTIAL** · observed 2026-12-13T18:17:22Z
 
 Current phase: **P0.2**
 
@@ -55,15 +55,15 @@ A successful collector is not proof of useful work or full autonomy.
     "waiting": 38
   },
   "home": {
-    "sequence": 526,
-    "source_main_sha": "696aed4c3029897c64d5b7ce685947a0c90febce"
+    "sequence": 527,
+    "source_main_sha": "0a3e9746e859ed12739f7b3c9a8dca14c78021fe"
   },
   "beetle_delivery": {
     "status": "PASS",
     "observed_at": "2026-12-13T06:08:48.472455Z",
-    "health_age_minutes": 439,
+    "health_age_minutes": 728,
     "health_clock": "VERIFIED_TIMESTAMP",
-    "routing_gate_age_minutes": 439,
+    "routing_gate_age_minutes": 728,
     "routing_gate_clock": "VERIFIED_TIMESTAMP",
     "max_health_age_minutes": 120,
     "total_pending": 16,
@@ -78,23 +78,27 @@ A successful collector is not proof of useful work or full autonomy.
   "native_decision": "NO_ACTION",
   "forge": "SEARCHED_NO_NOVEL_FALLBACK_CANDIDATE",
   "p03_preflight": {
+    "schema": "janus.autonomy.p03_preflight.v1",
+    "status": "HOLD_P03_SOURCE_INTEGRITY",
+    "hold_reason": "DELIVERY_COHORT_UNVERIFIED",
     "authority_delta": 0,
     "full_issue_162_acceptance": false,
-    "hold_reason": "DELIVERY_COHORT_UNVERIFIED",
     "p03_acceptance": false,
-    "runtime_consumption_attested": false,
-    "schema": "janus.autonomy.p03_preflight.v1",
-    "status": "HOLD_P03_SOURCE_INTEGRITY"
+    "runtime_consumption_attested": false
   }
 }
 ```
 
 ## Evidence-driven tasks
 
+- **P0.2** ROWAN_GENERATION_DRIFT_AURA: 49043111847
+- **P0.2** ROWAN_GENERATION_DRIFT_COUNCIL: 49043111847
+- **P0.2** ROWAN_GENERATION_DRIFT_COORDINATION: 49043111847
 - **P0.2** ROWAN_GENERATION_DRIFT_COSMOS: 48938056041
-- **P0.3** HOME_SOURCE_HEAD_DIFFERS: "696aed4c3029897c64d5b7ce685947a0c90febce"
-- **P0.3** BEETLE_DELIVERY_HEALTH_STALE: {"age_minutes": 439, "max_minutes": 120}
-- **P0.3** BEETLE_ROUTING_GATE_STALE: {"age_minutes": 439, "max_minutes": 120}
+- **P0.2** AURA_CANONICAL_DIGEST_DRIFT: "aura"
+- **P0.2** COUNCIL_CANONICAL_DIGEST_DRIFT: "council"
+- **P0.3** BEETLE_DELIVERY_HEALTH_STALE: {"age_minutes": 728, "max_minutes": 120}
+- **P0.3** BEETLE_ROUTING_GATE_STALE: {"age_minutes": 728, "max_minutes": 120}
 - **P0.3** BEETLE_DELIVERY_PENDING: {"total_pending": 16, "receiver_states": {"PENDING": 16, "UP_TO_DATE": 4}}
 - **P0.3** BEETLE_ROUTING_HELD: "HOLD_DELIVERY_BACKPRESSURE"
 - **P0.3** EXTERNAL_WITNESS_BEETLE_GENESIS_WATCHDOG: "SCHEDULE_SILENCE"
@@ -103,9 +107,9 @@ A successful collector is not proof of useful work or full autonomy.
 - **P0.4** PATCHES_WAITING: 38
 - **P0.5** SCOUT_MODEL_SYNTHESIS_DEGRADED: {"snapshots": 17, "synthesis": 0, "expected": 17}
 - **P2** SELF_WRITER_REVIEWED_TASKS_REMAINING: {"accepted": 9, "admitted": 10}
-- **P0.2** WORKFLOW_NOT_SUCCESS_COSMOS_WITNESS: {"conclusion": "skipped", "created_at": "2026-12-13T13:26:04Z", "event": "workflow_run", "head_sha": "7e6c7bb326acda042e166e8f3ea3849b2248afd6", "repository": "Hawkar-usls/Janus-Cosmos", "run_attempt": 1, "run_id": 49115244461, "status": "OBSERVED", "url": "https://github.com/Hawkar-usls/Janus-Cosmos/actions/runs/49115244461", "workflow": "cosmos-rowan-ecosystem-witness.yml"}
-- **P0.2** WORKFLOW_NOT_SUCCESS_CROSS_ORGAN_WITNESS: {"conclusion": "failure", "created_at": "2026-12-13T13:15:11Z", "event": "workflow_run", "head_sha": "8095aa6d29642326203e91a314e81170e6c176a6", "repository": "Hawkar-usls/janus-meta-registry", "run_attempt": 1, "run_id": 49114134398, "status": "OBSERVED", "url": "https://github.com/Hawkar-usls/janus-meta-registry/actions/runs/49114134398", "workflow": "janus-cross-organ-source-witness.yml"}
-- **P0.2** WORKFLOW_NOT_SUCCESS_ROWAN_WITNESS: {"conclusion": "failure", "created_at": "2026-12-13T13:15:11Z", "event": "workflow_run", "head_sha": "8095aa6d29642326203e91a314e81170e6c176a6", "repository": "Hawkar-usls/janus-meta-registry", "run_attempt": 1, "run_id": 49114134394, "status": "OBSERVED", "url": "https://github.com/Hawkar-usls/janus-meta-registry/actions/runs/49114134394", "workflow": "janus-rowan-ecosystem-sync-witness.yml"}
+- **P0.2** WORKFLOW_NOT_SUCCESS_COSMOS_WITNESS: {"repository": "Hawkar-usls/Janus-Cosmos", "workflow": "cosmos-rowan-ecosystem-witness.yml", "status": "OBSERVED", "run_id": 49115244461, "run_attempt": 1, "event": "workflow_run", "conclusion": "skipped", "head_sha": "7e6c7bb326acda042e166e8f3ea3849b2248afd6", "created_at": "2026-12-13T13:26:04Z", "url": "https://github.com/Hawkar-usls/Janus-Cosmos/actions/runs/49115244461"}
+- **P0.2** WORKFLOW_NOT_SUCCESS_CROSS_ORGAN_WITNESS: {"repository": "Hawkar-usls/janus-meta-registry", "workflow": "janus-cross-organ-source-witness.yml", "status": "OBSERVED", "run_id": 49115747128, "run_attempt": 1, "event": "workflow_run", "conclusion": "failure", "head_sha": "bb1d4f4a0d9406f23419f514ca9f832200de7440", "created_at": "2026-12-13T13:31:01Z", "url": "https://github.com/Hawkar-usls/janus-meta-registry/actions/runs/49115747128"}
+- **P0.2** WORKFLOW_NOT_SUCCESS_ROWAN_WITNESS: {"repository": "Hawkar-usls/janus-meta-registry", "workflow": "janus-rowan-ecosystem-sync-witness.yml", "status": "OBSERVED", "run_id": 49115747137, "run_attempt": 1, "event": "workflow_run", "conclusion": "failure", "head_sha": "bb1d4f4a0d9406f23419f514ca9f832200de7440", "created_at": "2026-12-13T13:31:01Z", "url": "https://github.com/Hawkar-usls/janus-meta-registry/actions/runs/49115747137"}
 - **P0.3** P03_SOURCE_PREFLIGHT_BLOCKED: ["DELIVERY_COHORT_UNVERIFIED"]
 
 ## Owner-directed self-assembly (registered, not executable)
