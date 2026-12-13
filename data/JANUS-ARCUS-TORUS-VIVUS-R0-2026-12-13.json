@@ -1,0 +1,2001 @@
+{
+  "schema": "janus.arcus.torus.vivus.r0",
+  "id": "JANUS-ARCUS-TORUS-VIVUS-R0",
+  "date_kyiv": "2026-12-13",
+  "status": "EXPLORATORY_RETROSPECTIVE_DURATION_PROXY__RENDEZVOUS_HOLD",
+  "parent": {
+    "repo": "Hawkar-usls/janus-meta-registry",
+    "path": "data/JANUS-ARCUS-TORUS-R1-2026-12-13.json",
+    "blob": "83ab444943f7071bdbaae9e2c6dd8cf285dcb233"
+  },
+  "research_question": "Can historical selection of positive phase weights improve a bounded retrospective estimate of GitHub run envelope duration? This is a surrogate engineering task, NOT the independently witnessed useful exchange target from TORUS R1.",
+  "method": {
+    "source_scope": "First 100 repository runs on each of four UTC dates, filter exact CONDUCTOR name, merge with previously verified R1 cohort; deduplicate IDs. This is a bounded convenience sample, not daily census, random sample, or prospective exam.",
+    "source_rows": 51,
+    "dates": [
+      "2026-12-09",
+      "2026-12-10",
+      "2026-12-11",
+      "2026-12-12",
+      "2026-12-13"
+    ],
+    "train_eligibility": "strict earlier civil date and updated_at < target created_at; metadata availability proxy only, not independently attested",
+    "label": "updated_at minus created_at seconds; success/failure only, cancellations excluded; not active CPU time",
+    "prediction": "median of three nearest earlier observations under metric; tie break newer timestamp then ID; historical median is all eligible outcomes; day-only is pseudometric on torus, comparator only",
+    "adaptation": "choose one of five positive normalized weight vectors at each date using previous-date validation absolute errors whose updated_at precedes local midnight; ties fixed config order; no gradient training",
+    "configurations": [
+      {
+        "id": "EQUAL",
+        "w": [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ]
+      },
+      {
+        "id": "YEAR",
+        "w": [
+          0.5714285714285714,
+          0.14285714285714285,
+          0.14285714285714285,
+          0.14285714285714285
+        ]
+      },
+      {
+        "id": "MONTH",
+        "w": [
+          0.14285714285714285,
+          0.5714285714285714,
+          0.14285714285714285,
+          0.14285714285714285
+        ]
+      },
+      {
+        "id": "WEEK",
+        "w": [
+          0.14285714285714285,
+          0.14285714285714285,
+          0.5714285714285714,
+          0.14285714285714285
+        ]
+      },
+      {
+        "id": "DAY",
+        "w": [
+          0.14285714285714285,
+          0.14285714285714285,
+          0.14285714285714285,
+          0.5714285714285714
+        ]
+      }
+    ],
+    "split": "first three dates for initialization/validation; score Dec 12 and Dec 13; retrospective design chosen after prior aggregate summary was known, no prospective claim",
+    "budget": "same eligible history and k=3 for neighbor comparators; adaptive arm spends extra candidate evaluations; CPU/RAM not measured",
+    "independence": "dates and runs correlated, no independent confidence or significance claims"
+  },
+  "formulas": [
+    {
+      "id": "TV-F01",
+      "expression": "delta_r=phi'_r-phi_r-floor(phi'_r-phi_r+1/2); d_w^2=sum_r w_r delta_r^2; w_r>0,sum w_r=1"
+    },
+    {
+      "id": "TV-F02",
+      "expression": "w*(D)=argmin_{w in W} mean_{q:date(q)<D,updated_at(q)<start(D)} |median_{3NN(w,q)} y-y_q|"
+    },
+    {
+      "id": "TV-F03",
+      "expression": "yhat(q)=median{y_j:j in 3NN(w*,q),date_j<date_q,updated_at_j<created_at_q}"
+    },
+    {
+      "id": "TV-F04",
+      "expression": "Delta MAE=MAE(control)-MAE(VIVUS); no admission from retrospective surrogate"
+    }
+  ],
+  "metrics": {
+    "all": {
+      "HISTORICAL_MEDIAN": {
+        "n": 26,
+        "mae": 421.46153846153845,
+        "rmse": 577.7243819837116
+      },
+      "CHRONOS_RECENT_3": {
+        "n": 26,
+        "mae": 382.6923076923077,
+        "rmse": 540.3394232403299
+      },
+      "TORUS_EQUAL": {
+        "n": 26,
+        "mae": 419.3076923076923,
+        "rmse": 569.0928679114617
+      },
+      "DAY_RING_ONLY": {
+        "n": 26,
+        "mae": 489.7307692307692,
+        "rmse": 644.9222075926319
+      },
+      "TORUS_VIVUS": {
+        "n": 26,
+        "mae": 419.3076923076923,
+        "rmse": 569.0928679114617
+      }
+    },
+    "by_date": {
+      "2026-12-12": {
+        "HISTORICAL_MEDIAN": {
+          "n": 10,
+          "mae": 273.5,
+          "rmse": 337.62360699453467
+        },
+        "CHRONOS_RECENT_3": {
+          "n": 10,
+          "mae": 273.5,
+          "rmse": 337.62360699453467
+        },
+        "TORUS_EQUAL": {
+          "n": 10,
+          "mae": 270.3,
+          "rmse": 339.32123423092753
+        },
+        "DAY_RING_ONLY": {
+          "n": 10,
+          "mae": 274.5,
+          "rmse": 341.98845009736806
+        },
+        "TORUS_VIVUS": {
+          "n": 10,
+          "mae": 270.3,
+          "rmse": 339.32123423092753
+        }
+      },
+      "2026-12-13": {
+        "HISTORICAL_MEDIAN": {
+          "n": 16,
+          "mae": 513.9375,
+          "rmse": 686.3856878606954
+        },
+        "CHRONOS_RECENT_3": {
+          "n": 16,
+          "mae": 450.9375,
+          "rmse": 634.9821355754822
+        },
+        "TORUS_EQUAL": {
+          "n": 16,
+          "mae": 512.4375,
+          "rmse": 674.0337992267154
+        },
+        "DAY_RING_ONLY": {
+          "n": 16,
+          "mae": 624.25,
+          "rmse": 776.3890777181246
+        },
+        "TORUS_VIVUS": {
+          "n": 16,
+          "mae": 512.4375,
+          "rmse": 674.0337992267154
+        }
+      }
+    },
+    "selected_by_date": {
+      "2026-12-12": [
+        "EQUAL"
+      ],
+      "2026-12-13": [
+        "EQUAL"
+      ]
+    },
+    "eligible_source_rows": 45,
+    "excluded_rows": [
+      {
+        "id": "48885778357",
+        "conclusion": "cancelled",
+        "status": "completed"
+      },
+      {
+        "id": "48885819060",
+        "conclusion": "cancelled",
+        "status": "completed"
+      },
+      {
+        "id": "48885887015",
+        "conclusion": "cancelled",
+        "status": "completed"
+      },
+      {
+        "id": "48885906542",
+        "conclusion": "cancelled",
+        "status": "completed"
+      },
+      {
+        "id": "49032442304",
+        "conclusion": "cancelled",
+        "status": "completed"
+      },
+      {
+        "id": "49034937271",
+        "conclusion": "cancelled",
+        "status": "completed"
+      }
+    ],
+    "validation_rows": 31,
+    "scored": 26
+  },
+  "validation_trace": [
+    {
+      "id": "48664130212",
+      "date": "2026-12-11",
+      "available_at": 1796942684000,
+      "y": 477,
+      "errors": {
+        "EQUAL": 83,
+        "YEAR": 83,
+        "MONTH": 83,
+        "WEEK": 83,
+        "DAY": 83
+      }
+    },
+    {
+      "id": "48665459418",
+      "date": "2026-12-11",
+      "available_at": 1796943144000,
+      "y": 463,
+      "errors": {
+        "EQUAL": 97,
+        "YEAR": 97,
+        "MONTH": 97,
+        "WEEK": 97,
+        "DAY": 97
+      }
+    },
+    {
+      "id": "48666769214",
+      "date": "2026-12-11",
+      "available_at": 1796943586000,
+      "y": 446,
+      "errors": {
+        "EQUAL": 114,
+        "YEAR": 114,
+        "MONTH": 114,
+        "WEEK": 114,
+        "DAY": 114
+      }
+    },
+    {
+      "id": "48675615570",
+      "date": "2026-12-11",
+      "available_at": 1796946868000,
+      "y": 461,
+      "errors": {
+        "EQUAL": 93,
+        "YEAR": 93,
+        "MONTH": 93,
+        "WEEK": 93,
+        "DAY": 93
+      }
+    },
+    {
+      "id": "48676976527",
+      "date": "2026-12-11",
+      "available_at": 1796947381000,
+      "y": 439,
+      "errors": {
+        "EQUAL": 71,
+        "YEAR": 71,
+        "MONTH": 71,
+        "WEEK": 71,
+        "DAY": 71
+      }
+    },
+    {
+      "id": "48885736708",
+      "date": "2026-12-12",
+      "available_at": 1797026921000,
+      "y": 142,
+      "errors": {
+        "EQUAL": 321,
+        "YEAR": 321,
+        "MONTH": 321,
+        "WEEK": 321,
+        "DAY": 321
+      }
+    },
+    {
+      "id": "48885934266",
+      "date": "2026-12-12",
+      "available_at": 1797026942000,
+      "y": 90,
+      "errors": {
+        "EQUAL": 373,
+        "YEAR": 373,
+        "MONTH": 373,
+        "WEEK": 373,
+        "DAY": 373
+      }
+    },
+    {
+      "id": "48886238367",
+      "date": "2026-12-12",
+      "available_at": 1797026988000,
+      "y": 25,
+      "errors": {
+        "EQUAL": 438,
+        "YEAR": 438,
+        "MONTH": 438,
+        "WEEK": 438,
+        "DAY": 438
+      }
+    },
+    {
+      "id": "48886265103",
+      "date": "2026-12-12",
+      "available_at": 1797027006000,
+      "y": 33,
+      "errors": {
+        "EQUAL": 430,
+        "YEAR": 430,
+        "MONTH": 430,
+        "WEEK": 430,
+        "DAY": 430
+      }
+    },
+    {
+      "id": "48886573553",
+      "date": "2026-12-12",
+      "available_at": 1797027545000,
+      "y": 462,
+      "errors": {
+        "EQUAL": 1,
+        "YEAR": 1,
+        "MONTH": 1,
+        "WEEK": 1,
+        "DAY": 1
+      }
+    },
+    {
+      "id": "48887656796",
+      "date": "2026-12-12",
+      "available_at": 1797028005000,
+      "y": 520,
+      "errors": {
+        "EQUAL": 57,
+        "YEAR": 57,
+        "MONTH": 57,
+        "WEEK": 57,
+        "DAY": 57
+      }
+    },
+    {
+      "id": "48888878691",
+      "date": "2026-12-12",
+      "available_at": 1797028722000,
+      "y": 774,
+      "errors": {
+        "EQUAL": 311,
+        "YEAR": 311,
+        "MONTH": 311,
+        "WEEK": 311,
+        "DAY": 311
+      }
+    },
+    {
+      "id": "48889153315",
+      "date": "2026-12-12",
+      "available_at": 1797029169000,
+      "y": 1115,
+      "errors": {
+        "EQUAL": 652,
+        "YEAR": 652,
+        "MONTH": 652,
+        "WEEK": 652,
+        "DAY": 652
+      }
+    },
+    {
+      "id": "48891889155",
+      "date": "2026-12-12",
+      "available_at": 1797029635000,
+      "y": 513,
+      "errors": {
+        "EQUAL": 50,
+        "YEAR": 50,
+        "MONTH": 50,
+        "WEEK": 50,
+        "DAY": 50
+      }
+    },
+    {
+      "id": "48893003902",
+      "date": "2026-12-12",
+      "available_at": 1797030106000,
+      "y": 533,
+      "errors": {
+        "EQUAL": 70,
+        "YEAR": 70,
+        "MONTH": 70,
+        "WEEK": 70,
+        "DAY": 70
+      }
+    },
+    {
+      "id": "49032767510",
+      "date": "2026-12-13",
+      "available_at": 1797114397000,
+      "y": 923,
+      "errors": {
+        "EQUAL": 890,
+        "YEAR": 890,
+        "MONTH": 890,
+        "WEEK": 890,
+        "DAY": 890
+      }
+    },
+    {
+      "id": "49034614132",
+      "date": "2026-12-13",
+      "available_at": 1797115133000,
+      "y": 542,
+      "errors": {
+        "EQUAL": 232,
+        "YEAR": 232,
+        "MONTH": 232,
+        "WEEK": 232,
+        "DAY": 232
+      }
+    },
+    {
+      "id": "49035288076",
+      "date": "2026-12-13",
+      "available_at": 1797115403000,
+      "y": 411,
+      "errors": {
+        "EQUAL": 363,
+        "YEAR": 363,
+        "MONTH": 363,
+        "WEEK": 363,
+        "DAY": 363
+      }
+    },
+    {
+      "id": "49078920082",
+      "date": "2026-12-13",
+      "available_at": 1797145934000,
+      "y": 1141,
+      "errors": {
+        "EQUAL": 608,
+        "YEAR": 608,
+        "MONTH": 608,
+        "WEEK": 608,
+        "DAY": 680
+      }
+    },
+    {
+      "id": "49079122902",
+      "date": "2026-12-13",
+      "available_at": 1797146788000,
+      "y": 1852,
+      "errors": {
+        "EQUAL": 1319,
+        "YEAR": 1319,
+        "MONTH": 1319,
+        "WEEK": 1319,
+        "DAY": 1391
+      }
+    },
+    {
+      "id": "49081451315",
+      "date": "2026-12-13",
+      "available_at": 1797147378000,
+      "y": 831,
+      "errors": {
+        "EQUAL": 298,
+        "YEAR": 298,
+        "MONTH": 298,
+        "WEEK": 298,
+        "DAY": 370
+      }
+    },
+    {
+      "id": "49083124327",
+      "date": "2026-12-13",
+      "available_at": 1797148338000,
+      "y": 639,
+      "errors": {
+        "EQUAL": 106,
+        "YEAR": 106,
+        "MONTH": 106,
+        "WEEK": 106,
+        "DAY": 178
+      }
+    },
+    {
+      "id": "49083814879",
+      "date": "2026-12-13",
+      "available_at": 1797148959000,
+      "y": 776,
+      "errors": {
+        "EQUAL": 243,
+        "YEAR": 243,
+        "MONTH": 243,
+        "WEEK": 243,
+        "DAY": 315
+      }
+    },
+    {
+      "id": "49084642195",
+      "date": "2026-12-13",
+      "available_at": 1797150986000,
+      "y": 2216,
+      "errors": {
+        "EQUAL": 1683,
+        "YEAR": 1683,
+        "MONTH": 1683,
+        "WEEK": 1683,
+        "DAY": 1755
+      }
+    },
+    {
+      "id": "49087892249",
+      "date": "2026-12-13",
+      "available_at": 1797151620000,
+      "y": 689,
+      "errors": {
+        "EQUAL": 156,
+        "YEAR": 156,
+        "MONTH": 156,
+        "WEEK": 156,
+        "DAY": 228
+      }
+    },
+    {
+      "id": "49088839145",
+      "date": "2026-12-13",
+      "available_at": 1797152411000,
+      "y": 865,
+      "errors": {
+        "EQUAL": 332,
+        "YEAR": 332,
+        "MONTH": 332,
+        "WEEK": 332,
+        "DAY": 404
+      }
+    },
+    {
+      "id": "49092770989",
+      "date": "2026-12-13",
+      "available_at": 1797154817000,
+      "y": 735,
+      "errors": {
+        "EQUAL": 202,
+        "YEAR": 202,
+        "MONTH": 202,
+        "WEEK": 202,
+        "DAY": 274
+      }
+    },
+    {
+      "id": "49093804634",
+      "date": "2026-12-13",
+      "available_at": 1797155658000,
+      "y": 917,
+      "errors": {
+        "EQUAL": 384,
+        "YEAR": 384,
+        "MONTH": 384,
+        "WEEK": 384,
+        "DAY": 456
+      }
+    },
+    {
+      "id": "49095045367",
+      "date": "2026-12-13",
+      "available_at": 1797156424000,
+      "y": 882,
+      "errors": {
+        "EQUAL": 349,
+        "YEAR": 349,
+        "MONTH": 349,
+        "WEEK": 349,
+        "DAY": 421
+      }
+    },
+    {
+      "id": "49095328043",
+      "date": "2026-12-13",
+      "available_at": 1797157108000,
+      "y": 1375,
+      "errors": {
+        "EQUAL": 842,
+        "YEAR": 842,
+        "MONTH": 842,
+        "WEEK": 842,
+        "DAY": 914
+      }
+    },
+    {
+      "id": "49097352252",
+      "date": "2026-12-13",
+      "available_at": 1797157734000,
+      "y": 705,
+      "errors": {
+        "EQUAL": 192,
+        "YEAR": 192,
+        "MONTH": 192,
+        "WEEK": 192,
+        "DAY": 244
+      }
+    }
+  ],
+  "prediction_trace": [
+    {
+      "id": "48885736708",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:06:19Z",
+      "updated_at": "2026-12-11T22:08:41Z",
+      "actual_seconds": 142,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 477,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ],
+        "DAY_RING_ONLY": [
+          "48414174789",
+          "48653773503",
+          "48664130212"
+        ],
+        "TORUS_VIVUS": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ]
+      }
+    },
+    {
+      "id": "48885934266",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:07:32Z",
+      "updated_at": "2026-12-11T22:09:02Z",
+      "actual_seconds": 90,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 477,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ],
+        "DAY_RING_ONLY": [
+          "48414174789",
+          "48653773503",
+          "48664130212"
+        ],
+        "TORUS_VIVUS": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ]
+      }
+    },
+    {
+      "id": "48886238367",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:09:23Z",
+      "updated_at": "2026-12-11T22:09:48Z",
+      "actual_seconds": 25,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 477,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ],
+        "DAY_RING_ONLY": [
+          "48414174789",
+          "48664130212",
+          "48653773503"
+        ],
+        "TORUS_VIVUS": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ]
+      }
+    },
+    {
+      "id": "48886265103",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:09:33Z",
+      "updated_at": "2026-12-11T22:10:06Z",
+      "actual_seconds": 33,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 477,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ],
+        "DAY_RING_ONLY": [
+          "48414174789",
+          "48664130212",
+          "48653773503"
+        ],
+        "TORUS_VIVUS": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ]
+      }
+    },
+    {
+      "id": "48886573553",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:11:23Z",
+      "updated_at": "2026-12-11T22:19:05Z",
+      "actual_seconds": 462,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 477,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ],
+        "DAY_RING_ONLY": [
+          "48414174789",
+          "48664130212",
+          "48653773503"
+        ],
+        "TORUS_VIVUS": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ]
+      }
+    },
+    {
+      "id": "48887656796",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:18:05Z",
+      "updated_at": "2026-12-11T22:26:45Z",
+      "actual_seconds": 520,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 463,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ],
+        "DAY_RING_ONLY": [
+          "48664130212",
+          "48414174789",
+          "48665459418"
+        ],
+        "TORUS_VIVUS": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ]
+      }
+    },
+    {
+      "id": "48888878691",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:25:48Z",
+      "updated_at": "2026-12-11T22:38:42Z",
+      "actual_seconds": 774,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 477,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ],
+        "DAY_RING_ONLY": [
+          "48664130212",
+          "48665459418",
+          "48423824556"
+        ],
+        "TORUS_VIVUS": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ]
+      }
+    },
+    {
+      "id": "48889153315",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:27:34Z",
+      "updated_at": "2026-12-11T22:46:09Z",
+      "actual_seconds": 1115,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 477,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ],
+        "DAY_RING_ONLY": [
+          "48664130212",
+          "48665459418",
+          "48423824556"
+        ],
+        "TORUS_VIVUS": [
+          "48664130212",
+          "48665459418",
+          "48666769214"
+        ]
+      }
+    },
+    {
+      "id": "48891889155",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:45:22Z",
+      "updated_at": "2026-12-11T22:53:55Z",
+      "actual_seconds": 513,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 463,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48665459418",
+          "48666769214",
+          "48664130212"
+        ],
+        "DAY_RING_ONLY": [
+          "48665459418",
+          "48423824556",
+          "48666769214"
+        ],
+        "TORUS_VIVUS": [
+          "48665459418",
+          "48666769214",
+          "48664130212"
+        ]
+      }
+    },
+    {
+      "id": "48893003902",
+      "date": "2026-12-12",
+      "created_at": "2026-12-11T22:52:53Z",
+      "updated_at": "2026-12-11T23:01:46Z",
+      "actual_seconds": 533,
+      "eligible_count": 19,
+      "validation_count": 5,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 91.6,
+        "YEAR": 91.6,
+        "MONTH": 91.6,
+        "WEEK": 91.6,
+        "DAY": 91.6
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 446,
+        "CHRONOS_RECENT_3": 446,
+        "TORUS_EQUAL": 463,
+        "DAY_RING_ONLY": 463,
+        "TORUS_VIVUS": 463
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48676976527",
+          "48675615570",
+          "48666769214"
+        ],
+        "TORUS_EQUAL": [
+          "48666769214",
+          "48665459418",
+          "48664130212"
+        ],
+        "DAY_RING_ONLY": [
+          "48666769214",
+          "48423824556",
+          "48665459418"
+        ],
+        "TORUS_VIVUS": [
+          "48666769214",
+          "48665459418",
+          "48664130212"
+        ]
+      }
+    },
+    {
+      "id": "49032767510",
+      "date": "2026-12-13",
+      "created_at": "2026-12-12T22:11:14Z",
+      "updated_at": "2026-12-12T22:26:37Z",
+      "actual_seconds": 923,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 33,
+        "DAY_RING_ONLY": 33,
+        "TORUS_VIVUS": 33
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48886573553",
+          "48886265103",
+          "48886238367"
+        ],
+        "DAY_RING_ONLY": [
+          "48886573553",
+          "48886265103",
+          "48886238367"
+        ],
+        "TORUS_VIVUS": [
+          "48886573553",
+          "48886265103",
+          "48886238367"
+        ]
+      }
+    },
+    {
+      "id": "49034614132",
+      "date": "2026-12-13",
+      "created_at": "2026-12-12T22:29:51Z",
+      "updated_at": "2026-12-12T22:38:53Z",
+      "actual_seconds": 542,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 774,
+        "DAY_RING_ONLY": 774,
+        "TORUS_VIVUS": 774
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48889153315",
+          "48888878691",
+          "48887656796"
+        ],
+        "DAY_RING_ONLY": [
+          "48889153315",
+          "48888878691",
+          "48664130212"
+        ],
+        "TORUS_VIVUS": [
+          "48889153315",
+          "48888878691",
+          "48887656796"
+        ]
+      }
+    },
+    {
+      "id": "49035288076",
+      "date": "2026-12-13",
+      "created_at": "2026-12-12T22:36:32Z",
+      "updated_at": "2026-12-12T22:43:23Z",
+      "actual_seconds": 411,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 774,
+        "DAY_RING_ONLY": 477,
+        "TORUS_VIVUS": 774
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48891889155",
+          "48889153315",
+          "48888878691"
+        ],
+        "DAY_RING_ONLY": [
+          "48664130212",
+          "48665459418",
+          "48891889155"
+        ],
+        "TORUS_VIVUS": [
+          "48891889155",
+          "48889153315",
+          "48888878691"
+        ]
+      }
+    },
+    {
+      "id": "49078920082",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T06:53:13Z",
+      "updated_at": "2026-12-13T07:12:14Z",
+      "actual_seconds": 1141,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49079122902",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T06:55:36Z",
+      "updated_at": "2026-12-13T07:26:28Z",
+      "actual_seconds": 1852,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49081451315",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T07:22:27Z",
+      "updated_at": "2026-12-13T07:36:18Z",
+      "actual_seconds": 831,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49083124327",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T07:41:39Z",
+      "updated_at": "2026-12-13T07:52:18Z",
+      "actual_seconds": 639,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49083814879",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T07:49:43Z",
+      "updated_at": "2026-12-13T08:02:39Z",
+      "actual_seconds": 776,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49084642195",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T07:59:30Z",
+      "updated_at": "2026-12-13T08:36:26Z",
+      "actual_seconds": 2216,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49087892249",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T08:35:31Z",
+      "updated_at": "2026-12-13T08:47:00Z",
+      "actual_seconds": 689,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49088839145",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T08:45:46Z",
+      "updated_at": "2026-12-13T09:00:11Z",
+      "actual_seconds": 865,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49092770989",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T09:28:02Z",
+      "updated_at": "2026-12-13T09:40:17Z",
+      "actual_seconds": 735,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49093804634",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T09:39:01Z",
+      "updated_at": "2026-12-13T09:54:18Z",
+      "actual_seconds": 917,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49095045367",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T09:52:22Z",
+      "updated_at": "2026-12-13T10:07:04Z",
+      "actual_seconds": 882,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49095328043",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T09:55:33Z",
+      "updated_at": "2026-12-13T10:18:28Z",
+      "actual_seconds": 1375,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 533,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 533
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ]
+      }
+    },
+    {
+      "id": "49097352252",
+      "date": "2026-12-13",
+      "created_at": "2026-12-13T10:17:09Z",
+      "updated_at": "2026-12-13T10:28:54Z",
+      "actual_seconds": 705,
+      "eligible_count": 29,
+      "validation_count": 15,
+      "selected": "EQUAL",
+      "weights": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "validation_mae": {
+        "EQUAL": 210.73333333333332,
+        "YEAR": 210.73333333333332,
+        "MONTH": 210.73333333333332,
+        "WEEK": 210.73333333333332,
+        "DAY": 210.73333333333332
+      },
+      "predictions": {
+        "HISTORICAL_MEDIAN": 461,
+        "CHRONOS_RECENT_3": 533,
+        "TORUS_EQUAL": 513,
+        "DAY_RING_ONLY": 371,
+        "TORUS_VIVUS": 513
+      },
+      "neighbor_ids": {
+        "CHRONOS_RECENT_3": [
+          "48893003902",
+          "48891889155",
+          "48889153315"
+        ],
+        "TORUS_EQUAL": [
+          "48893003902",
+          "48891889155",
+          "48885736708"
+        ],
+        "DAY_RING_ONLY": [
+          "48435283463",
+          "48676976527",
+          "48434392900"
+        ],
+        "TORUS_VIVUS": [
+          "48893003902",
+          "48891889155",
+          "48885736708"
+        ]
+      }
+    }
+  ],
+  "next_gate": {
+    "id": "TORUS_VIVUS_R1",
+    "status": "HOLD",
+    "conditions": [
+      "Freeze objective of independent witnessed useful exchange and independently known_at before outcome.",
+      "Collect independent date blocks with varied phases and explicit matched budgets; compare exact ID/causal controls, recency, fixed torus, adaptive torus and ablations.",
+      "Distinguish correlated calendar axes, regime shifts, per-agent effects and data leakage; report coverage, false merge rate and negative results."
+    ]
+  },
+  "limitations": [
+    "Reused original 51-row convenience cohort, no fresh API census; 5 dates, selected records not representative.",
+    "Updated_at is not independently verified availability, historical evaluation may be optimistic.",
+    "Cancellations excluded by eventual outcome, hence conditional evaluation only; not deployable as an unconditional prospective forecast.",
+    "Weights and comparator choices made by assistant; no per-agent fit, no neural model, no actual equal CPU/RAM measurement.",
+    "No independent useful exchange label, no production changes, no synthetic records."
+  ],
+  "authority": false,
+  "gradient_updates_new": 0,
+  "gs_delta": 0
+}
