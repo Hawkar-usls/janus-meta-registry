@@ -1,0 +1,48 @@
+{
+  "schema": "janus.beetle.bounded_writer.zero_overage.repair_candidate.v2",
+  "status": "PREPARED_ONLY_ACTIVE_CONDUCTOR_AND_OUTCOME_LEARNING",
+  "source": {
+    "repo": "Hawkar-usls/Janus-Demiurge",
+    "path": ".github/workflows/janus-beetle-director.yml",
+    "expected_blob": "e24da7e2918529c3435a8ebf2c5206ce4a6066f0",
+    "previous_repair_record_blob": "23d30c9cec88773f78c5f45a1b5125030e2b055c",
+    "failed_run": 49172650662,
+    "failed_job": 151266821837
+  },
+  "active_writers": [
+    49173100739,
+    49173919225
+  ],
+  "key": {
+    "billing_observation_blob": "818107dfec9a6b729365c3e596c1d60cf60302ff",
+    "admission_code_blob": "3be63972cadf2e40bb4d45c8ff6450853b1e829f",
+    "current_attestation": "HOLD_NO_VERIFIED_ZERO_OVERAGE_OR_RESERVATION",
+    "decision": "Use existing deterministic director; preserve explicit optional-advice HOLD; remove direct invocation permission, do not change KEY or claim provider repair."
+  },
+  "candidate": {
+    "full_workflow_utf8": "name: JANUS Demiurge Beetle Director\n\non:\n  workflow_dispatch:\n  schedule:\n    - cron: '55 */6 * * *'\n  push:\n    branches: [main]\n    paths:\n      - 'beetle/DEMIURGE_BEETLE_DIRECTIVES.json'\n      - 'beetle/JANUS_DESIRES.json'\n      - 'tools/demiurge_beetle_director.py'\n      - 'tools/essence_beetle_core_bridge.py'\n      - 'beetle/ESSENCE_CORE_BRIDGE.json'\n      - 'tests/test_essence_beetle_core_bridge.py'\n      - '.github/workflows/janus-beetle-director.yml'\n      - 'scout_swarm/state/SCOUT_SWARM_STATUS-v1.json'\n\nconcurrency:\n  group: janus-demiurge-beetle-director\n  cancel-in-progress: false\n\npermissions:\n  contents: write\n\njobs:\n  direct:\n    runs-on: ubuntu-latest\n    timeout-minutes: 12\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          fetch-depth: 0\n\n      - uses: actions/setup-python@v5\n        with:\n          python-version: '3.12'\n\n      - name: Build deterministic Scout + quota-free JANUS desire priorities\n        run: |\n          python tools/demiurge_beetle_director.py \\\n            --directives beetle/DEMIURGE_BEETLE_DIRECTIVES.json \\\n            --status scout_swarm/state/SCOUT_SWARM_STATUS-v1.json \\\n            --desires beetle/JANUS_DESIRES.json \\\n            --core-bridge beetle/ESSENCE_CORE_BRIDGE.json \\\n            --out beetle/LIVE_PRIORITIES.json\n\n      - name: Prepare optional bounded Janus model choice prompt\n        run: |\n          python - <<'PY'\n          import json, pathlib\n          d=json.load(open('beetle/DEMIURGE_BEETLE_DIRECTIVES.json'))\n          s=json.load(open('scout_swarm/state/SCOUT_SWARM_STATUS-v1.json'))\n          wishes=json.load(open('beetle/JANUS_DESIRES.json'))\n          prompt={\n            'role':'JANUS_DEMIURGE_BEETLE_DIRECTOR',\n            'task':'Choose discovery attention only. Return JSON only. Do not treat existing JANUS desires as evidence; you may complement them.',\n            'allowed_direction_ids':sorted(d['base_priorities']),\n            'allowed_target_repositories':d['allowed_target_repositories'],\n            'current_quota_free_desires':{'focus':wishes.get('focus',[]),'ad_hoc':wishes.get('ad_hoc',[]),'hold':wishes.get('hold',[])},\n            'scout_status':{'run_id':s.get('run_id'),'updated_at_utc':s.get('updated_at_utc'),'agent_ascent_status':s.get('agent_ascent_status',{})},\n            'output_schema':{\n              'focus':[{'direction_id':'allowed id','priority_delta':'number -25..25','reason':'short'}],\n              'ad_hoc':[{'id':'slug','title':'short','keywords':['up to 12'],'target_repositories':['allowed only'],'priority':'0..100'}]\n            },\n            'limits':['max 5 focus','max 2 ad_hoc','no grazer/download requests','no truth claims','counterevidence and controls matter as much as confirming results']\n          }\n          pathlib.Path('beetle/janus-director-prompt.json').write_text(json.dumps(prompt,ensure_ascii=False,indent=2)+'\\n')\n          PY\n\n      - name: Hold optional model choice pending verified KEY admission\n        shell: bash\n        run: |\n          printf '{}\\n' > beetle/janus-model-choice.out\n          echo 'BEETLE_MODEL_ADVICE=HOLD_KEY_ZERO_OVERAGE_UNVERIFIED'\n          echo 'BEETLE_PROVIDER_CALLS=0'\n\n      - name: Validate and merge optional model choice\n        run: |\n          python tools/demiurge_beetle_director.py \\\n            --directives beetle/DEMIURGE_BEETLE_DIRECTIVES.json \\\n            --status scout_swarm/state/SCOUT_SWARM_STATUS-v1.json \\\n            --desires beetle/JANUS_DESIRES.json \\\n            --core-bridge beetle/ESSENCE_CORE_BRIDGE.json \\\n            --model-output beetle/janus-model-choice.out \\\n            --out beetle/LIVE_PRIORITIES.json\n\n      - name: Persist only bounded live priorities\n        shell: bash\n        run: |\n          set -euo pipefail\n          git config user.name 'janus-demiurge-beetle-director'\n          git config user.email 'janus-demiurge-beetle-director@users.noreply.github.com'\n          base=\"$(git rev-parse HEAD)\"\n          out=beetle/LIVE_PRIORITIES.json\n          git add -f -- \"$out\"\n          git diff --cached --quiet && exit 0\n          git commit -m \"Demiurge: refresh Beetle discovery priorities\"\n          wanted=\"$(git rev-parse \"HEAD:$out\")\"\n          inputs=(.github/workflows/janus-beetle-director.yml tools/demiurge_beetle_director.py tools/essence_beetle_core_bridge.py beetle/DEMIURGE_BEETLE_DIRECTIVES.json beetle/JANUS_DESIRES.json beetle/ESSENCE_CORE_BRIDGE.json scout_swarm/state/SCOUT_SWARM_STATUS-v1.json)\n          for attempt in 1 2; do\n            git fetch --no-tags origin main\n            remote=\"$(git rev-parse FETCH_HEAD)\"\n            if ! git diff --quiet \"$base\" \"$remote\" -- \"${inputs[@]}\"; then\n              echo 'HOLD_BEETLE_INPUT_DRIFT'; exit 1\n            fi\n            if [ \"$(git rev-parse \"$remote:$out\" 2>/dev/null || true)\" = \"$wanted\" ]; then\n              echo 'BEETLE_OUTPUT_EXACT_READBACK'; exit 0\n            fi\n            if ! git diff --quiet \"$base\" \"$remote\" -- \"$out\"; then\n              echo 'HOLD_BEETLE_COMPETING_OUTPUT'; exit 1\n            fi\n            git rebase \"$remote\"\n            test \"$(git rev-parse \"HEAD:$out\")\" = \"$wanted\"\n            if git push origin HEAD:main; then\n              git fetch --no-tags origin main\n              test \"$(git rev-parse \"FETCH_HEAD:$out\")\" = \"$wanted\"\n              echo 'BEETLE_OUTPUT_EXACT_READBACK'; exit 0\n            fi\n            git fetch --no-tags origin main\n            newer=\"$(git rev-parse FETCH_HEAD)\"\n            if [ \"$newer\" = \"$remote\" ]; then\n              echo 'HOLD_BEETLE_NON_RACE_PUSH_FAILURE'; exit 1\n            fi\n          done\n          echo 'HOLD_BEETLE_BOUNDED_RACE_EXHAUSTED'\n          exit 1\n\n      - name: Upload bounded director diagnostics\n        if: always()\n        uses: actions/upload-artifact@v4\n        with:\n          name: janus-beetle-director-${{ github.run_id }}\n          path: |\n            beetle/LIVE_PRIORITIES.json\n            beetle/JANUS_DESIRES.json\n            beetle/janus-model-choice.out\n          if-no-files-found: warn\n          retention-days: 7\n",
+    "rollback": "Restore exact previous workflow blob only after reviewing KEY policy; do not restore an unadmitted provider invocation merely to roll back persistence.",
+    "existing_workflow_only": true,
+    "source_input_drift_hold": true,
+    "competing_output_hold": true,
+    "non_race_failure_hold": true,
+    "attempts": 2,
+    "force_push": false,
+    "external_provider_calls": 0,
+    "expected_write_path": "beetle/LIVE_PRIORITIES.json",
+    "acceptance": [
+      "Recheck no active critical writer and source blob immediately before applying to main.",
+      "Existing workflow on public repo: real source priority computation; no external provider; exact remote blob readback.",
+      "Existing regression checks and actual failed push behavior verified without manufacturing a live collision or duplicate run.",
+      "If source drift or another writer updated priorities, retain HOLD, never overwrite newer output. No claim of global single writer or closed learning."
+    ]
+  },
+  "limits": {
+    "applied": false,
+    "tested_on_runner": false,
+    "demiurge_commits": 0,
+    "new_workflows": 0,
+    "weights_changed": false,
+    "automation_changed": false
+  }
+}
