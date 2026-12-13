@@ -1,0 +1,26 @@
+{
+  "schema": "janus.priority_recovery.r4.ci_correction",
+  "date_kyiv": "2026-12-13",
+  "parent": "data/JANUS-PRIORITY-HERITAGE-RECOVERY-R4-2026-12-13.json",
+  "status": "CI_COLLECTION_FAILED__SCOPED_FIX_PREPARED",
+  "run": 49127874908,
+  "jobs": [
+    151123803019,
+    151123803305,
+    151123803385
+  ],
+  "reason": "ModuleNotFoundError numpy: legacy package __init__ imports unrelated world module. Restoration CI deliberately installs pytest only. Test body never executed.",
+  "correction": {
+    "path": "tests/test_monkey_patcher_legacy_custody.py",
+    "expected_blob": "7e28c6175ce954a06a9b5ebed326a86c0d658b39",
+    "content": "\"\"\"Regression controls for historical custody; not real historical evidence.\"\"\"\nimport base64\nimport hashlib\nimport json\nimport pytest\n# The restoration lane deliberately has only stdlib + pytest.  Exercise the\n# exact facade file without importing the unrelated full Genesis simulation.\nfrom importlib.util import spec_from_file_location, module_from_spec\nfrom pathlib import Path\n_spec = spec_from_file_location(\"janus_legacy_monkey_custody\", Path(__file__).resolve().parents[1]/\"janus_genesis\"/\"monkey_patcher.py\")\nassert _spec is not None and _spec.loader is not None\nlegacy = module_from_spec(_spec)\n_spec.loader.exec_module(legacy)\nfrom restored import monkey_patcher_r2_reviewed as reviewed\n\ndef test_original_abi_history_is_loaded_but_not_ranked(tmp_path, monkeypatch):\n    path=tmp_path/\"patch_history.json\"\n    raw=b'{\"cache_results_old\":{\"attempts\":10,\"successes\":10,\"total_improvement\":3}}\\n'\n    path.write_bytes(raw)\n    monkeypatch.setattr(legacy,\"PATCH_HISTORY_FILE\",str(path))\n    m=legacy.MonkeyPatcher(None,None,None)\n    assert isinstance(m,reviewed.MonkeyPatcher)\n    assert m.legacy_history_status==\"QUARANTINED_NOT_ADMITTED\"\n    state=m.save_state()\n    h=hashlib.sha256(raw).hexdigest()\n    assert base64.b64decode(state[\"legacy_custody\"][\"records\"][h][\"raw_b64\"])==raw\n    assert m.patch_history=={} and dict(m.patch_scores)=={}\n    assert all(p.apply(None) is False and p.revert(None) is False for p in m.available_patches)\n    assert m.patch_module(None) is False\n    assert path.read_bytes()==raw\n\ndef test_roundtrip_and_unattested_state_quarantine(tmp_path,monkeypatch):\n    monkeypatch.setattr(legacy,\"PATCH_HISTORY_FILE\",str(tmp_path/\"absent.json\"))\n    m=legacy.MonkeyPatcher(None)\n    m.load_state({\"patch_history\":{\"r23_candidate_trials\":{\"injected\":[{}]}},\n                  \"patch_scores\":{\"injected\":1}})\n    assert m.patch_history=={} and not m.patch_scores\n    state=m.save_state()\n    n=legacy.MonkeyPatcher(None)\n    n.load_state(state)\n    assert n.save_state()==state\n    assert n.select_candidate(lambda: pytest.fail(\"UNVERIFIED_HISTORY_USED\"))[\"status\"]==\"HOLD\"\n\ndef test_tampered_evidence_fails_atomically(tmp_path,monkeypatch):\n    monkeypatch.setattr(legacy,\"PATCH_HISTORY_FILE\",str(tmp_path/\"absent.json\"))\n    m=legacy.MonkeyPatcher(None)\n    m.load_state({\"patch_history\":{\"old\":1}})\n    state=m.save_state()\n    key=next(iter(state[\"legacy_custody\"][\"records\"]))\n    state[\"legacy_custody\"][\"records\"][key][\"raw_b64\"]=\"e30=\"\n    before=m.save_state()\n    with pytest.raises(ValueError):\n        m.load_state(state)\n    assert m.save_state()==before\n\n@pytest.mark.parametrize(\"raw\",[b'{\"duplicate\":1,\"duplicate\":2}',b'{\"x\":NaN}',b'not-json'])\ndef test_corrupt_history_is_never_overwritten(tmp_path,monkeypatch,raw):\n    path=tmp_path/\"patch_history.json\"\n    path.write_bytes(raw)\n    monkeypatch.setattr(legacy,\"PATCH_HISTORY_FILE\",str(path))\n    m=legacy.MonkeyPatcher(None)\n    assert m.legacy_history_status==\"HOLD_INVALID_OR_UNREADABLE\"\n    assert not m.legacy_evidence and path.read_bytes()==raw\n",
+    "scope": "Test exact facade source via isolated import, no new dependency or package runtime changes. This is unit ABI and custody test, not full Genesis package startup."
+  },
+  "blocker": {
+    "run": 49128084724,
+    "status": "in_progress",
+    "rule": "do not alter main during current CONDUCTOR or dependent critical writer"
+  },
+  "authority": false,
+  "gs_delta": 0
+}
