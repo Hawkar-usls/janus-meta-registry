@@ -1,0 +1,51 @@
+{
+  "schema": "janus.anti_stub.r3.failure_and_prepared_cursor_correction.v1",
+  "date": "2026-12-13",
+  "status": "ACTUAL_R3_EXAM_FAILED__SCOPED_CURSOR_CORRECTION_PREPARED_NOT_APPLIED",
+  "run": 49130541079,
+  "artifact": {
+    "id": 16682714844,
+    "sha256": "06d7a933a226cb5d513470ca34c563dd7d1aad49c4147a5c67511530ef4a4678",
+    "entries": [
+      "runtime/ANTI_STUB_STEP.json"
+    ],
+    "receipt": {
+      "run_id": "49130541079",
+      "source_commit": "a42ca7edc1964ca7dfc0c433b47dd4452a063f7f",
+      "exit_code": 1,
+      "status": "FAIL_EXAM_OR_QUEUE",
+      "repair_proven": false
+    }
+  },
+  "failure_reason": "ANTI-STUB detailed logs unavailable while conduct is active; do not assume exact cause",
+  "restoration_ci": {
+    "run": 49130469130,
+    "job": 151132113570,
+    "error": "ModuleNotFoundError: No module named 'numpy'",
+    "historical_fix": "data/JANUS-PRIORITY-HERITAGE-RECOVERY-R4-CI-CORRECTION-2026-12-13.json",
+    "expected_blob": "7e28c6175ce954a06a9b5ebed326a86c0d658b39"
+  },
+  "cursor_correction": {
+    "path": "tools/conductor_anti_stub_federation.py",
+    "expected_blob": "0c0877db902944da65ecaba7cef0e3c8f93ef067",
+    "content": "\"\"\"One source-pinned ANTI-STUB intake across canonical JANUS organs.\nUses existing CONDUCTOR manifest/GET membrane; no external source execution.\nHistorical AUTONOMY LOOP: freeze source, bounded work, persistent continuation.\n\"\"\"\nimport base64\nimport hashlib\nimport json\nimport re\nfrom concurrent.futures import ThreadPoolExecutor\nfrom pathlib import PurePosixPath\nfrom urllib.parse import quote\nfrom tools.conductor_organism_observation import read_manifest, gh_read, REPO, SHA\nfrom tools.beacon_external_receiver import seal\n\nMAX_BYTES = 180000\nROOT_REPO = \"Hawkar-usls/Janus-Demiurge\"\n\ndef git_blob(raw):\n    return hashlib.sha1(b\"blob \"+str(len(raw)).encode()+bytes([0])+raw).hexdigest()\n\ndef scan(patcher, previous=None, read=gh_read):\n    manifest, manifest_commit, manifest_sha = read_manifest(read)\n    old = (previous or {}).get(\"federation\",{}).get(\"organs\",{})\n    def one(item):\n        key, member = item\n        repo = member.get(\"repo\")\n        if not isinstance(repo,str) or not REPO.fullmatch(repo) or member.get(\"class\") == \"PRIVATE_GATED\":\n            return key, {\"status\":\"HOLD_PRIVATE_OR_UNRESOLVED\"}, []\n        if repo == ROOT_REPO:\n            return key, {\"repository\":repo,\"status\":\"LOCAL_FIXED_SCOPE\"}, []\n        prior = old.get(key,{})\n        meta = read(\"repos/\"+repo+\"/commits/main\")\n        head = (meta or {}).get(\"sha\") if isinstance(meta,dict) else None\n        if not isinstance(head,str) or not SHA.fullmatch(head):\n            return key, {\"repository\":repo,\"status\":\"HOLD_HEAD\",\"cursor\":prior.get(\"cursor\",\"\")}, []\n        tree = read(\"repos/\"+repo+\"/git/trees/\"+head+\"?recursive=1\")\n        if not isinstance(tree,dict) or not isinstance(tree.get(\"tree\"),list):\n            return key, {\"repository\":repo,\"status\":\"HOLD_TREE\",\"cursor\":prior.get(\"cursor\",\"\")}, []\n        paths=[]\n        for row in tree[\"tree\"]:\n            p=row.get(\"path\",\"\")\n            if (not isinstance(p,str) or not re.fullmatch(r\"[A-Za-z0-9_./-]+\\.py\",p)\n                    or \"..\" in PurePosixPath(p).parts or p.startswith(\"/\")\n                    or row.get(\"type\")!=\"blob\" or row.get(\"mode\")!=\"100644\"\n                    or type(row.get(\"size\")) is not int or not 0<row[\"size\"]<=MAX_BYTES\n                    or not SHA.fullmatch(str(row.get(\"sha\",\"\")))\n                    or any(part in {\"tests\",\"fixtures\",\"archaeology\",\"vendor\",\"node_modules\",\"venv\",\"__pycache__\",\"ancestry\"} for part in PurePosixPath(p).parts)\n                    or PurePosixPath(p).name.startswith(\"test_\")):\n                continue\n            paths.append(row)\n        paths.sort(key=lambda r:r[\"path\"])\n        if not paths:\n            return key, {\"repository\":repo,\"commit\":head,\"status\":\"HOLD_NO_ELIGIBLE_PYTHON\",\"tree_truncated\":tree.get(\"truncated\")}, []\n        cursor=prior.get(\"cursor\",\"\")\n        row=next((x for x in paths if x[\"path\"]>cursor),paths[0])\n        p=row[\"path\"]\n        info={\"repository\":repo,\"commit\":head,\"cursor\":cursor,\"attempted_path\":p,\"eligible_visible\":len(paths),\"tree_truncated\":tree.get(\"truncated\"),\"status\":\"HOLD_SOURCE\"}\n        obj=read(\"repos/\"+repo+\"/contents/\"+quote(p,safe=\"/\")+\"?ref=\"+head)\n        try:\n            if not isinstance(obj,dict) or obj.get(\"encoding\")!=\"base64\" or obj.get(\"path\")!=p or obj.get(\"sha\")!=row[\"sha\"]:\n                raise ValueError(\"BLOB_METADATA\")\n            raw=base64.b64decode(\"\".join(obj[\"content\"].split()),validate=True)\n            if len(raw)!=row[\"size\"] or git_blob(raw)!=row[\"sha\"]:\n                raise ValueError(\"BLOB_BYTES\")\n            d=patcher.inspect_anti_stub(path=p,source_bytes=raw)\n            d=seal({**{k:v for k,v in d.items() if k!=\"sha256\"},\"repository\":repo,\n                    \"source_commit\":head,\"source_git_blob\":row[\"sha\"]})\n            info.update(status=\"SOURCE_SCANNED\",cursor=p,source_blob=row[\"sha\"],suspects=len(d[\"findings\"]))\n            return key,info,[d]\n        except (ValueError,KeyError,TypeError,RecursionError):\n            return key,info,[]\n    with ThreadPoolExecutor(max_workers=6) as pool:\n        results=list(pool.map(one,sorted(manifest[\"members\"].items())))\n    return {\"manifest_commit\":manifest_commit,\"manifest_sha256\":manifest_sha,\n            \"organs\":{key:info for key,info,_ in results},\n            \"coverage\":\"ONE_ROTATING_ELIGIBLE_PYTHON_FILE_PER_PUBLIC_REMOTE_ORGAN_PER_CYCLE\",\n            \"complete\":False},[d for _,_,rows in results for d in rows]\n",
+    "scope": "advance cursor only after verified source bytes and diagnostic; record attempted_path separately; repeated unavailable source can block that organ, so add bounded retry-debt/fairness after testing; no execution authority"
+  },
+  "acceptance": [
+    "failed source read preserves last successful cursor",
+    "next run retries same path",
+    "successful verified read advances cursor",
+    "all other organs continue",
+    "truncated tree remains incomplete",
+    "unit transport controls not capability evidence",
+    "real CONDUCTOR receipt must include diagnosis and queue"
+  ],
+  "active_writers": [
+    49130541079,
+    49131241676
+  ],
+  "decision": "Do not alter main until current CONDUCTOR and Native Model are terminal; recheck exact source and use one atomic commit with tests. Existing temporary INDUS recovery automation handles safe window.",
+  "verified_repairs": 0,
+  "gradient_updates": 0,
+  "gs_delta": 0
+}
