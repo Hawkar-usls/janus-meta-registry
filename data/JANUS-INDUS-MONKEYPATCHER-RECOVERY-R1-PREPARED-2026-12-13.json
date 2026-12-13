@@ -1,0 +1,72 @@
+{
+  "schema": "janus.indus.monkeypatcher.recovery.r1.prepared",
+  "date_kyiv": "2026-12-13",
+  "status": "PREPARED_NOT_APPLIED__ACTIVE_CONDUCTOR_PROTECTED",
+  "source": {
+    "legacy": {
+      "repo": "Hawkar-usls/Janus-Demiurge",
+      "path": "janus_genesis/monkey_patcher.py",
+      "blob": "610caced9544e5242890cf0d5db5a4b161183527"
+    },
+    "reviewed": {
+      "repo": "Hawkar-usls/Janus-Demiurge",
+      "path": "restored/monkey_patcher_r2_reviewed.py",
+      "blob": "3ca93604b92819e5107e12e8e6735787b9249899"
+    },
+    "indus": {
+      "repo": "Hawkar-usls/Demi_Head",
+      "path": "probes/indus_repair_candidate.py",
+      "blob": "c533c37cf0a8d7e7bbfcd924d97c33c70fcc5fb9"
+    },
+    "native_intake": {
+      "repo": "Hawkar-usls/Janus-Demiurge",
+      "path": "demiurge/conductor/state/RUBICON_ORGANIC_FAILURE_R13C.json",
+      "blob": "5854a49b5e1054eab25d826c27becfe85c02b06d",
+      "seal": "88d6d66aaba9bf9f1546943c2db005f9fa710974153da088bc15d40a98a1e009",
+      "run": "49111581532",
+      "status": "HOLD_NEW_TARGET_NOT_ADMITTED"
+    }
+  },
+  "historical": "Standalone mod_indus.py exact bytes unavailable; embedded _send_to_indus recovered; use reviewed original Demi_Head builder, not reaper authority.",
+  "observed": {
+    "legacy_noop_stubs": 3,
+    "registry_r2_data_reconciliations_replayed": 2,
+    "new_registry_repairs": 0,
+    "live_code_repairs": 0
+  },
+  "prepared_payloads": {
+    "preferred_abi_facade": {
+      "path": "janus_genesis/monkey_patcher.py",
+      "expected_old_blob": "610caced9544e5242890cf0d5db5a4b161183527",
+      "content": "\"\"\"Historical public ABI backed by the reviewed MonkeyPatcher R2.\nNo unimplemented patch may report success. Legacy history is evidence only.\nThe original file remains in Git history; existing history files are not deleted.\n\"\"\"\nfrom restored.monkey_patcher_r2_reviewed import (\n    MonkeyPatcher, BasePatch, OptimizeLoopPatch, CacheResultsPatch,\n    ReduceComplexityPatch, PATCH_HISTORY_FILE, TEST_TIMEOUT, MAX_PATCH_TRIALS,\n)\n",
+      "scope": "Use existing reviewed class, keep old historical files untouched, explicit probation only. Check legacy state migration and import compatibility before apply."
+    },
+    "indus_original": {
+      "path": "restored/indus_repair_candidate.py",
+      "source_blob": "c533c37cf0a8d7e7bbfcd924d97c33c70fcc5fb9",
+      "content": "from __future__ import annotations\nimport hashlib, json\nfrom typing import Any\n\nSCHEMA=\"janus.indus.repair_candidate.v1\"\n\ndef _canon(value:Any)->bytes:\n    return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(\",\",\":\")).encode(\"utf-8\")\n\ndef _is_sha(value:Any)->bool:\n    return isinstance(value,str) and len(value)==64 and all(c in \"0123456789abcdefABCDEF\" for c in value)\n\ndef build(*, module_key:str, source_sha256:str, failure_receipt_sha256:str, reason:str, target_path:str|None=None)->dict[str,Any]:\n    findings=[]\n    key=str(module_key or \"\").strip().casefold()\n    why=\" \".join(str(reason or \"\").split())\n    if not key or \"/\" in key or \"\\\\\" in key: findings.append(\"INVALID_MODULE_KEY\")\n    if not _is_sha(source_sha256): findings.append(\"INVALID_SOURCE_SHA256\")\n    if not _is_sha(failure_receipt_sha256): findings.append(\"INVALID_FAILURE_RECEIPT_SHA256\")\n    if not why: findings.append(\"MISSING_REASON\")\n    if target_path is not None and not str(target_path).strip(): findings.append(\"INVALID_TARGET_PATH\")\n    body={\n      \"schema\":SCHEMA,\n      \"status\":\"REPAIR_CANDIDATE\" if not findings else \"HOLD\",\n      \"findings\":findings,\n      \"module_key\":key,\n      \"source_sha256\":source_sha256,\n      \"failure_receipt_sha256\":failure_receipt_sha256,\n      \"reason\":why,\n      \"reason_sha256\":hashlib.sha256(why.encode(\"utf-8\")).hexdigest(),\n      \"target_path\":target_path,\n      \"requested_action\":\"DIAGNOSE_AND_PROPOSE_REPAIR\",\n      \"authority\":{\n        \"deletes_module\":False,\n        \"kills_service\":False,\n        \"edits_source\":False,\n        \"runs_candidate\":False,\n        \"reloads_module\":False,\n        \"writes_target\":False\n      },\n      \"next_gates\":[\"AUDITOR\",\"EXTERNAL_TEST_RECEIPT\",\"PATCH_PROPOSAL_EVALUATOR\",\"SOVEREIGN_LOCK\",\"NEXUS_PROBATION\"],\n      \"laws\":[\n        \"INDUS_REPAIR_JOB_NE_KILL_ORDER\",\n        \"FAILURE_RECEIPT_MUST_BIND_REPAIR_REQUEST\",\n        \"REPAIR_CANDIDATE_NE_PATCH_APPLICATION\"\n      ]\n    }\n    body[\"repair_candidate_sha256\"]=hashlib.sha256(_canon(body)).hexdigest()\n    return body\n",
+      "scope": "Exact original source copy candidate, not installed."
+    },
+    "indus_native_adapter": {
+      "path": "tools/conductor_indus_monkey_repair_r1.py",
+      "content": "\"\"\"Candidate integration: bind the actual INDUS builder to a sealed native diagnosis.\nRead-only, no execution or application authority. Run only after source pin validation.\n\"\"\"\nimport hashlib,json\nfrom pathlib import Path\nfrom janus_model.extensions.temporal_address import verified\nfrom restored.indus_repair_candidate import build\n\ndef prepare(root=Path(\".\")):\n    source=root/\"janus_genesis/monkey_patcher.py\"\n    intake=root/\"demiurge/conductor/state/RUBICON_ORGANIC_FAILURE_R13C.json\"\n    receipt=json.loads(intake.read_bytes())\n    if not verified(receipt) or receipt.get(\"production_authority\") is not False:\n        raise ValueError(\"RUBICON_RECEIPT\")\n    if receipt.get(\"organs\",{}).get(\"MonkeyPatcher\")!=\"HOLD_NEW_TARGET_NOT_ADMITTED\":\n        raise ValueError(\"TARGET_DIAGNOSIS_NOT_BOUND\")\n    raw=source.read_bytes()\n    blob=hashlib.sha1(b\"blob \"+str(len(raw)).encode()+b\"\\0\"+raw).hexdigest()\n    if blob!=\"610caced9544e5242890cf0d5db5a4b161183527\":\n        raise ValueError(\"LEGACY_TARGET_CHANGED\")\n    return build(module_key=\"monkey_patcher\",source_sha256=hashlib.sha256(raw).hexdigest(),\n        failure_receipt_sha256=receipt[\"sha256\"],\n        reason=\"Static audit: legacy optimization methods return success without a functional change; native RUBICON repair target remains HOLD. Propose reviewed R2 compatibility route.\",\n        target_path=\"janus_genesis/monkey_patcher.py\")\n",
+      "scope": "Build original repair request before changing legacy source; no production execution. Requires fresh sealed RUBICON receipt."
+    }
+  },
+  "exam": {
+    "required": [
+      "Verify source blobs and canonical receipt hashes; bind current target to INDUS.",
+      "Run original INDUS tests; verify no patch/kill/delete authority.",
+      "Verify facade imports, constructor and save/load state compatibility; preserve old history as unqualified evidence.",
+      "Use actual EventBus and ModuleIntegrator source, reviewed R2 exact-source probation, before/after behavior and exact rollback.",
+      "Separate repair candidate from independent SNAP/MAAT approval; do not auto-promote.",
+      "Persist result and negative evidence in NIMB/RIVER; actual donor/consumer acknowledgment and subsequent real task required for closed loop."
+    ],
+    "runtime": "NOT_RUN"
+  },
+  "active_run": "49112732805",
+  "decision": "No changes to DEMIURGE main or running workflow until terminal state; user previously explicitly requested no interruption. Only this separate Meta Registry preparation saved.",
+  "authority": false,
+  "gradient_updates_new": 0,
+  "gs_delta": 0
+}
