@@ -1,0 +1,47 @@
+{
+  "schema": "janus.arcus.interior.selectivus.r1.protocol",
+  "date": "2026-12-13",
+  "status": "FROZEN_BEFORE_HISTORICAL_REPLAY",
+  "parents": [
+    {
+      "path": "data/JANUS-ARCUS-CONTEXTUS-R1-RESULT-2026-12-13.json",
+      "blob": "e9c35af23ddc31ca1cfc2b7624afade3225e94bc"
+    }
+  ],
+  "native": {
+    "repo": "Hawkar-usls/Janus-Demiurge",
+    "observer": "tools/conductor_resource_sense_r83a.py",
+    "observer_blob": "9cabfe3ea63ac5ad20b14e888f8f2a0219895eac",
+    "scout": "tools/conductor_resource_scouts_r85a.py",
+    "scout_blob": "db0132e0933526b0afb1b29ab574868520ad9a39"
+  },
+  "runs": [
+    "49084642195",
+    "49087892249",
+    "49088839145",
+    "49092770989",
+    "49093804634",
+    "49095045367",
+    "49095328043",
+    "49097352252",
+    "49098313925"
+  ],
+  "scope": "Nine latest listed durable R83 receipts, retrospective. One receipt (49097352252) inspected before freeze, not independent holdout. No new measurements or training. Only valid native realized forecast pairs, matched exact forecast stamps, same-run monotonic order, exact matching native horizon class, no cross-run sharing. No future row used in selection.",
+  "target": "Next measured CPU utilization and available RAM fraction from existing R85 prequential records; actual guest telemetry, not individual SCOUT agent resource usage or knowledge exchange.",
+  "features": "At forecast source row derive current CPU/RAM from native features (previous and current ticks, available RAM/capacity), pressure CPU/100 and memory/100, quota/16 capped, load/4 capped. Verify source vector CPU/RAM against native persistence and predicted against source forecast. Use only earlier realized transitions, including previous realization at same forecast row (native learn before new forecast). Unknown or invalid row excluded with reason. No calibration of clocks between runs required.",
+  "arms": {
+    "PERSISTENCE": "native persistence",
+    "NATIVE_ABSOLUTE": "recorded native forecast",
+    "NATIVE_RESIDUAL": "recorded native residual forecast if present; require for common paired evaluation",
+    "MEAN_DELTA": "median earlier realized deltas same horizon, min 3 else persistence",
+    "STATE": "3NN prior deltas by mean squared distance of CPU/RAM current levels",
+    "PRESSURE": "3NN by CPU PSI, RAM PSI, quota, load",
+    "FULL": "3NN using all six features",
+    "SELECTIVUS": "per target and horizon choose among PERSISTENCE,MEAN_DELTA,STATE,PRESSURE,FULL by mean absolute error on prior scored forecasts in same run and horizon, minimum 3 prior errors else persistence; tie fixed listed order"
+  },
+  "estimator": "All corrections added to persistence and clipped [0,1]. All arms use identical eligible historical rows; min 3 same horizon else persistence; 3NN tie latest realized stamp then source stamp. Score all valid matched rows including cold start. No neural fitting.",
+  "metrics": "MAE per target and run, total and macro run MAE; count, selected arm counts, paired win/tie/loss against persistence; historical native step count separate, new updates zero. Compare with native and persistence, no statistical superiority claim.",
+  "gate": "No admission without new independently examined causal runs and actual measured CPU/RAM overhead; no claim of individual agent telemetry or exchange usefulness. Read-only production; GS0.",
+  "authority": false,
+  "gs_delta": 0
+}
