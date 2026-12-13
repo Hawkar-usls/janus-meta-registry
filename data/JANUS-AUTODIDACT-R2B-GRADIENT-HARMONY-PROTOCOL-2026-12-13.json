@@ -1,0 +1,41 @@
+{
+  "schema": "janus.autodidact.r2b.gradient_harmony.protocol.v1",
+  "date": "2026-12-13",
+  "prior_run": 49162767596,
+  "prior_observation": "data/JANUS-AUTODIDACT-R2A-COMBINED-LEARNING-RESULT-2026-12-13.json",
+  "reference": "https://arxiv.org/abs/2001.06782",
+  "hypothesis": "Negative gradient dot products between answer, source-derived explanation, order consistency and replay may contribute to R2A degradation; measure before attributing causality.",
+  "arms": [
+    "FIXED_SUM",
+    "PCGRAD_FIXED",
+    "PCGRAD_ADAPTIVE"
+  ],
+  "loss_weights": [
+    1,
+    0.2,
+    0.1,
+    0.1
+  ],
+  "adaptive_rule": "For auxiliary objectives only, multiplier clip(norm(answer weighted gradient)/norm(aux weighted gradient),0.25,1.0); zero norm multiplier 1. No evaluation feedback. Not GradNorm.",
+  "projection": "Per objective, seeded shuffled projection against original other weighted gradients when dot product negative; sum projected vectors, common norm clipping and AdamW. Compare fixed weighted raw sum.",
+  "budget": {
+    "steps_per_arm": 8,
+    "total_updates": 24,
+    "lr": 0.000015,
+    "seed": 1337
+  },
+  "measurement": [
+    "raw pairwise cosine and gradient norms",
+    "number of negative pairs and actual projections",
+    "auxiliary multipliers",
+    "final update norm, wall time, parameter hash",
+    "direct/strict and per-class heldout accuracy",
+    "original MAAT protected losses",
+    "exact reload prediction equality"
+  ],
+  "scope": "Same source-bound historical split and inherited parent as R2A; same corpus within run, KEYMASTER source heads may differ from R2A. No teacher requalification, no donor distillation, no fresh independent exam, no authority or production mutation.",
+  "success": "Strict improvement vs fixed sum and parent with MAAT pass; diagnostic only, not promotion.",
+  "parent": "2056952afbb3d160eab8cf9eec5e5c84ceefbe57adeb1640d98e59ff7f7f6084",
+  "authority": false,
+  "gs_delta": 0
+}
