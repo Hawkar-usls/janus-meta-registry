@@ -1,0 +1,41 @@
+{
+  "schema": "janus.champion_league.bidirectional.r1.protocol",
+  "date_kyiv": "2026-12-13",
+  "status": "FROZEN_DEVELOPMENT_PILOT_BEFORE_G3_RESULT",
+  "heritage": {
+    "atlas": "data/JANUS-OLDPVP-SNG-JGPT-LEARNING-HERITAGE-ATLAS-R2-2026-12-13.json",
+    "commit": "80c2b1eb525a1164759ac6834bef6ca7374ec787",
+    "blob": "c46a793b838dabb92840b987edb53c8bdeba0c00"
+  },
+  "prerequisites": {
+    "g3_report": "existing sealed G3 benchmark report, exact G2 lineage, both agents locally eligible, 84 steps each, cross-run producer != consumer",
+    "champion": "2056952afbb3d160eab8cf9eec5e5c84ceefbe57adeb1640d98e59ff7f7f6084",
+    "data": "original R12 G3 pinned actual repo corpora; existing exposed validation only, not S10",
+    "preserve": "G3 archive untouched; no production changes; champion checkpoint contains weights only, so all champion arms start same fresh AdamW; agent arms exact AdamW/RNG restore"
+  },
+  "experiment": {
+    "recipients": [
+      "SCOUT_HRAIN_02",
+      "SCOUT_GENESIS_17",
+      "CHAMPION"
+    ],
+    "teacher": "champion teaches individual agents; agent corresponding to source domain teaches champion; frozen before training",
+    "arms": [
+      "OWN",
+      "UNFILTERED_DONOR",
+      "SELECTIVE_DONOR"
+    ],
+    "steps_per_arm": 4,
+    "max_optimizer_updates": 36,
+    "lr": 0.0000075,
+    "dose": 0.05,
+    "train_batches": "draw 8 real batches per recipient, select 4 largest measured frozen parent CE with stable tie index; restore batch RNG to after all 8 draws in every arm; champion alternates domains in candidate bank, both domains must appear in selected set; otherwise HOLD before training",
+    "mask": "frozen parent token NLL minus donor token NLL > 0.1, training labels only; SELECTIVE additionally requires positive current supervised/transfer gradient dot; else own",
+    "budget": "one attempt per exact G3 and champion; 3 selective candidate archives <=8 MiB each; no new scheduler/runner; 25 minute cap",
+    "evaluation": "same R53 held sets and seeds, all domains and anchor; target=own domain for agent, equal mean domains for champion. Every protected metric <= parent*1.0005 and target < parent*.9995; selective target must beat both control arms by .05%, have at least one actual donor step; native numerical guard applies to all arms, production MAAT still separate.",
+    "accounting": "Record plan before training, unique operation IDs, actual update counts and trace, process CPU training per arm and shared donor prep. Record all rejected arms and measured paired regret in immutable failure/experience receipt; selective candidate full state including optimizer/RNG readback, not admitted. No claim equal total compute; log overhead.",
+    "closure": "RIVER receipt for future consumption; no automatic priority adaptation; actual donor feedback consumption, authorized RESEED, prospective independent new ability, champion promotion and next-generation skill re-exam remain HOLD."
+  },
+  "authority": false,
+  "gs_delta": 0
+}
