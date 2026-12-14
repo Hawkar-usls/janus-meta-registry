@@ -1,0 +1,91 @@
+{
+  "schema": "janus.atlas.r9.gradient.adaptation.r1",
+  "date": "2026-12-14",
+  "priority": "P0_SELF_LEARNING_RETENTION",
+  "status": "TWO_ALGORITHM_ADAPTATIONS_MAIN__MATCHED_EXECUTION_UNCONFIRMED",
+  "before": {
+    "commit": "f8c7f0bed28ea6b6d1aec90f746c8bb627eb9fcc",
+    "path": "data/JANUS-ATLAS-BEFORE-WAVE-R9-2026-12-14.json",
+    "blob": "19c172e6e7d72e77b67e3e1ea4e132426481f3e6"
+  },
+  "atlas": {
+    "commit": "08ffbc62726c27f1761118e2588b4c79cb164161",
+    "path": "data/JANUS-EXTERNAL-EVOLUTION-ATLAS-R9-2026-12-14.json",
+    "blob": "1e59c6bb05f0217013c3e61e43a125850b90370a"
+  },
+  "implementation": {
+    "repo": "Hawkar-usls/Janus-Demiurge",
+    "path": "tools/native_causal_gradient_r60.py",
+    "commit": "d609d5bc3650ce0b912e7f8e3d09b6ccd7ed6308",
+    "blob": "e92fa2cf2a17953955477d2d7a247bafbd8d63bf",
+    "readback_exact": true,
+    "methods": [
+      "A-GEM global projection against train-only reference memory gradient",
+      "PCGrad symmetric two-objective global projection with mean aggregation to match replay scale"
+    ],
+    "historical_native_projection": "per layer, not same algorithm",
+    "workflow": {
+      "path": ".github/workflows/native-causal-gradient-r60.yml",
+      "commit": "d5157cfc0baeecd85652ba5e2edb27d1e148afed",
+      "blob": "21a1d25e39be796633d5687580bcfc38d337cb2d",
+      "existing": true,
+      "trigger": "push commit marker ATLAS R9 gradient exam",
+      "concurrency": "janus-main-state-writers-r1; queue max; cancel-in-progress false",
+      "run_observed": false
+    }
+  },
+  "experiment": {
+    "arms": [
+      "NEW_ONLY",
+      "REPLAY",
+      "LAYER_PROJECTION",
+      "A_GEM",
+      "PCGRAD_TWO_TASK_MEAN"
+    ],
+    "seeds": [
+      20261303,
+      20261304
+    ],
+    "steps_per_arm": 12,
+    "planned_optimizer_updates": 120,
+    "planned_backward_evaluations": 240,
+    "optimizer": "same inherited damped moments and same LR in all arms, not exact G2 optimizer continuation",
+    "historical_input_binding": "same original R60 checkpoint and train/memory/held hashes; reject mismatches",
+    "output": "janus_model/state/counterfactual-r311i/candidates/48990852779/1/atlas-r9-gradient/",
+    "metrics": [
+      "matched batches",
+      "global gradient conflict and projection residual",
+      "protected losses",
+      "additional loss",
+      "train CPU and wall",
+      "gain versus REPLAY",
+      "gain per CPU",
+      "actual optimizer steps",
+      "exact local archive restoration"
+    ],
+    "prior": {
+      "blob": "551b044ec46aa572c96df8df8638af99357826d9",
+      "historical_updates": 120,
+      "eligible": [
+        "REPLAY"
+      ]
+    },
+    "scope": "new seeds on historical data, no new independent MAAT; gradient projection not proof of AdamW descent or semantic acquisition"
+  },
+  "active_conductor_at_write": 49318647561,
+  "technoviking": "existing resource observer retained, not claimed as per-arm timing source; no change to scheduler",
+  "progress": {
+    "external_catalog": 64,
+    "prior_partially_adapted": 22,
+    "new_implemented_unverified": 2,
+    "confirmed_partial_adaptations": 22,
+    "remaining_without_implementation_or_verified_execution": 42,
+    "other_open_without_this_new_code": 40
+  },
+  "runtime_status": "No run returned by commit workflow lookup at time of check; no CI or gradient execution confirmed. Old pinned artifact or changed active checkpoint may block fail-closed.",
+  "new_gradient_updates": 0,
+  "independent_exam": false,
+  "authority": false,
+  "production_promotion": false,
+  "gs_delta": 0
+}
