@@ -1,0 +1,316 @@
+{
+  "schema": "janus.arcus.aethiopicus.r1",
+  "date": "2026-12-15",
+  "status": "SOURCE_REVIEWED_KNOWLEDGE__DETERMINISTIC_METHOD_SPEC__NEURAL_BENEFIT_UNTESTED",
+  "heritage": [
+    "data/JANUS-ARCUS-CALENDARIUM-R1-2026-12-13.json",
+    "data/JANUS-ARCUS-AXIALIS-CHRONO-DNA-R1-2026-12-13.json",
+    "data/JANUS-ARCUS-OMNIS-AXLE-CHRONOS-R1-2026-12-13.json"
+  ],
+  "claim": {
+    "civil": "Ethiopia uses the Ethiopic solar civil calendar; related Alexandrian calendar tradition also underlies Coptic and Orthodox liturgical reckoning.",
+    "history": "Ancient Egyptian 12x30 plus epagomenal days; Alexandrian leap-day reform; related Coptic and Ethiopic calendars. Era numbering reflects distinct late antique computations of Incarnation, not physical time differences.",
+    "era": "Amete Mihret year 1 begins Julian 0008-08-29, integer JDN 1724221. Amete Alem convention for positive AM years: year+5500; religious chronology, not scientific age of universe.",
+    "clock": "EAT UTC+03:00, no daylight saving. Traditional 12+12 labels use nominal 06:00 and 18:00 boundaries; equal-length hours, not actual variable sunrise times."
+  },
+  "calendar": {
+    "months": [
+      {
+        "index": 1,
+        "name": "Meskerem",
+        "geez": "መስከረም",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 2,
+        "name": "Tikimt",
+        "geez": "ጥቅምት",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 3,
+        "name": "Hidar",
+        "geez": "ኅዳር",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 4,
+        "name": "Tahsas",
+        "geez": "ታኅሣሥ",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 5,
+        "name": "Tir",
+        "geez": "ጥር",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 6,
+        "name": "Yekatit",
+        "geez": "የካቲት",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 7,
+        "name": "Megabit",
+        "geez": "መጋቢት",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 8,
+        "name": "Miyazia",
+        "geez": "ሚያዝያ",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 9,
+        "name": "Ginbot",
+        "geez": "ግንቦት",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 10,
+        "name": "Sene",
+        "geez": "ሰኔ",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 11,
+        "name": "Hamle",
+        "geez": "ሐምሌ",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 12,
+        "name": "Nehase",
+        "geez": "ነሐሴ",
+        "ordinary_days": 30,
+        "leap_days": 30
+      },
+      {
+        "index": 13,
+        "name": "Pagume",
+        "geez": "ጳጉሜን",
+        "ordinary_days": 5,
+        "leap_days": 6
+      }
+    ],
+    "leap": "year % 4 == 3",
+    "year_days": "365 + int(year % 4 == 3)",
+    "mean_year_days": 365.25,
+    "gregorian_mean": 365.2425,
+    "four_year_days": 1461,
+    "solar_weekday_cycle_years": 28,
+    "solar_weekday_cycle_days": 10227,
+    "metonic_years": 19,
+    "metonic_lunations_approx": 235,
+    "computus_years": 532,
+    "computus_days": 194313,
+    "gregorian_400_days": 146097,
+    "ethiopic_400_days": 146100,
+    "century_exception": "None in Ethiopic; September 11/12 shortcut valid for modern 1900-2099 only; use JDN across centuries.",
+    "evangelists": {
+      "0": "John",
+      "1": "Matthew",
+      "2": "Mark",
+      "3": "Luke"
+    }
+  },
+  "algorithm": {
+    "jdn": "1724221 + 365*(y-1) + floor(y/4) + 30*(m-1) + d-1",
+    "gregorian_jdn": "date.toordinal()+1721425 for proleptic Gregorian CE",
+    "inverse": "Find unique y with start(y)<=JDN<start(y+1); n=JDN-start(y); m=floor(n/30)+1; d=n%30+1",
+    "weekday": "(JDN+1)%7; Sunday=0",
+    "traditional_hour24": "(local_hour-6)%24",
+    "traditional_hour12": "((local_hour-6)%12) or 12",
+    "period": "day if 6<=local_hour<18 else night",
+    "inverse_clock": "(hour12%12 + (12 if night else 0) + 6)%24",
+    "boundary": "Civil date uses explicit Gregorian local date at midnight; dawn-relative date is separate derived projection, never silently change civil date. UTC instant immutable."
+  },
+  "bahire_hasab": {
+    "name": "ባሕረ ሐሳብ",
+    "scope": "Arithmetic liturgical computus, not astronomical ephemeris",
+    "amete_alem": "y+5500",
+    "metene_rabiet": "floor((y+5500)/4)",
+    "medeb": "(y+5500)%19",
+    "wenber": "(y+5500-1)%19",
+    "abekte": "11*wenber%30",
+    "metqi": "(19*wenber%30) or 30",
+    "tinte_qemer": "(amete_alem+metene_rabiet)%7; Monday=0",
+    "fasika": "Julian computus for year y+8, converted to JDN; cross-check Bahire Hasab traditional tables; Meeus: a=Y%4,b=Y%7,c=Y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7, month=(d+e+114)//31, day=(d+e+114)%31+1",
+    "offset_from_fasika": {
+      "nineveh": -69,
+      "great_lent": -55,
+      "debre_zeit": -28,
+      "hosanna": -7,
+      "siklet": -2,
+      "fasika": 0,
+      "rikbe_kahnat": 24,
+      "ascension": 39,
+      "pentecost": 49
+    },
+    "fixed_feasts": {
+      "enkutatash": [
+        1,
+        1
+      ],
+      "meskel": [
+        1,
+        17
+      ],
+      "timket": [
+        5,
+        11
+      ],
+      "genna": "Julian December 25; EC Tahsas 28 or 29 depending on leap position"
+    },
+    "example_2019": {
+      "amete_alem": 7519,
+      "medeb": 14,
+      "wenber": 13,
+      "abekte": 23,
+      "metqi": 7,
+      "nineveh": "2027-02-22",
+      "fasika": "2027-05-02",
+      "fasika_ec": [
+        2019,
+        8,
+        24
+      ]
+    }
+  },
+  "regional_context": {
+    "seasons": [
+      [
+        "Tseday",
+        "Sep-Nov"
+      ],
+      [
+        "Bega",
+        "Dec-Feb"
+      ],
+      [
+        "Belg",
+        "Mar-May"
+      ],
+      [
+        "Kiremt",
+        "Jun-Aug"
+      ]
+    ],
+    "limits": "Approximate regional climate seasons; not universal. Borana and other communities have distinct calendars; lunar-stellar calendar not reconstructed or inferred from Ethiopic civil rules."
+  },
+  "representation": {
+    "canonical": "UTC timestamp with offset preserved, JDN date, logical epoch separate",
+    "phases": [
+      "local day seconds/86400",
+      "elapsed Ethiopic year days/year length",
+      "four-year cycle days/1461",
+      "28-year solar-weekday cycle days/10227",
+      "19-year computus year index/19",
+      "532-year computus year index/532",
+      "Pagume flag and residual day"
+    ],
+    "embedding": "sin(2*pi*phase),cos(2*pi*phase); deterministic transform only, no learned information gain assumed.",
+    "hypotheses": [
+      {
+        "id": "PAGUME",
+        "test": "Compare fixed regular work cycle plus explicit bounded reconciliation interval vs equal-budget baseline; preserve deadlines and resource limits."
+      },
+      {
+        "id": "METONICUS",
+        "test": "Compare UTC/Gregorian features vs extra Ethiopic phases on same prospective real outcomes; matched compute and chronological disjoint groups."
+      },
+      {
+        "id": "SOLARIS",
+        "test": "Local solar phase may be derived only with actual location/ephemeris; nominal Ethiopian clock is not sunrise measurement."
+      },
+      {
+        "id": "CHRONO_DNA",
+        "test": "Store multi-calendar projections beside immutable observed timestamps; never overwrite logical genealogy."
+      }
+    ],
+    "falsification": "Reject if no prospective improvement, higher cost without benefit, leakage, or retention regression. Negative result retained. No scheduler or promotion permission."
+  },
+  "verified_reference_examples": [
+    {
+      "gregorian": "2026-09-11",
+      "ethiopic": [
+        2019,
+        1,
+        1
+      ]
+    },
+    {
+      "gregorian": "2026-12-15",
+      "ethiopic": [
+        2019,
+        4,
+        6
+      ]
+    },
+    {
+      "gregorian": "2027-09-11",
+      "ethiopic": [
+        2019,
+        13,
+        6
+      ]
+    },
+    {
+      "gregorian": "2027-09-12",
+      "ethiopic": [
+        2020,
+        1,
+        1
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "url": "https://www.geez.org/Calendars/",
+      "scope": "Beyene-Kudlek conversion, cultural history, software",
+      "note": "Use +365 normalization of offset 1723856 in pseudocode; integer JDN 1724221."
+    },
+    {
+      "url": "https://www.eotc.io/blog/f8cfa6d5e45689ea5491de03",
+      "scope": "era, computus rules and 2019 worked example"
+    },
+    {
+      "url": "https://ethiopiancalendar.info/learn/bahire-hasab",
+      "scope": "Julian computus cross-check and movable feast dates"
+    },
+    {
+      "url": "https://www.eotc-ma.com/post/bahire-hasab-the-ethiopian-calendar",
+      "scope": "church tradition and computus"
+    },
+    {
+      "url": "https://www.ethiopiancalendar.et/about",
+      "scope": "clock labels and leap rule"
+    },
+    {
+      "url": "https://link.springer.com/article/10.1007/s10584-019-02476-9",
+      "scope": "regional Borana indigenous lunar-stellar observations"
+    },
+    {
+      "url": "https://android.googlesource.com/platform/external/icu/+/refs/heads/main/android_icu4j/src/main/java/android/icu/util/EthiopicCalendar.java",
+      "scope": "implementation reference, not executed here"
+    }
+  ],
+  "authority": false,
+  "production_promotion": false,
+  "gradient_updates_new": 0,
+  "gs_delta": 0
+}
