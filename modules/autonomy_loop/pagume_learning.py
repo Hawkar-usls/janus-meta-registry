@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 import re
 import time
+import os
+from urllib.error import HTTPError
 from urllib.request import Request
 from runtime import PublicGitHub, digest, encode, Hold, MAX_BYTES
 
@@ -44,6 +46,29 @@ def identity(repo, row, conclusion, cutoff):
 def key(x):
     return x["repository"]+":"+str(x["run_id"])
 
+def normalize_hint(source):
+    """Legacy audit controls inherit only missing repository scope as a hint.
+    Keep original archive bytes; the consumer must re-read run and jobs.
+    Explicit contradictory scope is never rewritten.
+    """
+    need(isinstance(source,dict),"HINT_SCHEMA")
+    control=source.get("control")
+    if control is None:return source
+    need(isinstance(control,dict),"CONTROL_SCHEMA")
+    repo=source.get("repository")
+    need(isinstance(repo,str) and re.fullmatch(r"Hawkar-usls/[A-Za-z0-9_.-]{1,100}",repo),"HINT_REPO")
+    need(control.get("repository",repo)==repo and control.get("workflow")==source.get("workflow"),"CONTROL_SCOPE")
+    return {**source,"control":{**control,"repository":repo}}
+
+def http_hold(exc):
+    """Record status without retaining response body, token or arbitrary headers."""
+    remaining=exc.headers.get("X-RateLimit-Remaining","") if exc.headers else ""
+    retry=exc.headers.get("Retry-After","") if exc.headers else ""
+    return {"error":"HTTPError","http_status":exc.code,
+            "rate_remaining":int(remaining) if remaining.isdigit() else None,
+            "retry_after_seconds":int(retry) if retry.isdigit() else None,
+            "stop_pass":exc.code in (401,403,429)}
+
 def members(client):
     pin=client.pin("Janus","main")
     m,raw,blob=client.file("Janus",pin,MANIFEST)
@@ -66,8 +91,12 @@ def scan(client, repo, admitted, label, page):
     path="/actions/runs?branch=main&status="+label+"&per_page=30&page="+str(page)
     # Same public API transport and no extra credential scope. Public reads
     # only, for manifest-admitted repositories; no redirects.
-    request=Request("https://api.github.com/repos/Hawkar-usls/"+repo+path,
-                    headers={"Accept":"application/vnd.github+json","User-Agent":"JANUS-PAGUME/2"})
+    headers={"Accept":"application/vnd.github+json","User-Agent":"JANUS-PAGUME/3"}
+    # Use the same already supplied GitHub token as the existing observer.
+    # Never rotate credentials, retry with anonymous access or evade rate limits.
+    token=os.environ.get("GH_TOKEN","")
+    if token:headers["Authorization"]="Bearer "+token
+    request=Request("https://api.github.com/repos/Hawkar-usls/"+repo+path,headers=headers)
     with client.opener.open(request,timeout=15) as response:
         raw=response.read(MAX_BYTES+1)
     need(0<len(raw)<=MAX_BYTES,"SCAN_SIZE")
@@ -122,7 +151,7 @@ def collect(client):
         record=json.loads(path.read_bytes())
         need(record.get("schema")=="janus.pagume.source_hint.v1" and record.get("authority") is False
              and record.get("sha256")==digest({k:v for k,v in record.items() if k!="sha256"}),"ARCHIVE_SEAL")
-        x=record["hint"]
+        x=normalize_hint(record["hint"])
         if key(x) not in seen and instant(x["created_at"])>cutoff:debt[key(x)]=x
     # Fair oldest-first rotation. More uncovered source families raises scan
     # breadth; accumulated undelivered debt reduces new collection pressure.
@@ -130,6 +159,13 @@ def collect(client):
     need(type(n) is int and n>0,"SCAN_CYCLE")
     budget=12 if len(debt)<16 else 8 if len(debt)<64 else 4
     ranked=sorted(admitted,key=lambda r:(cursor.get(r,{}).get("last_cycle",0),r))
+    # Failed attempts are not coverage. Preserve successful scans explicitly.
+    covered=set(prior.get("successfully_scanned_repositories",[]))
+    if "successfully_scanned_repositories" not in prior:
+        covered.update(x["repository"] for x in prior.get("scans",[]))
+        # R2 cycle 1 successful sources were not retained in cycle 2 scans;
+        # do not infer success from the cursor alone.
+    stop_reason=None
     # Every selected organ receives a fresh page; alternate deeper pages
     # across successive visits, to cover old eligible events as well.
     for repo in ranked:
@@ -164,8 +200,15 @@ def collect(client):
                 controls=[v for v in found["success"] if v["workflow"]==x["workflow"] and v["head"]!=x["head"]]
                 if key(x) not in debt:
                     hint={**x,"control":min(controls,key=lambda v:(v["created_at"],v["run_id"])) if controls else None}
-                    debt[key(x)]=archive_hint(hint)
+                    debt[key(x)]=normalize_hint(archive_hint(hint))
             scans.append({"repository":repo,"success_hints":len(found["success"]),"failure_hints":len(found["failure"]),"deep_page":page if deep else None})
+            covered.add(repo)
+        except HTTPError as exc:
+            detail=http_hold(exc)
+            holds.append({"repository":repo,**detail})
+            if detail["stop_pass"]:
+                stop_reason="HTTP_"+str(exc.code)
+                break
         except (ValueError,TypeError,KeyError,OSError,AttributeError) as e:
             holds.append({"repository":repo,"error":type(e).__name__})
     pending_all=sorted(debt.values(),key=lambda x:(x.get("control") is None,x["created_at"],key(x)))
@@ -178,6 +221,8 @@ def collect(client):
             "remaining_outside_window":len(pending_all)-len(pending),"scans":scans,"holds":holds,
             "manifest":manifest,"admitted_repositories":admitted,"cycle":n,"scan_cursor":cursor,
             "read_budget":budget,"reads_used":reads,"scope_limit":"BOUNDED_PASS__NO_FIXED_LIFETIME_SOURCE_COUNT",
+            "successfully_scanned_repositories":sorted(covered.intersection(admitted)),
+            "scan_stop_reason":stop_reason,"legacy_control_scope_normalized":True,
             "status":"HOLD_INTAKE_DELIVERY" if pending else "NO_PENDING_HINTS_IN_BOUNDED_SCAN",
             "next":"Existing intake must independently reread exact run and jobs; no automatic admission.",
             "scope":"SOURCE_HINTS_ONLY__NO_CAUSAL_OR_NEURAL_CREDIT",
