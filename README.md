@@ -123,3 +123,10 @@ Historical objects are not silently rewritten to match later conclusions. A newe
 Machine-readable preservation principle: [`data/JANUS-PRESERVES-THE-PATH-v1.0.json`](data/JANUS-PRESERVES-THE-PATH-v1.0.json).
 
 Presentation follows the account's [public repository standard](https://github.com/Hawkar-usls/Janus/blob/main/docs/PUBLIC_REPOSITORY_PRESENTATION_STANDARD.md). No affiliation with MIT is implied by the presentation style.
+
+
+<!-- JANUS-LIVING-README:BEGIN -->
+## Living README — fleet evidence (pilot)
+
+The [LIVING README contract](contracts/JANUS_LIVING_README-v1.json) extends the existing [contour inventory workflow](https://github.com/Hawkar-usls/janus-meta-registry/actions/workflows/janus-contour-inventory-health.yml) with a public read-only census. The run summary and artifact distinguish README presence, declared review date and exact-HEAD CI metadata from runtime attestation. New public repositories require classification; external and private repositories are not enrolled. No cross-repository write authority is granted. Until the pilot is merged and observed, automatic publication remains HOLD.
+<!-- JANUS-LIVING-README:END -->
