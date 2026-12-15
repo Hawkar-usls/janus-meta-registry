@@ -1,0 +1,60 @@
+name: SPAWNCH ordered stress archive
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'tools/spawnch_archive_ingest.py'
+      - 'tests/test_spawnch_archive_ingest.py'
+      - '.github/workflows/spawnch-stress-archive.yml'
+  schedule:
+    - cron: '49 */6 * * *'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: spawnch-stress-archive
+  cancel-in-progress: false
+jobs:
+  observe:
+    if: github.repository == 'Hawkar-usls/janus-meta-registry' && (github.event_name == 'schedule' || (github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'research/spawnch-stress-chronicle-r17'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/spawnch_archive_ingest.py
+            /tests/test_spawnch_archive_ingest.py
+          sparse-checkout-cone-mode: false
+      - run: python3 tests/test_spawnch_archive_ingest.py -v
+      - name: Collect completed allowlisted stress runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/spawnch_archive_ingest.py collect "$RUNNER_TEMP/batch.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spawnch-archive-batch
+          path: ${{ runner.temp }}/batch.json
+          retention-days: 7
+  append:
+    needs: observe
+    if: github.event_name == 'schedule' && github.ref == 'refs/heads/main' && github.repository == 'Hawkar-usls/janus-meta-registry'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: /tools/spawnch_archive_ingest.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: spawnch-archive-batch
+          path: ${{ runner.temp }}/batch
+      - name: Append only to isolated registry ledger branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/spawnch_archive_ingest.py persist "$RUNNER_TEMP/batch/batch.json"
