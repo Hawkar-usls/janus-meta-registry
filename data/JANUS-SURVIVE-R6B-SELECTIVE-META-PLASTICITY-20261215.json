@@ -1,0 +1,53 @@
+{
+  "schema": "janus.survive.r6b.selective_meta_plasticity.protocol",
+  "id": "SURVIVE_R6B_SELECTIVE_META_PLASTICITY",
+  "date": "2026-12-15",
+  "priority": "P0_SELF_LEARNING",
+  "status": "IMPLEMENTED__EXECUTION_PENDING",
+  "parent": "data/JANUS-SURVIVE-R6A-ADAPTIVE-METHOD-REUSE-20261215.json",
+  "source": {
+    "repository": "Hawkar-usls/Janus-Demiurge",
+    "r5_result": "0515699cd89db26c7beac246d3b3ce094989e6a8b41d5bab45f42b9018f1e8e3",
+    "r6a_result": "0fadd0b153c3befbef5d5e65b236c5e91b49bb1374a38375db06798b6c09dad0",
+    "r6a_run": "49589643962",
+    "r6b_code": "306e29b25013218dbb96b2266183a587e669d04a",
+    "tests": "96efbe7cdf254e952d61639f9f5b833bd4188a78"
+  },
+  "r6a_negative": {
+    "accepted_updates": 15,
+    "maximum_regression_percent": 0.21592506682349258,
+    "retention_pass": 0,
+    "local_dual_pass": 0,
+    "mean_cpu_ratio_vs_r1": 24.616401271877606
+  },
+  "policy": {
+    "initial": "Separate EWC and MAS coefficients 1 per parameter group; do not promote failed R6A coefficients or weights.",
+    "maps": "Exact original R5 capsule maps and G1 anchor, normalize each map independently per tensor.",
+    "pressure": "Worst across eight historical fit rows of positive elementwise predicted memory-loss contribution divided by sum absolute contributions, weighted separately by each normalized map.",
+    "adaptation": "Double coefficient if pressure > .5; halve if < .25; otherwise retain; clamp .125–4. Commit coefficient change only if update accepted.",
+    "effective": "0.5*(fisher_normalized*layer_fisher_strength+mas_normalized*layer_mas_strength)",
+    "validation": "Reserve first G2 train row per class, exclude from gradients. Each proposed accepted displacement must preserve validation mean relative to previous step and each row within original risk relative to initial parent.",
+    "fit": "Remaining six G2 train rows per agent, all eight historical G1 fit rows remain protected strictly.",
+    "limits": {
+      "proposals": 12,
+      "max_strength_variants": 12,
+      "max_fit_line_search_evaluations": 60,
+      "memory_gradient_evaluations": 96,
+      "mas_recompute": 0,
+      "risk": 0.0005
+    },
+    "custody": "Separate layer coefficients, pressure history, validation identity and original maps sealed in new capsule.",
+    "historical_admission": "Positive held gain vs parent, no worse than R4/R5/R6A, strict retention and protected corpus. No production authority."
+  },
+  "limitations": [
+    "Historical G2 train rows reserved only in R6B, not fresh independent validation.",
+    "No matched fixed-coefficient control with the new six-row training split; R5/R6A comparisons descriptive, not causal attribution.",
+    "Pressure is heuristic; actual retention assessed separately. No demonstrated efficiency until measured.",
+    "Exact historical runtime admission unchanged; KEY alternate allocation currently covers R5 only.",
+    "No new weight update confirmed at registration."
+  ],
+  "authority": false,
+  "production_promotion": false,
+  "independent_exam": false,
+  "gs_delta": 0
+}
