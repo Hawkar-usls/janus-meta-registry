@@ -5,13 +5,18 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 import re
-from runtime import PublicGitHub, digest, encode, Hold
+import time
+from urllib.request import Request
+from runtime import PublicGitHub, digest, encode, Hold, MAX_BYTES
 
 QUEUE = "demiurge/conductor/state/LIVE_EXPERIENCE_INTAKE_R1/latest.json"
 OUT = Path("data/autonomy_loop/PAGUME_LEARNING_LATEST.json")
-REPOS = ("Janus-Demiurge", "janus-meta-registry")
+MANIFEST = "organism/JANUS_ORGANISM_v1.json"
+ARCHIVE = Path("data/autonomy_loop/pagume_source_archive")
 AUDIT = Path("data/autonomy_loop/audits/JANUS-HARBINGER-ARCUS-G2-SOURCE-DISCOVERY-2026-12-15.json")
-LIMIT = 128
+WINDOW = 128  # transport window only; no global discovered-source count cap
+MAX_READS = 12  # each existing observer pass, not lifetime coverage
+MAX_SCAN_SECONDS = 90
 SCHEMA = "janus.arcus.pagume.learning_debt.r1"
 
 def need(ok, reason):
@@ -39,6 +44,53 @@ def identity(repo, row, conclusion, cutoff):
 def key(x):
     return x["repository"]+":"+str(x["run_id"])
 
+def members(client):
+    pin=client.pin("Janus","main")
+    m,raw,blob=client.file("Janus",pin,MANIFEST)
+    need(m.get("schema")=="janus.organism.v1" and m.get("canonical_repository")=="Hawkar-usls/Janus","MANIFEST_BIND")
+    rows=m["members"]
+    need(isinstance(rows,dict) and 1<=len(rows)<=100,"MANIFEST_SIZE")
+    # Public canonical members only; no private locator, discovery outside owner,
+    # arbitrary URLs, writes, credentials changes or workflow dispatch.
+    names=set()
+    for row in rows.values():
+        if not isinstance(row,dict) or row.get("class")=="PRIVATE_GATED":continue
+        name=row.get("repo")
+        if isinstance(name,str) and re.fullmatch(r"Hawkar-usls/[A-Za-z0-9_.-]{1,100}",name):
+            names.add(name.split("/",1)[1])
+    need(bool(names),"EMPTY_MEMBERS")
+    return sorted(names),{"commit":pin,"blob":blob,"content_sha256":raw}
+
+def scan(client, repo, admitted, label, page):
+    need(repo in admitted and label in ("success","failure") and type(page) is int and 1<=page<=1000,"SCAN_SCOPE")
+    path="/actions/runs?branch=main&status="+label+"&per_page=30&page="+str(page)
+    # Same public API transport and no extra credential scope. Public reads
+    # only, for manifest-admitted repositories; no redirects.
+    request=Request("https://api.github.com/repos/Hawkar-usls/"+repo+path,
+                    headers={"Accept":"application/vnd.github+json","User-Agent":"JANUS-PAGUME/2"})
+    with client.opener.open(request,timeout=15) as response:
+        raw=response.read(MAX_BYTES+1)
+    need(0<len(raw)<=MAX_BYTES,"SCAN_SIZE")
+    obj=json.loads(raw)
+    need(isinstance(obj,dict) and isinstance(obj.get("workflow_runs"),list)
+         and len(obj["workflow_runs"])<=30,"SCAN_BOUND")
+    return obj["workflow_runs"]
+
+def archive_hint(x):
+    # Each immutable source hint is its own bounded record; no silent eviction.
+    ident=key(x)
+    path=ARCHIVE/(digest(ident)+".json")
+    ARCHIVE.mkdir(parents=True,exist_ok=True)
+    if path.exists():
+        old=json.loads(path.read_bytes())
+        need(old.get("sha256")==digest({k:v for k,v in old.items() if k!="sha256"})
+             and key(old["hint"])==ident,"ARCHIVE_BIND")
+        need(all(old["hint"].get(k)==x.get(k) for k in ("repository","run_id","run_attempt","head","workflow","created_at","source_conclusion")),"HINT_CONFLICT")
+        return old["hint"]
+    obj={"schema":"janus.pagume.source_hint.v1","hint":x,"authority":False}
+    with path.open("x",encoding="utf-8") as f:f.write(encode({**obj,"sha256":digest(obj)}).decode("utf-8"))
+    return x
+
 def collect(client):
     pin=client.pin("Janus-Demiurge","main")
     q,raw,blob=client.file("Janus-Demiurge",pin,QUEUE)
@@ -48,47 +100,84 @@ def collect(client):
     roots=q["roots"];need(isinstance(roots,list) and len(roots)<=256,"QUEUE_BOUND")
     seen={x["repository"]+":"+str(x["run"]) for x in roots}
     cutoff=instant(q["freshness"]["cutoff"])
-    debt={};holds=[];scans=[]
+    debt={};holds=[];scans=[];prior={}
+    admitted,manifest=members(client)
+    cursor={}
+    started=time.monotonic();reads=0
     if OUT.exists():
         prior=json.loads(OUT.read_bytes())
         need(prior.get("schema")==SCHEMA and prior.get("sha256")==digest({k:v for k,v in prior.items() if k!="sha256"}),"PRIOR_BIND")
-        need(len(prior["pending"])<=LIMIT,"PRIOR_BOUND")
-        for x in prior["pending"]:
-            if key(x) not in seen and instant(x["created_at"])>cutoff:debt[key(x)]=x
+        need(isinstance(prior["pending"],list) and len(prior["pending"])<=WINDOW,"PRIOR_BOUND")
+        cursor=prior.get("scan_cursor",{})
+        for x in prior["pending"]:archive_hint(x)
     # Seed the already reviewed historical discovery, as hints only.
     if AUDIT.exists():
         a=json.loads(AUDIT.read_bytes())
         need(a.get("authority") is False and len(a["sources"])<=16,"AUDIT_BOUND")
         for x in a["sources"]:
             if key(x) not in seen and instant(x["created_at"])>cutoff:
-                debt.setdefault(key(x),{k:x[k] for k in ("repository","run_id","run_attempt","head","workflow","created_at","source_conclusion","control")})
-    for repo in REPOS:
+                archive_hint({k:x[k] for k in ("repository","run_id","run_attempt","head","workflow","created_at","source_conclusion","control")})
+    for path in sorted(ARCHIVE.glob("*.json")):
+        need(not path.is_symlink() and 0<path.stat().st_size<=32768,"ARCHIVE_SIZE")
+        record=json.loads(path.read_bytes())
+        need(record.get("schema")=="janus.pagume.source_hint.v1" and record.get("authority") is False
+             and record.get("sha256")==digest({k:v for k,v in record.items() if k!="sha256"}),"ARCHIVE_SEAL")
+        x=record["hint"]
+        if key(x) not in seen and instant(x["created_at"])>cutoff:debt[key(x)]=x
+    # Fair oldest-first rotation. More uncovered source families raises scan
+    # breadth; accumulated undelivered debt reduces new collection pressure.
+    n=prior.get("cycle",0)+1
+    need(type(n) is int and n>0,"SCAN_CYCLE")
+    budget=12 if len(debt)<16 else 8 if len(debt)<64 else 4
+    ranked=sorted(admitted,key=lambda r:(cursor.get(r,{}).get("last_cycle",0),r))
+    # Every selected organ receives a fresh page; alternate deeper pages
+    # across successive visits, to cover old eligible events as well.
+    for repo in ranked:
+        if reads+2>min(budget,MAX_READS) or time.monotonic()-started>=MAX_SCAN_SECONDS:break
+        state=cursor.get(repo,{})
+        page=state.get("next_page",2)
+        need(type(page) is int and 2<=page<=1000,"SCAN_CURSOR")
+        cursor[repo]={"last_cycle":n,"next_page":page}
         try:
-            found={}
+            found={"success":[],"failure":[]};deep=False;raw_counts=[]
             for label in ("success","failure"):
-                response=client.get(repo,"/actions/runs?branch=main&status="+label+"&per_page=30")
-                rows=response["workflow_runs"]
-                need(isinstance(rows,list) and len(rows)<=30,"SCAN_BOUND")
-                found[label]=[]
+                reads+=1;rows=scan(client,repo,admitted,label,1)
+                raw_counts.append(len(rows))
                 for row in rows:
                     try:found[label].append(identity(repo,row,label,cutoff))
                     except (ValueError,TypeError,KeyError,AttributeError):continue
+            if reads+2<=min(budget,MAX_READS) and time.monotonic()-started<MAX_SCAN_SECONDS:
+                deep=True;exhausted=True
+                for label in ("success","failure"):
+                    reads+=1;rows=scan(client,repo,admitted,label,page)
+                    eligible=[]
+                    for row in rows:
+                        try:eligible.append(identity(repo,row,label,cutoff))
+                        except (ValueError,TypeError,KeyError,AttributeError):continue
+                    found[label].extend(eligible)
+                    if len(rows)==30 and eligible:exhausted=False
+                cursor[repo]["next_page"]=2 if exhausted or page==1000 else page+1
+            # Keep failures even without an observed comparable control:
+            # absence of a control is a pending state, never a training label.
             for x in found["failure"]:
-                if key(x) in seen or key(x) in debt:continue
-                controls=[s for s in found["success"] if s["workflow"]==x["workflow"] and s["head"]!=x["head"]]
-                if controls and len(debt)<LIMIT:
-                    debt[key(x)]={**x,"control":min(controls,key=lambda s:(s["created_at"],s["run_id"]))}
-            scans.append({"repository":repo,"success_hints":len(found["success"]),"failure_hints":len(found["failure"])})
+                if key(x) in seen:continue
+                controls=[v for v in found["success"] if v["workflow"]==x["workflow"] and v["head"]!=x["head"]]
+                if key(x) not in debt:
+                    hint={**x,"control":min(controls,key=lambda v:(v["created_at"],v["run_id"])) if controls else None}
+                    debt[key(x)]=archive_hint(hint)
+            scans.append({"repository":repo,"success_hints":len(found["success"]),"failure_hints":len(found["failure"]),"deep_page":page if deep else None})
         except (ValueError,TypeError,KeyError,OSError,AttributeError) as e:
             holds.append({"repository":repo,"error":type(e).__name__})
-    need(len(debt)<=LIMIT,"DEBT_BOUND")
-    pending=sorted(debt.values(),key=lambda x:(x["created_at"],key(x)))
+    pending_all=sorted(debt.values(),key=lambda x:(x.get("control") is None,x["created_at"],key(x)))
+    pending=pending_all[:WINDOW]
     result={"schema":SCHEMA,"observed_at":datetime.now(timezone.utc).isoformat(),
             "queue":{"commit":pin,"blob":blob,"content_sha256":raw,"sha256":q["sha256"],
                      "candidate_groups":q["candidate_groups"],"candidate_tasks":q["candidate_tasks"],
                      "freshness":q["freshness"],"gradient_updates_new":q["gradient_updates_new"]},
-            "pending":pending,"pending_count":len(pending),"scans":scans,"holds":holds,
-            "capacity":LIMIT,"capacity_reached":len(pending)==LIMIT,
+            "pending":pending,"pending_count":len(pending_all),"transport_window":WINDOW,
+            "remaining_outside_window":len(pending_all)-len(pending),"scans":scans,"holds":holds,
+            "manifest":manifest,"admitted_repositories":admitted,"cycle":n,"scan_cursor":cursor,
+            "read_budget":budget,"reads_used":reads,"scope_limit":"BOUNDED_PASS__NO_FIXED_LIFETIME_SOURCE_COUNT",
             "status":"HOLD_INTAKE_DELIVERY" if pending else "NO_PENDING_HINTS_IN_BOUNDED_SCAN",
             "next":"Existing intake must independently reread exact run and jobs; no automatic admission.",
             "scope":"SOURCE_HINTS_ONLY__NO_CAUSAL_OR_NEURAL_CREDIT",
