@@ -15,6 +15,8 @@ QUEUE = "demiurge/conductor/state/LIVE_EXPERIENCE_INTAKE_R1/latest.json"
 OUT = Path("data/autonomy_loop/PAGUME_LEARNING_LATEST.json")
 MANIFEST = "organism/JANUS_ORGANISM_v1.json"
 ARCHIVE = Path("data/autonomy_loop/pagume_source_archive")
+CONTROL_ARCHIVE = Path("data/autonomy_loop/pagume_control_archive")
+QUEUE_CAP = 512  # verified upstream capacity; not the transport window
 AUDIT = Path("data/autonomy_loop/audits/JANUS-HARBINGER-ARCUS-G2-SOURCE-DISCOVERY-2026-12-15.json")
 WINDOW = 128  # transport window only; no global discovered-source count cap
 MAX_READS = 12  # each existing observer pass, not lifetime coverage
@@ -120,13 +122,69 @@ def archive_hint(x):
     with path.open("x",encoding="utf-8") as f:f.write(encode({**obj,"sha256":digest(obj)}).decode("utf-8"))
     return x
 
+def queue_roots(q):
+    """Follow the upstream bounded capacity contract, not a stale magic cap."""
+    roots=q["roots"]
+    cap=q.get("candidate_capacity",256)
+    need(type(cap) is int and 256<=cap<=QUEUE_CAP and isinstance(roots,list)
+         and q["candidate_groups"]==len(roots)<=cap,"QUEUE_BOUND")
+    if "capacity_remaining" in q:
+        need(q["capacity_remaining"]==cap-len(roots),"QUEUE_CAPACITY_BIND")
+    return roots,cap
+
+def control_matches(hint,control,cutoff):
+    """A control is still only a discovery hint, never a verified class label."""
+    try:
+        if not isinstance(control,dict):return False
+        return (control["repository"]==hint["repository"] and control["workflow"]==hint["workflow"]
+                and control["source_conclusion"]=="success" and control["run_attempt"]==1
+                and type(control["run_id"]) is int and control["run_id"]>0
+                and control["run_id"]!=hint["run_id"] and control["head"]!=hint["head"]
+                and re.fullmatch(r"[0-9a-f]{40}",control["head"]) is not None
+                and instant(control["created_at"])>cutoff and instant(hint["created_at"])>cutoff)
+    except (ValueError,TypeError,KeyError,AttributeError):
+        return False
+
+def reconcile_control(hint,controls,cutoff):
+    """Refresh absent/stale controls without changing immutable failure bytes."""
+    original=normalize_hint(hint)
+    eligible=[v for v in [original.get("control"),*controls] if control_matches(original,v,cutoff)]
+    best=min(eligible,key=lambda v:(v["created_at"],v["run_id"])) if eligible else None
+    return {**original,"control":best}
+
+def control_record(hint,cutoff):
+    control=hint.get("control")
+    if not control_matches(hint,control,cutoff):return
+    failure={k:hint[k] for k in ("repository","run_id","run_attempt","head","workflow","created_at","source_conclusion")}
+    obj={"schema":"janus.pagume.control_hint.v1","failure":failure,"control":control,"authority":False}
+    obj={**obj,"sha256":digest(obj)}
+    path=CONTROL_ARCHIVE/(digest([key(failure),key(control)])+".json")
+    CONTROL_ARCHIVE.mkdir(parents=True,exist_ok=True)
+    if path.exists():
+        need(json.loads(path.read_bytes())==obj,"CONTROL_ARCHIVE_CONFLICT")
+    else:
+        with path.open("x",encoding="utf-8") as f:f.write(encode(obj).decode("utf-8"))
+
+def archived_controls(debt,cutoff):
+    """Replay late control overlays; a historical null remains immutable."""
+    for path in sorted(CONTROL_ARCHIVE.glob("*.json")):
+        need(not path.is_symlink() and 0<path.stat().st_size<=32768,"CONTROL_ARCHIVE_SIZE")
+        obj=json.loads(path.read_bytes())
+        need(obj.get("schema")=="janus.pagume.control_hint.v1" and obj.get("authority") is False
+             and obj.get("sha256")==digest({k:v for k,v in obj.items() if k!="sha256"}),"CONTROL_ARCHIVE_SEAL")
+        failure=obj["failure"]
+        k=key(failure)
+        if k in debt:
+            need(all(debt[k][f]==failure[f] for f in ("repository","run_id","run_attempt","head","workflow","created_at","source_conclusion")),"CONTROL_FAILURE_BIND")
+            debt[k]=reconcile_control(debt[k],[obj["control"]],cutoff)
+
 def collect(client):
     pin=client.pin("Janus-Demiurge","main")
     q,raw,blob=client.file("Janus-Demiurge",pin,QUEUE)
     need(q.get("schema")=="janus.live_experience.intake.r1"
          and q.get("sha256")==digest({k:v for k,v in q.items() if k!="sha256"})
          and q.get("authority") is False and q.get("training_admitted") is False,"QUEUE_BIND")
-    roots=q["roots"];need(isinstance(roots,list) and len(roots)<=256,"QUEUE_BOUND")
+    roots,capacity=queue_roots(q)
     seen={x["repository"]+":"+str(x["run"]) for x in roots}
     cutoff=instant(q["freshness"]["cutoff"])
     debt={};holds=[];scans=[];prior={}
@@ -138,7 +196,12 @@ def collect(client):
         need(prior.get("schema")==SCHEMA and prior.get("sha256")==digest({k:v for k,v in prior.items() if k!="sha256"}),"PRIOR_BIND")
         need(isinstance(prior["pending"],list) and len(prior["pending"])<=WINDOW,"PRIOR_BOUND")
         cursor=prior.get("scan_cursor",{})
-        for x in prior["pending"]:archive_hint(x)
+        for x in prior["pending"]:
+            archive_hint(x)
+            control_record(normalize_hint(x),cutoff)
+    # A newly published learning generation starts its own source epoch.
+    epoch_changed=prior.get("queue",{}).get("freshness",{}).get("cutoff")!=q["freshness"]["cutoff"]
+    if epoch_changed:cursor={}
     # Seed the already reviewed historical discovery, as hints only.
     if AUDIT.exists():
         a=json.loads(AUDIT.read_bytes())
@@ -152,19 +215,22 @@ def collect(client):
         need(record.get("schema")=="janus.pagume.source_hint.v1" and record.get("authority") is False
              and record.get("sha256")==digest({k:v for k,v in record.items() if k!="sha256"}),"ARCHIVE_SEAL")
         x=normalize_hint(record["hint"])
-        if key(x) not in seen and instant(x["created_at"])>cutoff:debt[key(x)]=x
+        if key(x) not in seen and instant(x["created_at"])>cutoff:
+            debt[key(x)]=reconcile_control(x,[],cutoff)
+    archived_controls(debt,cutoff)
     # Fair oldest-first rotation. More uncovered source families raises scan
     # breadth; accumulated undelivered debt reduces new collection pressure.
     n=prior.get("cycle",0)+1
     need(type(n) is int and n>0,"SCAN_CYCLE")
     budget=12 if len(debt)<16 else 8 if len(debt)<64 else 4
-    ranked=sorted(admitted,key=lambda r:(cursor.get(r,{}).get("last_cycle",0),r))
+    ranked=sorted(admitted,key=lambda r:(cursor.get(r,{}).get("last_cycle",0),r!="Janus-Demiurge",r))
     # Failed attempts are not coverage. Preserve successful scans explicitly.
     covered=set(prior.get("successfully_scanned_repositories",[]))
     if "successfully_scanned_repositories" not in prior:
         covered.update(x["repository"] for x in prior.get("scans",[]))
         # R2 cycle 1 successful sources were not retained in cycle 2 scans;
         # do not infer success from the cursor alone.
+    epoch_covered=set() if epoch_changed else set(prior.get("epoch_successfully_scanned",[]))
     stop_reason=None
     # Every selected organ receives a fresh page; alternate deeper pages
     # across successive visits, to cover old eligible events as well.
@@ -182,7 +248,7 @@ def collect(client):
                 for row in rows:
                     try:found[label].append(identity(repo,row,label,cutoff))
                     except (ValueError,TypeError,KeyError,AttributeError):continue
-            if reads+2<=min(budget,MAX_READS) and time.monotonic()-started<MAX_SCAN_SECONDS:
+            if set(admitted)<=epoch_covered and reads+2<=min(budget,MAX_READS) and time.monotonic()-started<MAX_SCAN_SECONDS:
                 deep=True;exhausted=True
                 for label in ("success","failure"):
                     reads+=1;rows=scan(client,repo,admitted,label,page)
@@ -197,12 +263,21 @@ def collect(client):
             # absence of a control is a pending state, never a training label.
             for x in found["failure"]:
                 if key(x) in seen:continue
-                controls=[v for v in found["success"] if v["workflow"]==x["workflow"] and v["head"]!=x["head"]]
                 if key(x) not in debt:
-                    hint={**x,"control":min(controls,key=lambda v:(v["created_at"],v["run_id"])) if controls else None}
-                    debt[key(x)]=normalize_hint(archive_hint(hint))
+                    hint=reconcile_control({**x,"control":None},found["success"],cutoff)
+                    debt[key(x)]=reconcile_control(archive_hint(hint),found["success"],cutoff)
+            # Late successes can close an older failure hint even if it is
+            # no longer in the current failure page. Publish only exact
+            # distinct-head, same-workflow, post-cutoff control hints.
+            for k,hint in tuple(debt.items()):
+                if hint["repository"]!="Hawkar-usls/"+repo:continue
+                updated=reconcile_control(hint,found["success"],cutoff)
+                if updated.get("control") is not None:
+                    control_record(updated,cutoff)
+                debt[k]=updated
             scans.append({"repository":repo,"success_hints":len(found["success"]),"failure_hints":len(found["failure"]),"deep_page":page if deep else None})
             covered.add(repo)
+            epoch_covered.add(repo)
         except HTTPError as exc:
             detail=http_hold(exc)
             holds.append({"repository":repo,**detail})
@@ -216,6 +291,7 @@ def collect(client):
     result={"schema":SCHEMA,"observed_at":datetime.now(timezone.utc).isoformat(),
             "queue":{"commit":pin,"blob":blob,"content_sha256":raw,"sha256":q["sha256"],
                      "candidate_groups":q["candidate_groups"],"candidate_tasks":q["candidate_tasks"],
+                     "candidate_capacity":capacity,
                      "freshness":q["freshness"],"gradient_updates_new":q["gradient_updates_new"]},
             "pending":pending,"pending_count":len(pending_all),"transport_window":WINDOW,
             "remaining_outside_window":len(pending_all)-len(pending),"scans":scans,"holds":holds,
@@ -223,6 +299,8 @@ def collect(client):
             "read_budget":budget,"reads_used":reads,"scope_limit":"BOUNDED_PASS__NO_FIXED_LIFETIME_SOURCE_COUNT",
             "successfully_scanned_repositories":sorted(covered.intersection(admitted)),
             "scan_stop_reason":stop_reason,"legacy_control_scope_normalized":True,
+            "epoch_successfully_scanned":sorted(epoch_covered.intersection(admitted)),
+            "epoch_reset":epoch_changed,"control_overlays":sum(x["control"] is not None for x in pending_all),
             "status":"HOLD_INTAKE_DELIVERY" if pending else "NO_PENDING_HINTS_IN_BOUNDED_SCAN",
             "next":"Existing intake must independently reread exact run and jobs; no automatic admission.",
             "scope":"SOURCE_HINTS_ONLY__NO_CAUSAL_OR_NEURAL_CREDIT",
