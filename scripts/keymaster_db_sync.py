@@ -49,6 +49,10 @@ def get_json_url(url):
         "Accept": "application/vnd.github+json",
         "User-Agent": "janus-meta-registry-keymaster-readonly-sync",
     })
+    # Authenticate only fixed GitHub API reads, never raw payload hosts.
+    # Unredirected headers are stripped on redirects by urllib.
+    if url.startswith(API) and os.environ.get("GH_TOKEN"):
+        request.add_unredirected_header("Authorization", "Bearer " + os.environ["GH_TOKEN"])
     with urlopen(request, timeout=15) as response:
         body = response.read(MAX_DOC_BYTES + 1)
     if len(body) > MAX_DOC_BYTES:

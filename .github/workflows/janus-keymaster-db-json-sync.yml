@@ -43,6 +43,8 @@ jobs:
           set -euo pipefail
           python -m unittest discover -s tests -p test_keymaster_db_sync.py -v
       - name: Check live pinned Keymaster source without writing (PR safe)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python scripts/keymaster_db_sync.py --check-only
@@ -64,6 +66,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Refresh full verified JSON DB only if immutable source HEAD advanced
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python scripts/keymaster_db_sync.py --output-dir data/daddy_keymaster_db

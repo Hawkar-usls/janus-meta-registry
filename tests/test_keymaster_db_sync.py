@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 
 import keymaster_db_sync as sync
@@ -174,6 +175,21 @@ class SyncTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"UNAPPROVED_SOURCE_PATH"):
             sync.exact_raw(HEAD,"../../secret.json")
 
+
+class ReadOnlyTransportContract(unittest.TestCase):
+    def test_api_auth_never_added_to_raw_source_or_redirect_headers(self):
+        with patch.dict("os.environ", {"GH_TOKEN":"unit-test-placeholder"}), \
+             patch.object(sync,"urlopen",side_effect=RuntimeError("transport-stop")) as fetch:
+            with self.assertRaisesRegex(RuntimeError,"transport-stop"):
+                sync.source_head()
+            api=fetch.call_args.args[0]
+            self.assertEqual(api.unredirected_hdrs.get("Authorization"),"Bearer unit-test-placeholder")
+            self.assertNotIn("Authorization",api.headers)
+            with self.assertRaisesRegex(RuntimeError,"transport-stop"):
+                sync.exact_raw(HEAD,"state/relay_queue.json")
+            raw=fetch.call_args.args[0]
+            self.assertNotIn("Authorization",raw.unredirected_hdrs)
+            self.assertNotIn("Authorization",raw.headers)
 
 if __name__ == "__main__":
     unittest.main()
