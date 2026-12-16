@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 
 import keymaster_db_sync as sync
@@ -89,6 +90,36 @@ def valid_files():
 
 
 class SyncTests(unittest.TestCase):
+    def test_exact_git_ref_only(self):
+        line = HEAD+"\t"+sync.FULL_REF+"\n"
+        with patch.object(sync, "git", return_value=line) as read:
+            self.assertEqual(sync.source_head(), HEAD)
+            read.assert_called_once_with("ls-remote","--exit-code","--refs",sync.REMOTE,sync.FULL_REF)
+            for bad in (line+line, "", line.replace(sync.FULL_REF, "refs/heads/main"),
+                        line.replace(HEAD, "0"*40)):
+                read.return_value = bad
+                with self.assertRaisesRegex(ValueError, "UNPINNED_REF"):
+                    sync.source_head()
+
+    def test_quota_fallback_requires_exact_ancestry(self):
+        from urllib.error import HTTPError
+        def exhausted(_):
+            raise HTTPError(sync.API,403,"quota",{"X-RateLimit-Remaining":"0"},None)
+        with patch.object(sync,"git",side_effect=["","",AFTER+"\n",""]) as run:
+            self.assertTrue(sync.check_nonrewound(HEAD, AFTER, exhausted))
+            self.assertEqual(run.call_args.args,("merge-base","--is-ancestor",HEAD,AFTER))
+        with patch.object(sync,"git",side_effect=["","",HEAD+"\n"]):
+            with self.assertRaisesRegex(ValueError,"SOURCE_MOVED"):
+                sync.check_nonrewound(HEAD, AFTER, exhausted)
+        with patch.object(sync,"git",side_effect=["","",AFTER+"\n",sync.subprocess.CalledProcessError(1,"git")]):
+            with self.assertRaises(sync.subprocess.CalledProcessError):
+                sync.check_nonrewound(HEAD, AFTER, exhausted)
+        with patch.object(sync,"git") as run:
+            with self.assertRaises(HTTPError):
+                sync.check_nonrewound(HEAD,AFTER,lambda _: (_ for _ in ()).throw(
+                    HTTPError(sync.API,403,"forbidden",{},None)))
+            run.assert_not_called()
+
     def test_full_verified_archive(self):
         proof=sync.validate_documents(HEAD,valid_files())
         self.assertEqual(proof["archive_segments"],1)

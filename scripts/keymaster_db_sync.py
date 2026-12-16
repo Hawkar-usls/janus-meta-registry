@@ -12,6 +12,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 from urllib.error import HTTPError
 from urllib.parse import quote
@@ -56,12 +57,41 @@ def get_json_url(url):
     return json.loads(body)
 
 
+REMOTE = "https://github.com/" + SOURCE_REPO + ".git"
+FULL_REF = "refs/heads/" + SOURCE_REF
+
+
+def git(*args, cwd=None):
+    # Public, fixed origin. Do not inherit the mirror checkout's write identity.
+    with tempfile.TemporaryDirectory() as clean:
+        env = {"PATH": os.environ["PATH"], "HOME": clean, "GIT_CONFIG_NOSYSTEM": "1",
+               "GIT_TERMINAL_PROMPT": "0", "GIT_ALLOW_PROTOCOL": "https"}
+        return subprocess.run(["git", "-c", "http.followRedirects=false", *args],
+                              cwd=cwd or clean, env=env, check=True, capture_output=True,
+                              text=True, timeout=30).stdout
+
+
 def source_head():
-    data = get_json_url(API + "git/ref/heads/" + SOURCE_REF)
-    head = data.get("object", {}).get("sha")
-    if not isinstance(head, str) or not HEX40.fullmatch(head):
+    # Resolve only the named branch. All document reads still use the exact SHA.
+    row = git("ls-remote", "--exit-code", "--refs", REMOTE, FULL_REF)
+    match = re.fullmatch(r"([0-9a-f]{40})\t" + re.escape(FULL_REF) + r"\n?", row)
+    if not match or match[1] == "0"*40:
         raise ValueError("KEYMASTER_UNPINNED_REF")
-    return head
+    return match[1]
+
+
+def verify_git_ancestry(old_head, new_head):
+    if not HEX40.fullmatch(old_head) or not HEX40.fullmatch(new_head):
+        raise ValueError("KEYMASTER_COMPARE_BAD_HEAD")
+    # A bounded, commit-only proof. A moved ref, shallow gap or divergent tip
+    # fails closed. No checkout, execution or update of the source repository.
+    with tempfile.TemporaryDirectory() as root:
+        git("init", "--bare", "--quiet", cwd=root)
+        git("fetch", "--no-tags", "--depth=64", "--filter=tree:0", REMOTE, FULL_REF, cwd=root)
+        if git("rev-parse", "FETCH_HEAD", cwd=root).strip() != new_head:
+            raise ValueError("KEYMASTER_SOURCE_MOVED")
+        git("merge-base", "--is-ancestor", old_head, new_head, cwd=root)
+    return True
 
 
 def exact_raw(head, path):
@@ -167,7 +197,12 @@ def check_nonrewound(old_head, new_head, query=get_json_url):
         return True
     if not HEX40.fullmatch(old_head) or not HEX40.fullmatch(new_head):
         raise ValueError("KEYMASTER_COMPARE_BAD_HEAD")
-    result = query(API + "compare/" + old_head + "..." + new_head)
+    try:
+        result = query(API + "compare/" + old_head + "..." + new_head)
+    except HTTPError as exc:
+        if exc.code not in (403, 429) or (exc.headers or {}).get("X-RateLimit-Remaining") != "0":
+            raise
+        return verify_git_ancestry(old_head, new_head)
     if result.get("status") != "ahead" or result.get("behind_by") != 0:
         raise ValueError("KEYMASTER_SOURCE_REF_REWOUND_OR_DIVERGED")
     return True
