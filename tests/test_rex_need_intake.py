@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 import unittest
+import tempfile
 from unittest.mock import Mock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +89,49 @@ def packet_bundle():
 
 
 class RexNeedIntakeTests(unittest.TestCase):
+    @staticmethod
+    def write_receipt(directory, payload):
+        body = {k:v for k,v in payload.items() if k!="need_id"}
+        name = "code_need_" + policy.digest(body)[:20]
+        path = Path(directory)/(name+".json")
+        path.write_bytes(policy.canonical({**body,"need_id":name})+b"\n")
+        return path
+
+    def test_idle_history_does_not_consume_proposal_slots(self):
+        need, state, fetch, _, _ = packet_bundle()
+        with tempfile.TemporaryDirectory() as directory:
+            for n in range(150):
+                self.write_receipt(directory,{**need,"status":"IDLE_TASK_ALREADY_ACCEPTED",
+                                              "task_id":None,"coder_state_sequence":n})
+            self.write_receipt(directory,need)
+            replay = Mock(side_effect=fetch)
+            result = intake.intake(directory,state,replay)
+            self.assertEqual(replay.call_count,4)
+            self.assertEqual(result, intake.inspect(need,state,fetch))
+
+    def test_proposal_and_byte_bounds_precede_remote_replay(self):
+        need, state, _, _, _ = packet_bundle()
+        fetch=Mock()
+        with tempfile.TemporaryDirectory() as directory:
+            for n in range(129):
+                self.write_receipt(directory,{**need,"coder_state_sequence":n})
+            with self.assertRaisesRegex(ValueError,"QUEUE_TOO_LARGE"):
+                intake.intake(directory,state,fetch)
+            with unittest.mock.patch.object(intake,"MAX_SCAN_BYTES",1):
+                with self.assertRaisesRegex(ValueError,"SCAN_BYTE_LIMIT"):
+                    intake.intake(directory,state,fetch)
+            fetch.assert_not_called()
+
+    def test_idle_tamper_and_unknown_disposition_hold(self):
+        need, state, _, _, _ = packet_bundle()
+        with tempfile.TemporaryDirectory() as directory:
+            path=self.write_receipt(directory,{**need,"status":"UNKNOWN","task_id":None})
+            with self.assertRaisesRegex(ValueError,"UNKNOWN_DISPOSITION"):
+                intake.intake(directory,state,Mock())
+            path.write_bytes(policy.canonical(need))
+            with self.assertRaisesRegex(ValueError,"ID_REJECTED"):
+                intake.intake(directory,state,Mock())
+
     def test_independently_replayed_need_can_only_bind_preapproved_task(self):
         need, state, fetch, _, _ = packet_bundle()
         result = intake.inspect(need, state, fetch)

@@ -125,17 +125,51 @@ def inspect(need, active, fetch=fetch_source):
             "code_authority_granted": False, "human_review_required": True}
 
 
+MAX_PROPOSALS = 128
+MAX_RECEIPT_BYTES = 20_000
+MAX_SCAN_BYTES = MAX_PROPOSALS * MAX_RECEIPT_BYTES
+IDLE = {"IDLE_NO_ACK_VISIBILITY_GAP", "IDLE_TASK_ALREADY_ACCEPTED"}
+
+
 def intake(root, state, fetch=fetch_source):
-    receipts = sorted(Path(root).glob("code_need_*.json"))
-    if len(receipts) > 128:
-        raise ValueError("REX_NEED_QUEUE_TOO_LARGE")
-    for path in reversed(receipts):
-        if path.stat().st_size > 20000:
+    """Bound proposal count and total bytes separately from archive length.
+
+    Preserve the old reverse filename priority and replay exactly one proposal.
+    An idle receipt may never stand in for verification or grant authority.
+    """
+    validate_state(state)
+    remaining = MAX_SCAN_BYTES
+    proposals = 0
+    selected = None
+    for path in Path(root).glob("code_need_*.json"):
+        if path.is_symlink() or not path.is_file() or not NEED_ID.fullmatch(path.stem):
+            raise ValueError("REX_NEED_UNTRUSTED_PATH")
+        size = path.stat().st_size
+        if not 0 < size <= MAX_RECEIPT_BYTES:
             raise ValueError("REX_NEED_FILE_TOO_LARGE")
-        need = json.loads(path.read_bytes())
-        if need.get("status") != "PROPOSED_REVIEW_ONLY":
+        remaining -= size
+        if remaining < 0:
+            raise ValueError("REX_NEED_SCAN_BYTE_LIMIT")
+        with path.open("rb") as stream:
+            raw = stream.read(size + 1)
+        if len(raw) != size:
+            raise ValueError("REX_NEED_FILE_CHANGED")
+        need = json.loads(raw)
+        if (not isinstance(need, dict) or need.get("schema") != "janus.rex.research_code_need.v1"
+                or need.get("need_id") != path.stem
+                or path.stem != "code_need_" + digest({k:v for k,v in need.items() if k!="need_id"})[:20]):
+            raise ValueError("REX_NEED_ID_REJECTED")
+        if need.get("status") in IDLE and need.get("task_id") is None:
             continue
-        return inspect(need, state, fetch)
+        if need.get("status") != "PROPOSED_REVIEW_ONLY":
+            raise ValueError("REX_NEED_UNKNOWN_DISPOSITION")
+        proposals += 1
+        if proposals > MAX_PROPOSALS:
+            raise ValueError("REX_NEED_QUEUE_TOO_LARGE")
+        if selected is None or path.stem > selected["need_id"]:
+            selected = need
+    if selected is not None:
+        return inspect(selected, state, fetch)
     return {"status": "IDLE_NO_REX_CODE_NEED", "task_id": None, "authority_delta": 0}
 
 
