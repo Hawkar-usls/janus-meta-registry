@@ -63,6 +63,10 @@ The underlying probability, causal-inference, martingale/e-process, and quorum i
 - [`JANUS-P-N-JUNCTION-PROOF-ROUTE-REPOSITORY-AUDIT-CAPSULE-v1.0/00-manifest.json`](JANUS-P-N-JUNCTION-PROOF-ROUTE-REPOSITORY-AUDIT-CAPSULE-v1.0/00-manifest.json)
 - [`JANUS-FUNDAMENTUM-PROOF-CARRYING-LAB-STATE-v2.0.json`](JANUS-FUNDAMENTUM-PROOF-CARRYING-LAB-STATE-v2.0.json) — historical snapshot; current authority is [Janus-Fundamentum](https://github.com/Hawkar-usls/Janus-Fundamentum).
 
+### Native training receipt audit
+
+- [`JANUS-TRAINING-WINNER-PATTERNS-2026-12-16.json`](JANUS-TRAINING-WINNER-PATTERNS-2026-12-16.json) — receipt-level winner patterns with source hashes; separates local training-gate passes from production promotions and v1 from v2. Descriptive only, not causal evidence or a MAAT forecast.
+
 ### Static archive forensics / software archaeology
 
 - [`JANUS-TITAN-CORE-MODULE-AND-OPTIMIZER-LINEAGE-CAPSULE-v1.0/00-manifest.json`](JANUS-TITAN-CORE-MODULE-AND-OPTIMIZER-LINEAGE-CAPSULE-v1.0/00-manifest.json)
