@@ -2,7 +2,7 @@
 
 Automatically rebuilt from pinned public evidence.
 
-Status: **AUTONOMY_PARTIAL** · observed 2026-12-18T01:05:14Z
+Status: **AUTONOMY_PARTIAL** · observed 2026-12-18T01:11:34Z
 
 Current phase: **P0.3**
 
@@ -60,39 +60,38 @@ A successful collector is not proof of useful work or full autonomy.
   },
   "beetle_delivery": {
     "status": "PASS",
-    "observed_at": "2026-12-17T23:33:16.836587Z",
-    "health_age_minutes": 91,
+    "observed_at": "2026-12-18T01:09:45.156206Z",
+    "health_age_minutes": 1,
     "health_clock": "VERIFIED_TIMESTAMP",
-    "routing_gate_age_minutes": 91,
+    "routing_gate_age_minutes": 1,
     "routing_gate_clock": "VERIFIED_TIMESTAMP",
     "max_health_age_minutes": 120,
-    "total_pending": 11,
+    "total_pending": 10,
     "receiver_states": {
-      "PENDING": 11,
-      "UP_TO_DATE": 9
+      "UP_TO_DATE": 10,
+      "PENDING": 10
     },
-    "routing_allowed": false,
-    "routing_reason": "HOLD_DELIVERY_BACKPRESSURE",
+    "routing_allowed": true,
+    "routing_reason": "ROUTING_ALLOWED",
     "runtime_consumption_attested": false
   },
   "native_decision": "NO_ACTION",
   "forge": "SEARCHED_NO_NOVEL_FALLBACK_CANDIDATE",
   "p03_preflight": {
+    "schema": "janus.autonomy.p03_preflight.v1",
+    "status": "HOLD_P03_SOURCE_INTEGRITY",
+    "hold_reason": "DELIVERY_COHORT_UNVERIFIED",
     "authority_delta": 0,
     "full_issue_162_acceptance": false,
-    "hold_reason": "DELIVERY_COHORT_UNVERIFIED",
     "p03_acceptance": false,
-    "runtime_consumption_attested": false,
-    "schema": "janus.autonomy.p03_preflight.v1",
-    "status": "HOLD_P03_SOURCE_INTEGRITY"
+    "runtime_consumption_attested": false
   }
 }
 ```
 
 ## Evidence-driven tasks
 
-- **P0.3** BEETLE_DELIVERY_PENDING: {"total_pending": 11, "receiver_states": {"PENDING": 11, "UP_TO_DATE": 9}}
-- **P0.3** BEETLE_ROUTING_HELD: "HOLD_DELIVERY_BACKPRESSURE"
+- **P0.3** BEETLE_DELIVERY_PENDING: {"total_pending": 10, "receiver_states": {"UP_TO_DATE": 10, "PENDING": 10}}
 - **P0.3** EXTERNAL_WITNESS_SKINGPT_ACK: "UNKNOWN"
 - **P0.4** PATCHES_WAITING: 38
 - **P0.5** SCOUT_MODEL_SYNTHESIS_DEGRADED: {"snapshots": 17, "synthesis": 0, "expected": 17}
