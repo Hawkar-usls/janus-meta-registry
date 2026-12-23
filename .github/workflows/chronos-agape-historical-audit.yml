@@ -1,0 +1,44 @@
+name: CHRONOS AGAPE historical SHA256 audit
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/chronos-agape-historical-audit.yml'
+      - 'tools/chronos_agape_mass_signal_audit.py'
+      - 'tools/chronos_agape_actions_runner.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  read-only-provenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch archived receipts from source repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/janus-audit
+          gh api -H 'Accept: application/vnd.github+json' \
+            repos/Hawkar-usls/Janus-Demiurge/actions/artifacts/16669302012/zip \
+            > /tmp/janus-audit/receipts.zip
+          unzip -t /tmp/janus-audit/receipts.zip >/dev/null
+      - name: Fetch historical source Git objects (read only)
+        run: |
+          set -euo pipefail
+          git clone --filter=blob:none --no-checkout https://github.com/Hawkar-usls/Janus-Demiurge.git /tmp/janus-audit/source
+      - name: Verify SHA256 and write immutable report
+        run: |
+          python tools/chronos_agape_actions_runner.py \
+            --archive /tmp/janus-audit/receipts.zip \
+            --repo /tmp/janus-audit/source \
+            --output /tmp/janus-audit/report.json
+      - name: Upload audit receipt even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chronos-agape-sha256-readonly-${{ github.run_id }}
+          path: /tmp/janus-audit/report.json
+          if-no-files-found: warn
+          retention-days: 90
