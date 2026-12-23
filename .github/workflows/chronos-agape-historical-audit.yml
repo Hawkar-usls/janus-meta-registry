@@ -5,6 +5,7 @@ on:
       - '.github/workflows/chronos-agape-historical-audit.yml'
       - 'tools/chronos_agape_mass_signal_audit.py'
       - 'tools/chronos_agape_actions_runner.py'
+      - 'tools/chronos_agape_temporal_chain.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -34,11 +35,25 @@ jobs:
             --archive /tmp/janus-audit/receipts.zip \
             --repo /tmp/janus-audit/source \
             --output /tmp/janus-audit/report.json
+      - name: Build per-signal temporal provenance chain (read only)
+        if: always()
+        run: |
+          if [ -s /tmp/janus-audit/receipts.zip ] && [ -d /tmp/janus-audit/source/.git ]; then
+            python tools/chronos_agape_temporal_chain.py \
+              --archive /tmp/janus-audit/receipts.zip \
+              --repo /tmp/janus-audit/source \
+              --output /tmp/janus-audit/temporal-chain.json
+          else
+            echo 'Historical archive or source missing; no temporal claim can be made' >&2
+            exit 1
+          fi
       - name: Upload audit receipt even on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: chronos-agape-sha256-readonly-${{ github.run_id }}
-          path: /tmp/janus-audit/report.json
+          path: |
+            /tmp/janus-audit/report.json
+            /tmp/janus-audit/temporal-chain.json
           if-no-files-found: warn
           retention-days: 90
