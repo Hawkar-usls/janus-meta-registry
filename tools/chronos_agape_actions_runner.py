@@ -19,6 +19,7 @@ def main():
     p.add_argument("--output", required=True)
     args = p.parse_args()
     pairs = {}
+    sentinel_counts = collections.Counter()
     child_ids = set()
     receipts = 0
     malformed = []
@@ -39,6 +40,9 @@ def main():
                 for decision in obj.get("decisions", []):
                     for signal in decision.get("signals", []):
                         path = signal.get("path")
+                        if path == "CONDUCTOR_VERIFIED_PREDECESSOR":
+                            sentinel_counts[path] += 1
+                            continue
                         digest = signal.get("sha256")
                         if not (isinstance(path, str) and path and not path.startswith("/")
                                 and ".." not in pathlib.PurePosixPath(path).parts
@@ -47,8 +51,9 @@ def main():
                             continue
                         key = (path, digest)
                         entry = pairs.setdefault(key, {"path": path, "expected_sha256": digest,
-                                                       "source_commits": set(), "occurrences": 0})
+                                                       "source_commits": set(), "occurrences": 0, "receipt_refs": set()})
                         entry["source_commits"].add(sha)
+                        entry["receipt_refs"].add(name)
                         entry["occurrences"] += 1
             except (ValueError, KeyError, TypeError) as exc:
                 malformed.append({"receipt": name, "reason": str(exc)})
@@ -69,9 +74,13 @@ def main():
                 status = "MISMATCH"
             except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
                 attempts.append({"source_commit": sha, "status": "UNAVAILABLE"})
+        if status == "MISMATCH":
+            status = "MISMATCH_AT_CYCLE_SOURCE__DECISION_REF_UNATTESTED"
         results.append({"path": path, "expected_sha256": digest,
                         "source_commits": sorted(entry["source_commits"]),
                         "occurrences": entry["occurrences"],
+                        "receipt_refs": sorted(entry["receipt_refs"]),
+                        "decision_asof_commit": "UNATTESTED",
                         "status": status, "attempts": attempts,
                         "publication_proof": "NOT_VERIFIED",
                         "independent_outcome": "NOT_VERIFIED", "admission": "HOLD"})
@@ -81,6 +90,8 @@ def main():
               "archive_sha256": hashlib.sha256(pathlib.Path(args.archive).read_bytes()).hexdigest(),
               "unique_receipts": receipts, "unique_child_run_ids": len(child_ids),
               "unique_signal_pairs": len(results), "counts": counts,
+              "excluded_non_file_sentinels": dict(sentinel_counts),
+              "temporal_attestation": "NOT_VERIFIED",
               "malformed": malformed, "records": results,
               "publication_attestation": "NOT_RUN", "independent_actions_child_attestation": "NOT_RUN",
               "independent_scientific_outcomes": "NOT_VERIFIED",
@@ -89,8 +100,8 @@ def main():
     pathlib.Path(args.output).write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"unique_receipts": receipts, "unique_signal_pairs": len(results),
                       "counts": counts, "eligible_exam_samples": 0}))
-    if not results or malformed:
-        raise SystemExit("Manifest missing or malformed; fail closed")
+    if not results or malformed or any(x["status"] != "MATCH" for x in results):
+        raise SystemExit("Unresolved hashes, decision refs, or malformed signals; fail closed")
 
 if __name__ == "__main__":
     main()
