@@ -1,0 +1,53 @@
+name: Historical source byte attestation (read-only)
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/historical-source-byte-attestation.yml
+permissions:
+  contents: read
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b81a915d8674ce5eb410a2a45c36679218b4c987
+          path: historical
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          path: current
+          persist-credentials: false
+      - name: Verify historical raw bytes and CONDUCTOR receipt without admitting MAAT
+        shell: bash
+        run: |
+          python - <<'PY'
+          import base64, hashlib, json, os, pathlib, subprocess
+          rows = [["EYE/r2/generated/EYE-R2-OPERATOR-BACKBONE.json",14376,"f38752bb36964555645381f829bc2d7b6ba21c706200017121dc91edf4d2c23d"],["EYE/r2/generated/EYE-R2-RECEIPT.json",6366,"3af7409553509f5262efacd81839e2423569c549b5bdde34e88a3dbc887cb44e"],["EYE/r3/generated/EYE-R3-HIDDEN-MACHINE-CANDIDATES.json",2199968,"4462b2f21c220d5d0851d250b721970bdf7d16449eae237284becd1bc9807142"],["EYE/r3/generated/EYE-R3-MACHINE-CATALOG.json",528035,"17b32f03aac849f76a385742152a9f2a84f2a10f660d614b7a8201579831853f"],["EYE/r3/generated/EYE-R3-STRICT-ORDER-VERIFICATION.json",78220,"bc326b5f1d76139db67f6f0470b6da11742d7a1e3bbdab4c848b7fd26e3719f1"],["EYE/r4/EYE-R4-DOMAIN-MECHANISM-DECONTAMINATION-MANIFEST-v1.0.json",6531,"7c88750b73b7afe22049368e983e04ea926a0bc15cac5791853b3dfa1e173949"],["EYE/r4_1/benchmarks/palomar_xe325_remaining_origin.json",3798,"ef051cc3a94c0e9e88f65ad960b9dbc42fe5a5da14d2fd438154b2d5f92b5cb0"],["EYE/r4_1/benchmarks/search_proof_cross_domain.json",2559,"68aacbdd582f11cbd906beee6f014f46268a408af3249e32da33dbfba3d9f9a1"]]
+          root = pathlib.Path("historical")
+          results = []
+          for name, size, expected in rows:
+              raw = (root / name).read_bytes()
+              actual = hashlib.sha256(raw).hexdigest()
+              results.append({"path":name,"bytes":len(raw),"sha256":actual,"verified":len(raw)==size and actual==expected,"role":"REGISTRY_R3_FRESH_NOT_G67_MAAT"})
+          receipt = json.loads(pathlib.Path("current/data/conductor/CONDUCTOR-51603980952-1.json").read_bytes())
+          original = base64.b64decode(receipt["original_base64"], validate=True)
+          conductor_hash = hashlib.sha256(original).hexdigest()
+          conductor_ok = conductor_hash == receipt["original_sha256"] and len(original)==receipt["original_size_bytes"]
+          commit = subprocess.check_output(["git","-C","historical","rev-parse","HEAD"],text=True).strip()
+          timestamp = subprocess.check_output(["git","-C","historical","show","-s","--format=%cI","HEAD"],text=True).strip()
+          report = {"schema":"janus.historical_registry_source_byte_attestation.r1","historical_commit":commit,"historical_commit_time":timestamp,"sources":results,"verified_source_count":sum(r["verified"] for r in results),"conductor_original_sha256":conductor_hash,"conductor_verified":conductor_ok,"exact_sha256_overlap":sorted(set(r["sha256"] for r in results)&{conductor_hash}),"exact_overlap_scope":"EIGHT_REGISTRY_R3_FRESH_FILES_VS_ONE_CONDUCTOR_RECEIPT_ONLY","g67_sealed_exam_identified":False,"g67_sealed_exam_bytes_verified":False,"semantic_disjointness_proven":False,"g67_maat_status":"HOLD","training_admission":"HOLD","production_authority":False}
+          pathlib.Path("audit-output").mkdir(exist_ok=True)
+          pathlib.Path("audit-output/attestation.json").write_text(json.dumps(report,indent=2,sort_keys=True)+"\\n")
+          print("HISTORICAL_BYTE_ATTESTATION",json.dumps({k:v for k,v in report.items() if k!="sources"},sort_keys=True))
+          assert commit=="b81a915d8674ce5eb410a2a45c36679218b4c987"
+          assert all(r["verified"] for r in results) and conductor_ok
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-byte-attestation
+          path: audit-output/attestation.json
+          if-no-files-found: warn
+          retention-days: 90
