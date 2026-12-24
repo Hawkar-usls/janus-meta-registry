@@ -32,8 +32,8 @@ def request(path, token, method="GET", body=None, binary=False):
     if data is not None:
         headers["Content-Type"] = "application/json"
     with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=headers, method=method), timeout=30) as response:
-        raw = response.read(1000001)
-    if len(raw) > 1000000:
+        raw = response.read(2000001)
+    if len(raw) > 2000000:
         raise ValueError("RESPONSE_TOO_LARGE")
     return raw if binary else json.loads(raw)
 
@@ -60,8 +60,8 @@ def download_artifact_zip(artifact_id, token):
             raise ValueError("INVALID_SIGNED_ARTIFACT_URL")
         with urllib.request.urlopen(urllib.request.Request(signed, headers={
             "User-Agent": "JANUS-RECEIPT-ARCHIVE"}), timeout=30) as response:
-            raw = response.read(1000001)
-        if len(raw) > 1000000:
+            raw = response.read(2000001)
+        if len(raw) > 2000000:
             raise ValueError("ARTIFACT_TOO_LARGE")
         return raw
     raise ValueError("ARTIFACT_REDIRECT_MISSING")
@@ -79,7 +79,7 @@ def validate(raw, run_id, artifact_name):
     if artifact_name != PREFIX + str(run_id):
         raise ValueError("CANDIDATE_ARTIFACT_MISMATCH")
     original = base64.b64decode(receipt["original_base64"], validate=True)
-    if not original or len(original) > 262144 or len(original) != receipt["original_size_bytes"] or digest(original) != receipt["original_sha256"]:
+    if not original or len(original) > 786432 or len(original) != receipt["original_size_bytes"] or digest(original) != receipt["original_sha256"]:
         raise ValueError("ORIGINAL_SHA256_MISMATCH")
     state = json.loads(original)
     if not isinstance(state, dict):
@@ -113,7 +113,9 @@ def main():
             try:
                 old = request(REGISTRY + "/contents/" + path, token)
                 if old.get("path") == path:
-                    print("ALREADY_ARCHIVED", path)
+                    existing = base64.b64decode(old["content"], validate=True)
+                    validate(existing, rid, a["name"])
+                    print("ALREADY_ARCHIVED_VERIFIED", path, digest(existing))
                     continue
                 raise ValueError("ARCHIVE_PATH_CONFLICT")
             except urllib.error.HTTPError as exc:
