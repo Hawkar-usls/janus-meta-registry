@@ -10,6 +10,7 @@ import json
 import os
 import re
 import urllib.error
+import urllib.parse
 import urllib.request
 import zipfile
 
@@ -35,6 +36,35 @@ def request(path, token, method="GET", body=None, binary=False):
     if len(raw) > 1000000:
         raise ValueError("RESPONSE_TOO_LARGE")
     return raw if binary else json.loads(raw)
+
+
+def download_artifact_zip(artifact_id, token):
+    """Follow GitHub's signed archive redirect without forwarding API token."""
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *args, **kwargs):
+            return None
+
+    url = API + SOURCE + "/actions/artifacts/" + str(artifact_id) + "/zip"
+    req = urllib.request.Request(url, headers={
+        "Authorization": "Bearer " + token,
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "JANUS-RECEIPT-ARCHIVE"})
+    try:
+        urllib.request.build_opener(NoRedirect()).open(req, timeout=30)
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (301, 302, 303, 307, 308):
+            raise
+        signed = exc.headers.get("Location", "")
+        parsed = urllib.parse.urlparse(signed)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.hostname == "api.github.com":
+            raise ValueError("INVALID_SIGNED_ARTIFACT_URL")
+        with urllib.request.urlopen(urllib.request.Request(signed, headers={
+            "User-Agent": "JANUS-RECEIPT-ARCHIVE"}), timeout=30) as response:
+            raw = response.read(1000001)
+        if len(raw) > 1000000:
+            raise ValueError("ARTIFACT_TOO_LARGE")
+        return raw
+    raise ValueError("ARTIFACT_REDIRECT_MISSING")
 
 
 def validate(raw, run_id, artifact_name):
@@ -89,7 +119,7 @@ def main():
             except urllib.error.HTTPError as exc:
                 if exc.code != 404:
                     raise
-            zipraw = request(SOURCE + "/actions/artifacts/" + str(a["id"]) + "/zip", token, binary=True)
+            zipraw = download_artifact_zip(a["id"], token)
             if not re.fullmatch(r"sha256:[0-9a-f]{64}", a.get("digest", "")) or "sha256:" + digest(zipraw) != a["digest"]:
                 raise ValueError("ARTIFACT_ZIP_DIGEST_MISMATCH")
             with zipfile.ZipFile(io.BytesIO(zipraw)) as z:
