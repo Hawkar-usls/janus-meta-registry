@@ -97,15 +97,18 @@ def main():
     if os.environ.get("GITHUB_REPOSITORY") != REGISTRY or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError("REGISTRY_MAIN_ONLY")
     token = os.environ["GITHUB_TOKEN"]
-    runs = request(SOURCE + "/actions/workflows/janus-demiurge-conductor.yml/runs?per_page=30", token)["workflow_runs"]
+    source_token = os.environ.get("SOURCE_ACTIONS_READ_TOKEN")
+    if not source_token:
+        raise ValueError("SOURCE_ACTIONS_READ_TOKEN_REQUIRED_NO_CROSS_REPO_ACCESS_ASSUMED")
+    runs = request(SOURCE + "/actions/workflows/janus-demiurge-conductor.yml/runs?per_page=30", source_token)["workflow_runs"]
     archived = 0
     for run in runs:
         if run["status"] != "completed":
             continue
         rid = run["id"]
-        if run["event"] != "pull_request":
+        if run["event"] != "pull_request" or run.get("head_repository", {}).get("full_name") != SOURCE:
             continue
-        artifacts = request(SOURCE + "/actions/runs/" + str(rid) + "/artifacts?per_page=100", token)["artifacts"]
+        artifacts = request(SOURCE + "/actions/runs/" + str(rid) + "/artifacts?per_page=100", source_token)["artifacts"]
         for a in artifacts:
             if a["name"] != PREFIX + str(rid) or a["expired"]:
                 continue
@@ -121,7 +124,7 @@ def main():
             except urllib.error.HTTPError as exc:
                 if exc.code != 404:
                     raise
-            zipraw = download_artifact_zip(a["id"], token)
+            zipraw = download_artifact_zip(a["id"], source_token)
             if not re.fullmatch(r"sha256:[0-9a-f]{64}", a.get("digest", "")) or "sha256:" + digest(zipraw) != a["digest"]:
                 raise ValueError("ARTIFACT_ZIP_DIGEST_MISMATCH")
             with zipfile.ZipFile(io.BytesIO(zipraw)) as z:
