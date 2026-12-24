@@ -1,0 +1,26 @@
+name: CONDUCTOR immutable receipt archive relay
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: conductor-receipt-archive
+  cancel-in-progress: false
+jobs:
+  relay:
+    if: github.repository == 'Hawkar-usls/janus-meta-registry' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Pull, verify, archive and read back original receipt bytes
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/conductor_receipt_archive_relay.py
