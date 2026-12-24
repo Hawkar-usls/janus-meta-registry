@@ -56,7 +56,7 @@ def download_artifact_zip(artifact_id, token):
             raise
         signed = exc.headers.get("Location", "")
         parsed = urllib.parse.urlparse(signed)
-        if parsed.scheme != "https" or not parsed.hostname or parsed.hostname == "api.github.com":
+        if parsed.scheme != "https" or not parsed.hostname or not (parsed.hostname.endswith(".blob.core.windows.net") or parsed.hostname.endswith(".actions.githubusercontent.com") or parsed.hostname == "objects.githubusercontent.com"):
             raise ValueError("INVALID_SIGNED_ARTIFACT_URL")
         with urllib.request.urlopen(urllib.request.Request(signed, headers={
             "User-Agent": "JANUS-RECEIPT-ARCHIVE"}), timeout=30) as response:
@@ -88,7 +88,7 @@ def validate(raw, run_id, artifact_name):
                           ("run_attempt", str(src.get("run_attempt")))):
         if key in state and str(state[key]) != expected:
             raise ValueError("STATE_IDENTITY_MISMATCH")
-    if receipt.get("training_admission") != "HOLD_PENDING_SOURCE_AND_EXAM_ISOLATION" or receipt.get("independent_maat") is not False:
+    if receipt.get("authority") != "ARCHIVE_CANDIDATE_ONLY" or receipt.get("training_admission") != "HOLD_PENDING_SOURCE_AND_EXAM_ISOLATION" or receipt.get("independent_maat") is not False:
         raise ValueError("TRAINING_GATE_MISMATCH")
     return receipt
 
@@ -113,7 +113,7 @@ def main():
             try:
                 old = request(REGISTRY + "/contents/" + path, token)
                 if old.get("path") == path:
-                    existing = base64.b64decode(old["content"], validate=True)
+                    existing = base64.b64decode("".join(old["content"].split()), validate=True)
                     validate(existing, rid, a["name"])
                     print("ALREADY_ARCHIVED_VERIFIED", path, digest(existing))
                     continue
@@ -125,7 +125,7 @@ def main():
             if not re.fullmatch(r"sha256:[0-9a-f]{64}", a.get("digest", "")) or "sha256:" + digest(zipraw) != a["digest"]:
                 raise ValueError("ARTIFACT_ZIP_DIGEST_MISMATCH")
             with zipfile.ZipFile(io.BytesIO(zipraw)) as z:
-                if z.namelist() != ["conductor-registry-candidate.json"]:
+                if z.namelist() != ["conductor-registry-candidate.json"] or z.infolist()[0].file_size > 1500000:
                     raise ValueError("ARTIFACT_ZIP_LAYOUT")
                 raw = z.read("conductor-registry-candidate.json")
             receipt = validate(raw, rid, a["name"])
@@ -134,7 +134,7 @@ def main():
                 "branch": "main", "message": "Archive verified CONDUCTOR receipt " + str(rid),
                 "content": base64.b64encode(raw).decode()})
             saved = request(REGISTRY + "/contents/" + path + "?ref=main", token)
-            restored = base64.b64decode(saved["content"], validate=True)
+            restored = base64.b64decode("".join(saved["content"].split()), validate=True)
             if restored != raw or digest(restored) != digest(raw):
                 raise ValueError("REGISTRY_READBACK_SHA256_MISMATCH")
             validate(restored, rid, a["name"])
