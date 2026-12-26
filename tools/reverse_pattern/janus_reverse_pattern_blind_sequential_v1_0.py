@@ -25,6 +25,11 @@ import json
 import re
 import subprocess
 from pathlib import Path
+import sys
+_REFLECTION_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_REFLECTION_ROOT))
+from tools.reflection_archive_isolation import is_reflection_control_file
+
 from typing import Any, Iterable
 
 VERSION = "1.0"
@@ -357,7 +362,7 @@ def queue_key(snapshot_commit: str, raw_sha: str, rel_path: str) -> tuple[str, s
 def scan_files(root: Path, snapshot_commit: str) -> list[dict[str, Any]]:
     candidates: list[dict[str, Any]] = []
     for p in root.rglob("*.json"):
-        if any(part in EPHEMERAL_DIRS for part in p.parts):
+        if is_reflection_control_file(p) or any(part in EPHEMERAL_DIRS for part in p.parts):
             continue
         rel = p.relative_to(root).as_posix()
         raw = p.read_bytes()

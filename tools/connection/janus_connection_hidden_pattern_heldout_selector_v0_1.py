@@ -20,6 +20,11 @@ import re
 import subprocess
 from collections import Counter
 from pathlib import Path
+import sys
+_REFLECTION_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_REFLECTION_ROOT))
+from tools.reflection_archive_isolation import is_reflection_control_file
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -189,6 +194,9 @@ def main():
     all_json = sorted(p for p in ROOT.rglob("*.json") if ".git" not in p.parts and "out" not in p.parts)
     for p in all_json:
         rel = p.relative_to(ROOT).as_posix()
+        if is_reflection_control_file(p):
+            excluded_counts['HELD_REFLECTION'] += 1
+            continue
         ex, reason = excluded(rel)
         if ex:
             excluded_counts[reason] += 1
