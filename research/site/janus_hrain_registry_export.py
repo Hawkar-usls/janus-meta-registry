@@ -16,6 +16,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys
+_REFLECTION_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_REFLECTION_ROOT))
+from tools.reflection_archive_isolation import is_reflection_control_file
+
 from typing import Any
 
 from janus_site_curator import (
@@ -26,7 +31,7 @@ from janus_site_curator import (
     SITE_BASE,
     classify_surface,
     git,
-    latest_paths,
+    projection_paths,
     lineage_key,
     object_metadata,
 )
@@ -63,8 +68,10 @@ def build_index(policy: dict[str, Any]) -> dict[str, Any]:
     max_bytes = int(policy["inputs"]["maximum_file_bytes_for_metadata"])
 
     objects: list[dict[str, Any]] = []
-    for rel, commit_sha, modified_at in latest_paths(policy):
+    for rel, commit_sha, modified_at in projection_paths(policy):
         path = ROOT / rel
+        if is_reflection_control_file(path):
+            continue
         raw = path.read_bytes()
         text = raw[:max_bytes].decode("utf-8", errors="replace")
         title, status, gate, summary = object_metadata(path, text)

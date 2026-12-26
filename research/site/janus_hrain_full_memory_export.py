@@ -23,6 +23,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
 from urllib.parse import quote
+import sys
+_ROOT = Path(__file__).resolve().parents
+if len(_ROOT) > 2:
+    sys.path.insert(0, str(_ROOT[2]))
+from tools.reflection_archive_isolation import is_reflection_control_path, is_reflection_control_file
+
 
 ROOT = Path(__file__).resolve().parents[2]
 REPOSITORY = "Hawkar-usls/janus-meta-registry"
@@ -134,13 +140,21 @@ def write_json(path: Path, value: Any) -> str:
     return sha256_bytes(data)
 
 
+def partition_blobs(all_blobs):
+    excluded = [item for item in all_blobs if item.path.startswith(GENERATED_PREFIX)]
+    held = [item for item in all_blobs if not item.path.startswith(GENERATED_PREFIX) and is_reflection_control_file(ROOT / item.path)]
+    held_paths = {item.path for item in held}
+    included = [item for item in all_blobs if not item.path.startswith(GENERATED_PREFIX) and item.path not in held_paths]
+    return included, excluded, held
+
+
 def build_catalog(output_root: Path = DEFAULT_OUTPUT, shard_size: int = DEFAULT_SHARD_SIZE) -> dict[str, Any]:
     source_commit = git("rev-parse", "HEAD")
     source_time = git("show", "-s", "--format=%cI", "HEAD")
     all_blobs = tracked_blobs()
 
-    excluded = [item for item in all_blobs if item.path.startswith(GENERATED_PREFIX)]
-    included = [item for item in all_blobs if not item.path.startswith(GENERATED_PREFIX)]
+    included, excluded, held = partition_blobs(all_blobs)
+    held_paths = {item.path for item in held}
     records = [object_record(item, source_commit) for item in included]
 
     if output_root.exists():
@@ -202,7 +216,9 @@ def build_catalog(output_root: Path = DEFAULT_OUTPUT, shard_size: int = DEFAULT_
             "cataloged_blob_count": len(records),
             "generated_self_export_exclusion_count": len(excluded),
             "generated_self_export_prefix": GENERATED_PREFIX,
-            "coverage_complete": len(all_blobs) == len(records) + len(excluded),
+            "held_reflection_exclusion_count": len(held),
+            "held_reflection_excluded_paths": sorted(held_paths),
+            "coverage_complete": len(all_blobs) == len(records) + len(excluded) + len(held),
             "excluded_paths": [item.path for item in excluded],
         },
         "statistics": {
@@ -244,7 +260,9 @@ def build_catalog(output_root: Path = DEFAULT_OUTPUT, shard_size: int = DEFAULT_
 def validate_catalog(output_root: Path, manifest: dict[str, Any]) -> None:
     coverage = manifest["coverage"]
     assert coverage["coverage_complete"] is True
-    assert coverage["tracked_blob_count"] == coverage["cataloged_blob_count"] + coverage["generated_self_export_exclusion_count"]
+    assert len(coverage["held_reflection_excluded_paths"]) == coverage["held_reflection_exclusion_count"]
+    assert all(is_reflection_control_file(ROOT / p) for p in coverage["held_reflection_excluded_paths"])
+    assert coverage["tracked_blob_count"] == coverage["cataloged_blob_count"] + coverage["generated_self_export_exclusion_count"] + coverage["held_reflection_exclusion_count"]
     assert manifest["historical_lineage_included"] is False
     assert manifest["authority"]["read_only"] is True
     assert manifest["authority"]["delete_allowed"] is False
@@ -264,6 +282,7 @@ def validate_catalog(output_root: Path, manifest: dict[str, Any]) -> None:
         observed_paths.extend(item["path"] for item in payload["objects"])
 
     assert observed_count == coverage["cataloged_blob_count"]
+    assert not any(is_reflection_control_path(path) for path in observed_paths)
     assert observed_paths == sorted(observed_paths)
     assert len(observed_paths) == len(set(observed_paths))
     for required in (

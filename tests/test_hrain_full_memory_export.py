@@ -31,7 +31,7 @@ def test_full_current_catalog_accounts_for_every_tracked_blob(tmp_path):
 
     coverage = manifest["coverage"]
     assert coverage["coverage_complete"] is True
-    assert coverage["tracked_blob_count"] == coverage["cataloged_blob_count"] + coverage["generated_self_export_exclusion_count"]
+    assert coverage["tracked_blob_count"] == coverage["cataloged_blob_count"] + coverage["generated_self_export_exclusion_count"] + coverage["held_reflection_exclusion_count"]
     assert manifest["mode"] == "FULL_CURRENT"
     assert manifest["historical_lineage_included"] is False
     assert manifest["authority"]["read_only"] is True
@@ -57,3 +57,13 @@ def test_catalog_digest_is_deterministic_for_same_repository_state(tmp_path):
     assert first["catalog_digest"] == second["catalog_digest"]
     assert first["coverage"] == second["coverage"]
     assert first["statistics"] == second["statistics"]
+
+
+def test_held_reflection_is_counted_without_blob_or_raw_url():
+    names=["EYE/generated/GOD_DIALOGUES/reflection-raw/entry.json",
+           "assets/hrain-full-memory/manifest.json","data/ordinary.json"]
+    blobs=[module.TrackedBlob("100644","0"*40,"0",name) for name in names]
+    included, excluded, held=module.partition_blobs(blobs)
+    assert [b.path for b in included]==["data/ordinary.json"]
+    assert [b.path for b in excluded]==[names[1]]
+    assert [b.path for b in held]==[names[0]]
