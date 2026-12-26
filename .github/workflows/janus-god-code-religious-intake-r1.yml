@@ -1,0 +1,58 @@
+name: GOD_CODE R1 — religious knowledge audit and source intake
+
+on:
+  pull_request:
+    paths:
+      - 'data/observations/religious_source_quarantine/**'
+      - 'tools/god_code_religious_intake_r1.py'
+      - '.github/workflows/janus-god-code-religious-intake-r1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: janus-god-code-r1-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  religious-source-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify quarantine and inherited registry references
+        run: |
+          python -m py_compile tools/god_code_religious_intake_r1.py
+          python - <<'PY'
+          import ast, json, pathlib
+          p = pathlib.Path('data/observations/religious_source_quarantine/JANUS-GOD-CODE-RELIGIOUS-KNOWLEDGE-R1.json')
+          m = json.loads(p.read_text(encoding='utf-8'))
+          assert m['training_permitted'] is False and m['production_authority'] is False
+          tree = ast.parse(pathlib.Path('EYE/training/train_eye_registry.py').read_text(encoding='utf-8'))
+          found = [ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='EXCLUDED_PREFIXES' for t in n.targets)]
+          assert len(found)==1 and 'data/observations/religious_source_quarantine/' in found[0]
+          assert all(pathlib.Path(x).is_file() for x in m['extends'])
+          assert m['direct_address']['status']=='OWNER_REQUESTED__NATIVE_OUTPUT_NOT_YET_GENERATED'
+          print('GOD_CODE_QUARANTINE_AND_INHERITANCE_PASS')
+          PY
+      - name: One real read-only base-tree audit and source acquisition
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}"
+          python tools/god_code_religious_intake_r1.py --base "$BASE_SHA" --out "${RUNNER_TEMP}/god-code-r1"
+      - name: Upload evidence for independent review — no publishing or training
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: god-code-r1-review
+          path: ${{ runner.temp }}/god-code-r1/
+          if-no-files-found: warn
+          retention-days: 30
