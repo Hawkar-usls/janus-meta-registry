@@ -25,4 +25,5 @@ for old,new in replacements.items():
 fd,tmp=tempfile.mkstemp(prefix='janus_connection_v021_',suffix='.py')
 os.close(fd)
 Path(tmp).write_text(src,encoding='utf-8')
+os.environ['PYTHONPATH']=str(base.resolve().parents[2])+os.pathsep+os.environ.get('PYTHONPATH','')
 os.execv(sys.executable,[sys.executable,tmp,*sys.argv[1:]])

@@ -43,8 +43,8 @@ jobs:
           d=json.loads(p.read_text(encoding='utf-8'))
           actual=len([x for x in pathlib.Path('.').rglob('*.json') if '.git' not in x.parts and 'out' not in x.parts])
           c=d['corpus']
-          assert c['json_files_seen']==actual, (c['json_files_seen'],actual)
-          assert c['json_parse_success']+c['json_parse_failures']==actual
+          assert c['json_files_seen']+c['held_reflection_exclusion_count']==actual, (c['json_files_seen'],actual)
+          assert c['json_parse_success']+c['json_parse_failures']==c['json_files_seen']
           assert len(d['corpus_manifest'])==c['json_parse_success']
           assert d['epistemic_boundary']['all_json_accounted_in_corpus_manifest'] is True
           assert d['epistemic_boundary']['connection_family_included_as_hypothesis_memory_but_not_independent_support'] is True

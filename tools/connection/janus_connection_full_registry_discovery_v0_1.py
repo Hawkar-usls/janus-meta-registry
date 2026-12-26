@@ -23,6 +23,12 @@ import math
 import os
 import re
 from pathlib import Path
+import sys
+_ROOT = Path(__file__).resolve().parents
+if len(_ROOT) > 2:
+    sys.path.insert(0, str(_ROOT[2]))
+from tools.reflection_archive_isolation import is_reflection_control_path, is_reflection_control_file
+
 
 VERSION = "0.1"
 TOKEN_RE = re.compile(r"[A-Za-zА-Яа-яЁё0-9]+", re.UNICODE)
@@ -290,7 +296,9 @@ def main():
     args = ap.parse_args()
 
     root = Path(args.repo_root).resolve()
-    files = sorted(p for p in root.rglob("*.json") if ".git" not in p.parts)
+    all_files = sorted(p for p in root.rglob("*.json") if ".git" not in p.parts and "out" not in p.parts)
+    files = [p for p in all_files if not is_reflection_control_file(p)]
+    held_count = len(all_files) - len(files)
     docs = []
     parse_failures = []
     for p in files:
@@ -471,6 +479,7 @@ def main():
         "objective":"Search every JSON in the repository for non-obvious cross-object relations, especially high operator/structural similarity across low-content-similarity domains, while collapsing direct lineage and preventing Connection-family self-confirmation.",
         "epistemic_boundary":{
             "all_json_accounted_in_corpus_manifest":True,
+            "held_paths_counted_but_not_read":True,
             "connection_family_included_as_hypothesis_memory_but_not_independent_support":True,
             "integrity_sidecars_included_but_zero_independent_support":True,
             "machine_candidates_are_not_causal_proof":True,
@@ -480,7 +489,7 @@ def main():
             "human_non_obviousness_not_yet_blind_human_measured":True
         },
         "corpus":{
-            "json_files_seen":len(files),"json_parse_success":n,"json_parse_failures":len(parse_failures),
+            "json_files_seen":len(files), "held_reflection_exclusion_count":held_count, "total_json_accounted":len(all_files),"json_parse_success":n,"json_parse_failures":len(parse_failures),
             "total_json_bytes":sum(d["bytes"] for d in docs)+sum(x["bytes"] for x in parse_failures),
             "role_counts":dict(role_counts),"domain_bucket_count":len(domain_counts),"lineage_stem_count":len(lineage_counts),
             "exact_canonical_duplicate_groups":len(duplicates),"explicit_json_reference_edges":len(explicit_edges)

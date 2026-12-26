@@ -7,6 +7,8 @@ on:
       - 'data/JANUS-HRAIN-FULL-MEMORY-CONTRACT-v1.0.json'
       - 'research/site/janus_hrain_full_memory_export.py'
       - 'tests/test_hrain_full_memory_export.py'
+      - 'tools/reflection_archive_isolation.py'
+      - 'tests/test_reflection_archive_isolation.py'
       - '.github/workflows/janus-hrain-full-memory.yml'
   push:
     branches: [main]
@@ -35,7 +37,7 @@ jobs:
       - name: Compile exporter and tests
         run: python -m compileall -q research/site/janus_hrain_full_memory_export.py tests/test_hrain_full_memory_export.py
       - name: Run full-current memory tests
-        run: python -m pytest -q tests/test_hrain_full_memory_export.py
+        run: python -m pytest -q tests/test_hrain_full_memory_export.py tests/test_reflection_archive_isolation.py
       - name: Prove writer notices first-time untracked output
         shell: bash
         run: |
@@ -58,7 +60,7 @@ jobs:
           m=json.load(open('runtime/hrain-full-memory/manifest.json'))
           c=m['coverage']
           assert c['coverage_complete'] is True
-          assert c['tracked_blob_count'] == c['cataloged_blob_count'] + c['generated_self_export_exclusion_count']
+          assert c['tracked_blob_count'] == c['cataloged_blob_count'] + c['generated_self_export_exclusion_count'] + c['held_reflection_exclusion_count']
           assert m['historical_lineage_included'] is False
           assert m['authority']['read_only'] is True
           assert m['authority']['scientific_authority_granted'] is False

@@ -36,6 +36,17 @@ class UnifiedMemoryIsolatedTests(unittest.TestCase):
         self.assertEqual(m.verify(self.root,self.db)["sqlite_integrity"],"PASS")
         self.assertEqual(len(m.search(self.db,"Biocellulose")),1)
         self.assertEqual(len(m.search(self.db,"elastic")),1)
+    def test_held_reflection_never_enters_fts(self):
+        held=self.root/"EYE/generated/GOD_DIALOGUES/reflection-raw"
+        held.mkdir(parents=True)
+        (held/"record.json").write_text('{"marker":"quarantinedpayloadsentinel"}')
+        subprocess.run(["git","-C",str(self.root),"add","."],check=True)
+        subprocess.run(["git","-C",str(self.root),"commit","-qm","held fixture"],check=True)
+        p=m.build(self.root,self.db)
+        self.assertEqual(p["excluded_held_reflection_json"],1)
+        self.assertEqual(p["indexed_json"],3)
+        self.assertFalse(m.search(self.db,"quarantinedpayloadsentinel"))
+        self.assertEqual(m.verify(self.root,self.db)["excluded_held_reflection_json"],1)
     def test_recovery_without_overwriting_corrupt_db(self):
         original=m.build(self.root,self.db)
         self.assertEqual(m.rebuild_verify(self.root,self.db)["recovery"],"PASS")
