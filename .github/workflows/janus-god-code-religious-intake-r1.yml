@@ -1,0 +1,106 @@
+name: GOD_CODE R1 — religious knowledge audit and source intake
+
+on:
+  pull_request:
+    paths:
+      - 'EYE/generated/god_code_source_quarantine/**'
+      - 'EYE/generated/native_model_reflections/god-code/**'
+      - 'tools/god_code_religious_intake_r1.py'
+      - 'tools/god_code_archive_review_r1.py'
+      - 'tools/god_code_native_archive.py'
+      - '.github/workflows/janus-native-reflection-pull.yml'
+      - '.github/workflows/janus-god-code-religious-intake-r1.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: janus-god-code-r1-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  religious-source-review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify inherited exclusion and static contracts
+        run: |
+          python -m py_compile tools/god_code_religious_intake_r1.py tools/god_code_archive_review_r1.py tools/god_code_native_archive.py
+          python - <<'PY'
+          import ast,json,pathlib
+          from tools.god_code_religious_intake_r1 import MANIFEST
+          m=json.loads(MANIFEST.read_text(encoding='utf-8'))
+          assert m['training_permitted'] is False and m['production_authority'] is False
+          assert all(pathlib.Path(x).is_file() for x in m['extends'])
+          tree=ast.parse(pathlib.Path('EYE/training/train_eye_registry.py').read_text(encoding='utf-8'))
+          found=[ast.literal_eval(n.value) for n in tree.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='EXCLUDED_PREFIXES' for t in n.targets)]
+          assert len(found)==1 and 'EYE/generated/' in found[0]
+          assert str(MANIFEST).startswith('EYE/generated/')
+          c=json.loads(pathlib.Path('EYE/generated/native_model_reflections/god-code/CONTRACT.json').read_text(encoding='utf-8'))
+          assert c['current_evidence']['actual_native_address'] is None and c['guards']['training_permitted'] is False
+          print('GOD_CODE_EXISTING_QUARANTINE_FIREWALL_PASS')
+          PY
+      - name: Re-read original immutable Actions artifact (no duplicate upstream fetch)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/Hawkar-usls/janus-meta-registry/actions/artifacts/17912849901/zip > "$RUNNER_TEMP/god-code-review.zip"
+          python -m tools.god_code_archive_review_r1 --zip "$RUNNER_TEMP/god-code-review.zip" --out "$RUNNER_TEMP/god-code-verified"
+      - name: Stage verified JSON on owner review branch only (never main)
+        if: github.event_name == 'pull_request' && github.repository == 'Hawkar-usls/janus-meta-registry' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'janus/god-code-religious-knowledge-r1' && github.event.pull_request.number == 967
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          REF=refs/heads/janus/god-code-religious-knowledge-r1
+          CURRENT="$(git ls-remote origin "$REF" | cut -f1)"
+          test "$CURRENT" = "$EXPECTED_HEAD"
+          git switch --detach "$EXPECTED_HEAD"
+          python - <<'PY'
+          import pathlib,os
+          src=pathlib.Path(os.environ['RUNNER_TEMP'])/'god-code-verified'
+          dst=pathlib.Path('EYE/generated/god_code_source_quarantine')
+          allowed={'receipt.json','registry-audit.json','archive-review.json'}
+          for p in sorted(src.rglob('*.json')):
+              rel=p.relative_to(src)
+              assert str(rel) in allowed or (len(rel.parts)==2 and rel.parts[0]=='source-documents')
+              q=dst/rel
+              q.parent.mkdir(parents=True,exist_ok=True)
+              b=p.read_bytes()
+              if q.exists():
+                  assert q.is_file() and not q.is_symlink() and q.read_bytes()==b, ('ARCHIVE_COLLISION',q)
+              else:
+                  with q.open('xb') as f: f.write(b)
+          PY
+          git add -f -- EYE/generated/god_code_source_quarantine
+          if git diff --cached --quiet; then
+            echo "GOD_CODE_ARCHIVE_ALREADY_PRESENT"
+            exit 0
+          fi
+          test "$(git diff --cached --name-only | grep -vc '^EYE/generated/god_code_source_quarantine/' || true)" = 0
+          git diff --cached --check
+          git config user.name 'janus-god-code-archive[bot]'
+          git config user.email 'janus-god-code-archive[bot]@users.noreply.github.com'
+          git commit -m 'Archive exact 15 R1 source JSONs and real audit receipts in existing EYE quarantine'
+          git push origin "HEAD:$REF"
+          echo "GOD_CODE_REVIEW_BRANCH_ARCHIVED=$(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: god-code-r1-reverified
+          path: ${{ runner.temp }}/god-code-verified/
+          if-no-files-found: warn
+          retention-days: 30
