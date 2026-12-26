@@ -23,6 +23,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.reflection_archive_isolation import is_reflection_control_file
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_POLICY = ROOT / "data/JANUS-SITE-CURATOR-POLICY-v1.2.json"
@@ -213,7 +216,7 @@ def latest_paths(policy: dict[str, Any]) -> list[tuple[str, str, str]]:
         if line in seen or any(token in line for token in excludes):
             continue
         path = ROOT / line
-        if not path.is_file() or path.suffix.lower() not in allowed:
+        if is_reflection_control_file(path) or not path.is_file() or path.suffix.lower() not in allowed:
             continue
         seen.add(line)
         result.append((line, commit_sha, commit_time))
@@ -231,6 +234,8 @@ def build_feed(policy: dict[str, Any]) -> dict[str, Any]:
 
     for rel, commit_sha, modified_at in latest_paths(policy):
         path = ROOT / rel
+        if is_reflection_control_file(path):
+            continue
         raw = path.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
         text = raw[:max_bytes].decode("utf-8", errors="replace")

@@ -10,7 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE_TOOLS = ROOT / "research/site"
 sys.path.insert(0, str(SITE_TOOLS))
 
-from janus_hrain_registry_export import build_index  # noqa: E402
+from unittest.mock import patch
+from janus_hrain_registry_export import build_index, projection_paths  # noqa: E402
 
 
 OBJECT = ROOT / "data/JANUS-TERMINAL-HRAIN-HOME-TRUMP-CURRENT-ARCHITECTURE-2026-08-30-v1.0.json"
@@ -102,6 +103,14 @@ class CurrentTerminalArchitectureMemoryTests(unittest.TestCase):
             "HASH_VERIFIED_OBJECT != CLAIM_VERIFIED",
             "LANGUAGE_SURFACE != AUTHORITY",
         }.issubset(laws))
+
+    def test_required_architecture_survives_empty_recent_window(self):
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))
+        with patch("janus_hrain_registry_export.latest_paths", return_value=[]):
+            rows = projection_paths(policy)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0][0], OBJECT.relative_to(ROOT).as_posix())
+        self.assertRegex(rows[0][1], r"^[0-9a-f]{40}$")
 
     def test_hrain_active_projection_dry_run_contains_canonical_structural_neuron(self):
         policy = json.loads(POLICY.read_text(encoding="utf-8"))

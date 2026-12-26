@@ -80,3 +80,18 @@ def test_fresco_explicit_and_recursive_sources(tmp_path):
     assert "ordinarypayloadsentinel" in candidates[0][2]
     with pytest.raises(SystemExit,match="HELD_REFLECTION_SOURCE_FORBIDDEN"):
         ns["collect_candidates"](tmp_path,["registry"],tmp_path/"out",set(),["registry/GOD_DIALOGUES/held.json"])
+
+
+def test_site_curator_filters_before_any_read(tmp_path, monkeypatch):
+    import importlib.util
+    spec=importlib.util.spec_from_file_location("test_site_curator",ROOT/"research/site/janus_site_curator.py")
+    m=importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    held=tmp_path/"EYE/generated/GOD_DIALOGUES/held.json"
+    held.parent.mkdir(parents=True)
+    held.write_text('{"marker":"quarantinedpayloadsentinel"}')
+    (tmp_path/"ordinary.json").write_text('{}')
+    monkeypatch.setattr(m,"ROOT",tmp_path)
+    monkeypatch.setattr(m,"git",lambda *args: "@@"+"a"*40+"\t2026-12-26T00:00:00Z\nEYE/generated/GOD_DIALOGUES/held.json\nordinary.json")
+    policy={"inputs":{"lookback_commits":1,"public_paths":["."],"extensions":[".json"],"maximum_candidate_files":2},"exclusions":{"path_contains":[]}}
+    assert [row[0] for row in m.latest_paths(policy)]==["ordinary.json"]

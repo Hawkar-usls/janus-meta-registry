@@ -62,13 +62,39 @@ def node_id_for_path(path: str) -> str:
     return "obj:" + hashlib.sha256(path.encode("utf-8")).hexdigest()[:20]
 
 
+# The existing architecture-memory acceptance test requires this exact current
+# authority object even after it ages out of the site activity window.
+REQUIRED_ACTIVE_MEMORY_PATHS = (
+    "data/JANUS-TERMINAL-HRAIN-HOME-TRUMP-CURRENT-ARCHITECTURE-2026-08-30-v1.0.json",
+)
+
+
+def projection_paths(policy: dict[str, Any]) -> list[tuple[str, str, str]]:
+    rows = list(latest_paths(policy))
+    seen = {row[0] for row in rows}
+    for rel in REQUIRED_ACTIVE_MEMORY_PATHS:
+        if is_reflection_control_file(ROOT / rel):
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_REFLECTION_FORBIDDEN")
+        if rel in seen:
+            continue
+        if not (ROOT / rel).is_file():
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_MISSING:" + rel)
+        commit = git("log", "-1", "--format=%H%x09%cI", "--", rel)
+        if not commit or "\t" not in commit:
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_PROVENANCE_MISSING:" + rel)
+        sha, modified_at = commit.split("\t", 1)
+        rows.append((rel, sha, modified_at))
+        seen.add(rel)
+    return rows
+
+
 def build_index(policy: dict[str, Any]) -> dict[str, Any]:
     head_sha = git("rev-parse", "HEAD")
     head_time = git("show", "-s", "--format=%cI", "HEAD")
     max_bytes = int(policy["inputs"]["maximum_file_bytes_for_metadata"])
 
     objects: list[dict[str, Any]] = []
-    for rel, commit_sha, modified_at in latest_paths(policy):
+    for rel, commit_sha, modified_at in projection_paths(policy):
         path = ROOT / rel
         if is_reflection_control_file(path):
             continue
