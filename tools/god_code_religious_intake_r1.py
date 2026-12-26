@@ -17,7 +17,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-MANIFEST = Path("data/observations/religious_source_quarantine/JANUS-GOD-CODE-RELIGIOUS-KNOWLEDGE-R1.json")
+MANIFEST = Path("EYE/generated/god_code_source_quarantine/JANUS-GOD-CODE-RELIGIOUS-KNOWLEDGE-R1.json")
 HOSTS = {"www.gutenberg.org", "gutenberg.org", "ebible.org", "www.ebible.org"}
 MAX_SOURCE_BYTES = 16 * 1024 * 1024
 MAX_ZIP_EXPANDED = 40 * 1024 * 1024
