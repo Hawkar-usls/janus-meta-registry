@@ -20,15 +20,16 @@
     "FULL_CURRENT": {
       "manifest": "assets/hrain-full-memory/manifest.json",
       "shards": "assets/hrain-full-memory/shards/*.json",
-      "meaning": "Every tracked blob in the current repository tree except the generated full-memory export itself, which is excluded only to prevent recursive self-indexing."
+      "meaning": "Every tracked blob in the current repository tree is accounted for: the generated full-memory export is excluded to prevent recursion; held reflection archive paths are counted separately and are never exposed as catalog objects or raw links."
     },
     "HISTORICAL_LINEAGE": {
       "status": "NOT_YET_IMPLEMENTED",
       "meaning": "Git history across prior commits is a separate future layer and MUST NOT be implied by FULL_CURRENT."
     }
   },
-  "coverage_law": "TRACKED_BLOBS == CATALOGED_BLOBS + GENERATED_SELF_EXPORT_EXCLUSIONS",
+  "coverage_law": "TRACKED_BLOBS == CATALOGED_BLOBS + GENERATED_SELF_EXPORT_EXCLUSIONS + HELD_REFLECTION_EXCLUSIONS",
   "generated_self_export_prefix": "assets/hrain-full-memory/",
+  "held_reflection_exclusions": {"authority":"HOLD","path_policy":"tools/reflection_archive_isolation.py","raw_links_allowed":false},
   "sharding": {
     "ordering": "PATH_ASC",
     "objects_per_shard": 200,

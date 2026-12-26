@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-import argparse, hashlib, json, pathlib, re
+import argparse, hashlib, json, pathlib, re, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
+from tools.reflection_archive_isolation import is_reflection_control_file
 
 EXCLUDE_EXACT = {
     'registry/myth_busted/FALLOUT-3-VAULT112A-PUBLIC-DERIVED-POD-ROLE-ANCHOR-HARDENING-v2.4.json',
@@ -48,12 +50,15 @@ def main():
     ap.add_argument('--panel-size',type=int,default=16)
     args=ap.parse_args()
     root=pathlib.Path(args.repo_root)
-    eligible=[]; seen=0; parsed=0
+    eligible=[]; seen=0; parsed=0; held_count=0
     for p in sorted(root.rglob('*.json')):
         rel=p.relative_to(root).as_posix()
         if '.git' in p.parts or rel.startswith('out/'):
             continue
         seen+=1
+        if is_reflection_control_file(p):
+            held_count+=1
+            continue
         if rel in EXCLUDE_EXACT or role(rel)!='PRIMARY':
             continue
         try:
@@ -91,6 +96,7 @@ def main():
         'ordering':'SHA256(H006-HELDOUT-V0.1 || family_stem || path)',
         'one_record_per_family_stem':True,
         'formulation_sources_excluded':sorted(EXCLUDE_EXACT),
+        'held_reflection_exclusion_count':held_count,
         'connection_family_excluded':True,
         'integrity_derivatives_excluded':True,
         'semantic_companions_excluded':True

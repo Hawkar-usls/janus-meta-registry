@@ -12,6 +12,12 @@ import subprocess
 import tempfile
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+import sys
+_ROOT = Path(__file__).resolve().parents
+if len(_ROOT) > 2:
+    sys.path.insert(0, str(_ROOT[2]))
+from tools.reflection_archive_isolation import is_reflection_control_path, is_reflection_control_file
+
 
 SCHEMA = "janus.unified_memory.v2.isolated"
 EXCLUDE = "assets/hrain-full-memory/"
@@ -25,10 +31,13 @@ def sha(data: bytes) -> str:
 def git(root: Path, *args: str) -> bytes:
     return subprocess.check_output(["git", "-C", str(root), *args], stderr=subprocess.DEVNULL)
 
-def files(root: Path) -> tuple[list[str], int]:
+def files(root: Path) -> tuple[list[str], int, int]:
     names = sorted(p.decode("utf-8") for p in git(root, "ls-files", "--cached", "-z").split(b"\0") if p.endswith(b".json"))
-    selected = [p for p in names if not p.startswith(EXCLUDE)]
-    return selected, len(names) - len(selected)
+    self_export = [p for p in names if p.startswith(EXCLUDE)]
+    held = [p for p in names if not p.startswith(EXCLUDE) and is_reflection_control_file(root / p)]
+    excluded = set(self_export + held)
+    selected = [p for p in names if p not in excluded]
+    return selected, len(self_export), len(held)
 
 def head(root: Path) -> str:
     result = git(root, "rev-parse", "HEAD").decode().strip()
@@ -96,7 +105,7 @@ def build(root: Path, out: Path) -> dict:
         raise ValueError("INDEX_INSIDE_SOURCE_FORBIDDEN")
     if out.exists():
         raise FileExistsError("OUTPUT_MUST_NOT_EXIST")
-    selected, excluded = files(root)
+    selected, excluded, held = files(root)
     version = head(root)
     for name in selected:
         if not (root / name).is_file():
@@ -138,8 +147,8 @@ def build(root: Path, out: Path) -> dict:
                 c.execute("INSERT OR IGNORE INTO edges VALUES(?,?,?,?)", (number, ids[hit[0]], hit[1], ptr[:1024]))
         relations = c.execute("SELECT COUNT(*) FROM edges").fetchone()[0]
         payload = {
-            "schema":SCHEMA, "source_commit":version, "total_tracked_json":len(selected)+excluded,
-            "excluded_self_export_json":excluded, "indexed_json":len(selected),
+            "schema":SCHEMA, "source_commit":version, "total_tracked_json":len(selected)+excluded+held,
+            "excluded_self_export_json":excluded, "excluded_held_reflection_json":held, "indexed_json":len(selected),
             "parsed_json":parse_ok,"malformed_json":malformed,
             "explicit_relations":relations, "source_manifest_sha256":sha(json.dumps(manifest, separators=(",",":"), ensure_ascii=False).encode()),
             "coverage_complete":True, "read_only":True, "historical_git_included":False,
@@ -162,13 +171,13 @@ def verify(root: Path, db: Path) -> dict:
         if c.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
             raise ValueError("SQLITE_INTEGRITY_HOLD")
         meta = {k:json.loads(v) for k,v in c.execute("SELECT k,v FROM metadata")}
-        selected, excluded = files(root)
+        selected, excluded, held = files(root)
         rows = c.execute("SELECT path,sha256,bytes FROM documents ORDER BY path").fetchall()
         if meta.get("source_commit") != head(root):
             raise ValueError("HEAD_DRIFT")
         if len(rows) != len(selected) or [r[0] for r in rows] != selected:
             raise ValueError("COVERAGE_MISMATCH")
-        if meta["excluded_self_export_json"] != excluded:
+        if meta["excluded_self_export_json"] != excluded or meta.get("excluded_held_reflection_json") != held:
             raise ValueError("EXCLUSION_MISMATCH")
         manifest=[]
         for path,digest,length in rows:

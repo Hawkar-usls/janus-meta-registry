@@ -20,6 +20,11 @@ import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+import sys
+_REFLECTION_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(_REFLECTION_ROOT))
+from tools.reflection_archive_isolation import is_reflection_control_file
+
 from typing import Iterable
 
 import torch
@@ -74,6 +79,8 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def canonicalize_json(path: Path) -> tuple[str, str]:
+    if is_reflection_control_file(path):
+        raise ValueError('HELD_REFLECTION_SOURCE_FORBIDDEN')
     obj = json.loads(path.read_text(encoding="utf-8"))
     canonical = json.dumps(
         obj,
@@ -185,7 +192,10 @@ def collect_candidates(
 
     if explicit_sources:
         for raw in explicit_sources:
-            p = (repo_root / raw).resolve()
+            source = repo_root / raw
+            if is_reflection_control_file(source):
+                raise SystemExit("HELD_REFLECTION_SOURCE_FORBIDDEN")
+            p = source.resolve()
             try:
                 p.relative_to(repo_root.resolve())
             except ValueError as exc:
@@ -197,7 +207,7 @@ def collect_candidates(
             if not root.exists():
                 print(f"WARNING: input root does not exist: {root_name}", file=sys.stderr)
                 continue
-            paths.extend(root.rglob("*.json"))
+            paths.extend(p for p in root.rglob("*.json") if not is_reflection_control_file(p))
 
     output_resolved = output_root.resolve()
     unique_paths = sorted({p.resolve() for p in paths}, key=lambda p: p.as_posix())
@@ -205,7 +215,7 @@ def collect_candidates(
     candidates: list[Candidate] = []
 
     for path in unique_paths:
-        if not path.is_file() or path.suffix.lower() != ".json":
+        if is_reflection_control_file(path) or not path.is_file() or path.suffix.lower() != ".json":
             continue
         try:
             path.relative_to(output_resolved)

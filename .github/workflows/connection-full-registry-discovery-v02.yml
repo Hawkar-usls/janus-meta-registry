@@ -43,9 +43,9 @@ jobs:
           d=json.loads(p.read_text(encoding='utf-8'))
           actual=len([x for x in pathlib.Path('.').rglob('*.json') if '.git' not in x.parts and 'out' not in x.parts])
           c=d['corpus']; e=d['epistemic_boundary']
-          assert c['json_files_seen']==actual
-          assert c['parsed']+c['raw_fallback_only']==actual
-          assert len(d['corpus_manifest'])==actual
+          assert c['json_files_seen']+c['held_reflection_exclusion_count']==actual
+          assert c['parsed']+c['raw_fallback_only']==c['json_files_seen']
+          assert len(d['corpus_manifest'])==c['json_files_seen']
           assert e['every_json_accounted'] is True
           assert e['malformed_json_included_via_bounded_raw_fallback'] is True
           assert e['connection_family_zero_independent_support'] is True
