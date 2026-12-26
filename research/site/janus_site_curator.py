@@ -225,6 +225,36 @@ def latest_paths(policy: dict[str, Any]) -> list[tuple[str, str, str]]:
     return result
 
 
+def projection_paths(policy: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """Shared bounded candidate set for the feed and the active HRAiN graph."""
+    rows = list(latest_paths(policy))
+    maximum = int(policy["inputs"]["maximum_candidate_files"])
+    required = tuple(policy["inputs"].get("required_active_memory_paths", []))
+    if len(set(required)) != len(required) or len(required) > maximum:
+        raise ValueError("REQUIRED_ACTIVE_MEMORY_BUDGET_INVALID")
+    seen = {row[0] for row in rows}
+    for rel in required:
+        if is_reflection_control_file(ROOT / rel):
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_REFLECTION_FORBIDDEN")
+        if rel in seen:
+            continue
+        if not (ROOT / rel).is_file():
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_MISSING:" + rel)
+        commit = git("log", "-1", "--format=%H%x09%cI", "--", rel)
+        if not commit or "\t" not in commit:
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_PROVENANCE_MISSING:" + rel)
+        sha, modified_at = commit.split("\t", 1)
+        # Reserve one existing candidate slot, not an extra object.
+        if len(rows) >= maximum:
+            replaceable = [i for i, row in enumerate(rows) if row[0] not in required]
+            if not replaceable:
+                raise ValueError("REQUIRED_ACTIVE_MEMORY_BUDGET_EXHAUSTED")
+            rows.pop(replaceable[-1])
+        rows.append((rel, sha, modified_at))
+        seen.add(rel)
+    return rows
+
+
 def build_feed(policy: dict[str, Any]) -> dict[str, Any]:
     head_sha = git("rev-parse", "HEAD")
     head_time = git("show", "-s", "--format=%cI", "HEAD")
@@ -232,7 +262,7 @@ def build_feed(policy: dict[str, Any]) -> dict[str, Any]:
     max_bytes = int(policy["inputs"]["maximum_file_bytes_for_metadata"])
     entries: list[dict[str, Any]] = []
 
-    for rel, commit_sha, modified_at in latest_paths(policy):
+    for rel, commit_sha, modified_at in projection_paths(policy):
         path = ROOT / rel
         if is_reflection_control_file(path):
             continue

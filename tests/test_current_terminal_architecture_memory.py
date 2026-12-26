@@ -106,11 +106,22 @@ class CurrentTerminalArchitectureMemoryTests(unittest.TestCase):
 
     def test_required_architecture_survives_empty_recent_window(self):
         policy = json.loads(POLICY.read_text(encoding="utf-8"))
-        with patch("janus_hrain_registry_export.latest_paths", return_value=[]):
+        with patch("janus_site_curator.latest_paths", return_value=[]):
             rows = projection_paths(policy)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0][0], OBJECT.relative_to(ROOT).as_posix())
         self.assertRegex(rows[0][1], r"^[0-9a-f]{40}$")
+
+    def test_pinned_architecture_uses_existing_candidate_slot(self):
+        policy = json.loads(POLICY.read_text(encoding="utf-8"))
+        policy["inputs"]["maximum_candidate_files"]=2
+        recent=[("data/recent1.json","a"*40,"2026-12-26T00:00:00Z"),
+                ("data/recent2.json","b"*40,"2026-12-25T00:00:00Z")]
+        with patch("janus_site_curator.latest_paths",return_value=recent):
+            rows=projection_paths(policy)
+        self.assertEqual(len(rows),2)
+        self.assertEqual(rows[0],recent[0])
+        self.assertEqual(rows[1][0],OBJECT.relative_to(ROOT).as_posix())
 
     def test_hrain_active_projection_dry_run_contains_canonical_structural_neuron(self):
         policy = json.loads(POLICY.read_text(encoding="utf-8"))
