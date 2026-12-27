@@ -23,6 +23,9 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.reflection_archive_isolation import is_reflection_control_file
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_POLICY = ROOT / "data/JANUS-SITE-CURATOR-POLICY-v1.2.json"
@@ -213,13 +216,43 @@ def latest_paths(policy: dict[str, Any]) -> list[tuple[str, str, str]]:
         if line in seen or any(token in line for token in excludes):
             continue
         path = ROOT / line
-        if not path.is_file() or path.suffix.lower() not in allowed:
+        if is_reflection_control_file(path) or not path.is_file() or path.suffix.lower() not in allowed:
             continue
         seen.add(line)
         result.append((line, commit_sha, commit_time))
         if len(result) >= maximum:
             break
     return result
+
+
+def projection_paths(policy: dict[str, Any]) -> list[tuple[str, str, str]]:
+    """Shared bounded candidate set for the feed and the active HRAiN graph."""
+    rows = list(latest_paths(policy))
+    maximum = int(policy["inputs"]["maximum_candidate_files"])
+    required = tuple(policy["inputs"].get("required_active_memory_paths", []))
+    if len(set(required)) != len(required) or len(required) > maximum:
+        raise ValueError("REQUIRED_ACTIVE_MEMORY_BUDGET_INVALID")
+    seen = {row[0] for row in rows}
+    for rel in required:
+        if is_reflection_control_file(ROOT / rel):
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_REFLECTION_FORBIDDEN")
+        if rel in seen:
+            continue
+        if not (ROOT / rel).is_file():
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_MISSING:" + rel)
+        commit = git("log", "-1", "--format=%H%x09%cI", "--", rel)
+        if not commit or "\t" not in commit:
+            raise ValueError("REQUIRED_ACTIVE_MEMORY_PROVENANCE_MISSING:" + rel)
+        sha, modified_at = commit.split("\t", 1)
+        # Reserve one existing candidate slot, not an extra object.
+        if len(rows) >= maximum:
+            replaceable = [i for i, row in enumerate(rows) if row[0] not in required]
+            if not replaceable:
+                raise ValueError("REQUIRED_ACTIVE_MEMORY_BUDGET_EXHAUSTED")
+            rows.pop(replaceable[-1])
+        rows.append((rel, sha, modified_at))
+        seen.add(rel)
+    return rows
 
 
 def build_feed(policy: dict[str, Any]) -> dict[str, Any]:
@@ -229,8 +262,10 @@ def build_feed(policy: dict[str, Any]) -> dict[str, Any]:
     max_bytes = int(policy["inputs"]["maximum_file_bytes_for_metadata"])
     entries: list[dict[str, Any]] = []
 
-    for rel, commit_sha, modified_at in latest_paths(policy):
+    for rel, commit_sha, modified_at in projection_paths(policy):
         path = ROOT / rel
+        if is_reflection_control_file(path):
+            continue
         raw = path.read_bytes()
         digest = hashlib.sha256(raw).hexdigest()
         text = raw[:max_bytes].decode("utf-8", errors="replace")

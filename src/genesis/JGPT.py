@@ -34,6 +34,12 @@ from collections import deque
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
+import sys
+_ROOT = Path(__file__).resolve().parents
+if len(_ROOT) > 2:
+    sys.path.insert(0, str(_ROOT[2]))
+from tools.reflection_archive_isolation import is_reflection_control_path, is_reflection_control_file
+
 from typing import Any, Deque, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -100,6 +106,8 @@ def sha1_json(payload: Dict[str, Any]) -> str:
 
 
 def read_textish_file(path: Path, max_bytes: int) -> str:
+    if is_reflection_control_file(path):
+        return ""
     try:
         data = path.read_bytes()[:max_bytes]
     except Exception:
@@ -115,11 +123,11 @@ def iter_live_files(root: Path, extensions: Sequence[str], recursive: bool = Tru
         for current_root, _, files in os.walk(root):
             for name in files:
                 path = Path(current_root) / name
-                if path.suffix.lower() in extensions:
+                if path.suffix.lower() in extensions and not is_reflection_control_file(path):
                     yield path
     else:
         for path in root.iterdir():
-            if path.is_file() and path.suffix.lower() in extensions:
+            if path.is_file() and path.suffix.lower() in extensions and not is_reflection_control_file(path):
                 yield path
 
 
