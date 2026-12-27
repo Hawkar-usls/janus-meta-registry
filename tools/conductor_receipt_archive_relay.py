@@ -165,7 +165,7 @@ def archive_ocean(run_id, source_token, token):
                 "receipts": {
                     "ocean-receipt.json": {"sha256": digest(ocean_raw), "base64": base64.b64encode(ocean_raw).decode()},
                     "registry-bridge-return.json": {"sha256": digest(return_raw), "base64": base64.b64encode(return_raw).decode()}}}
-    raw = (json.dumps(envelope, sort_keys=True, indent=2) + "\\n").encode()
+    raw = (json.dumps(envelope, sort_keys=True, indent=2) + "\n").encode()
     try:
         old = request(REGISTRY + "/contents/" + path + "?ref=main", token)
     except urllib.error.HTTPError as exc:
