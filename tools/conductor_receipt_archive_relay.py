@@ -93,6 +93,103 @@ def validate(raw, run_id, artifact_name):
     return receipt
 
 
+
+def validate_ocean_pair(ocean_raw, return_raw):
+    """Strict read-only Ocean observation; never MAAT admission."""
+    ocean = json.loads(ocean_raw)
+    back = json.loads(return_raw)
+    if ocean.get("schema") != "janus.ocean.existing_receipt_confluence.r1" or back.get("schema") != "janus.ocean.r3.confluence_return_witness.r1":
+        raise ValueError("OCEAN_SCHEMA_MISMATCH")
+    if ocean.get("status") != "OBSERVATION_ONLY" or back.get("status") != "OBSERVED_HOLD":
+        raise ValueError("OCEAN_OBSERVATION_ONLY")
+    for obj in (ocean, back):
+        if obj.get("training_authorized") is not False or obj.get("promotion_authority") is not False:
+            raise ValueError("OCEAN_AUTHORITY")
+    if ocean.get("new_scheduler") is not False or ocean.get("independent_exam") is not False or back.get("registry_chronology_changed") is not False:
+        raise ValueError("OCEAN_SCOPE")
+    rows = ocean.get("sources")
+    if not isinstance(rows, list) or len(rows) != 1 or ocean.get("source_count") != 1:
+        raise ValueError("OCEAN_SOURCE_COUNT")
+    src = rows[0]
+    if src.get("role") != "native_anchor" or src.get("source_schema") != "janus.g68.independent_survive_maat_entry.r1":
+        raise ValueError("OCEAN_SOURCE_ROLE")
+    candidate = src.get("candidate_sha256")
+    if not isinstance(candidate, str) or not re.fullmatch(r"[0-9a-f]{64}", candidate) or back.get("candidate_sha256") != candidate:
+        raise ValueError("OCEAN_CANDIDATE_IDENTITY")
+    if not re.fullmatch(r"[0-9a-f]{64}", str(src.get("bytes_sha256", ""))):
+        raise ValueError("OCEAN_SOURCE_DIGEST")
+    if back.get("consumer") != "experiments/ocean_transformer/ocean_r3_registry_bridge.py":
+        raise ValueError("OCEAN_CONSUMER")
+    for key in ("survive_status", "maat_status"):
+        if src.get(key) != "HOLD" or back.get(key) != "HOLD":
+            raise ValueError("OCEAN_INDEPENDENT_GATE_HOLD")
+    if src.get("reported_status") != "HOLD":
+        raise ValueError("OCEAN_REPORTED_HOLD")
+    return candidate
+
+
+def archive_ocean(run_id, source_token, token):
+    """Registry-owned opt-in relay, same writer and same main-only lock."""
+    if not re.fullmatch(r"[0-9]{8,20}", str(run_id)):
+        raise ValueError("OCEAN_RUN_ID")
+    run = request(SOURCE + "/actions/runs/" + str(run_id), source_token)
+    if run.get("status") != "completed" or run.get("conclusion") != "success" or run.get("head_repository", {}).get("full_name") != SOURCE:
+        raise ValueError("OCEAN_RUN_NOT_VERIFIED")
+    if run.get("name") != "JANUS Ocean Hereditary Receipt Join CI":
+        raise ValueError("OCEAN_WORKFLOW_IDENTITY")
+    artifacts = request(SOURCE + "/actions/runs/" + str(run_id) + "/artifacts?per_page=100", source_token)["artifacts"]
+    matching = [a for a in artifacts if a["name"] == "janus-ocean-g68-a-confluence-" + str(run_id) and not a["expired"]]
+    if len(matching) != 1:
+        raise ValueError("OCEAN_ARTIFACT_IDENTITY")
+    a = matching[0]
+    zipraw = download_artifact_zip(a["id"], source_token)
+    if "sha256:" + digest(zipraw) != a.get("digest"):
+        raise ValueError("OCEAN_ZIP_SHA256")
+    with zipfile.ZipFile(io.BytesIO(zipraw)) as z:
+        if sorted(z.namelist()) != ["ocean-receipt.json", "registry-bridge-return.json"]:
+            raise ValueError("OCEAN_ZIP_LAYOUT")
+        if any(i.file_size > 100000 or i.is_dir() for i in z.infolist()):
+            raise ValueError("OCEAN_ZIP_SIZE")
+        ocean_raw = z.read("ocean-receipt.json")
+        return_raw = z.read("registry-bridge-return.json")
+    candidate = validate_ocean_pair(ocean_raw, return_raw)
+    # Persist both original byte streams in a single create-once JSON envelope.
+    path = "data/ocean/OCEAN-" + str(run_id) + "-" + str(run["run_attempt"]) + ".json"
+    envelope = {"schema": "janus.ocean.immutable_pair_archive.r1",
+                "source_repository": SOURCE, "source_run_id": run_id,
+                "source_run_attempt": run["run_attempt"],
+                "source_head_sha": run["head_sha"],
+                "artifact_id": a["id"], "artifact_digest": a["digest"],
+                "candidate_sha256": candidate, "training_authorized": False,
+                "promotion_authority": False,
+                "receipts": {
+                    "ocean-receipt.json": {"sha256": digest(ocean_raw), "base64": base64.b64encode(ocean_raw).decode()},
+                    "registry-bridge-return.json": {"sha256": digest(return_raw), "base64": base64.b64encode(return_raw).decode()}}}
+    raw = (json.dumps(envelope, sort_keys=True, indent=2) + "\\n").encode()
+    try:
+        old = request(REGISTRY + "/contents/" + path + "?ref=main", token)
+    except urllib.error.HTTPError as exc:
+        if exc.code != 404:
+            raise
+    else:
+        existing = base64.b64decode("".join(old["content"].split()), validate=True)
+        if existing != raw:
+            raise ValueError("OCEAN_IMMUTABLE_COLLISION")
+        print("OCEAN_ALREADY_ARCHIVED_VERIFIED", path, digest(raw))
+        return
+    request(REGISTRY + "/contents/" + path, token, "PUT", {
+        "branch": "main", "message": "Archive immutable Ocean witness pair " + str(run_id),
+        "content": base64.b64encode(raw).decode()})
+    saved = request(REGISTRY + "/contents/" + path + "?ref=main", token)
+    restored = base64.b64decode("".join(saved["content"].split()), validate=True)
+    if restored != raw or digest(restored) != digest(raw):
+        raise ValueError("OCEAN_READBACK_SHA256")
+    validate_ocean_pair(
+        base64.b64decode(json.loads(restored)["receipts"]["ocean-receipt.json"]["base64"]),
+        base64.b64decode(json.loads(restored)["receipts"]["registry-bridge-return.json"]["base64"]))
+    print("OCEAN_ARCHIVED_AND_READBACK_VERIFIED", path, digest(raw))
+
+
 def main():
     if os.environ.get("GITHUB_REPOSITORY") != REGISTRY or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError("REGISTRY_MAIN_ONLY")
@@ -100,6 +197,10 @@ def main():
     source_token = os.environ.get("SOURCE_ACTIONS_READ_TOKEN")
     if not source_token:
         raise ValueError("SOURCE_ACTIONS_READ_TOKEN_REQUIRED_NO_CROSS_REPO_ACCESS_ASSUMED")
+    ocean_run = os.environ.get("OCEAN_ARCHIVE_RUN_ID", "").strip()
+    if ocean_run:
+        archive_ocean(ocean_run, source_token, token)
+        return
     runs = request(SOURCE + "/actions/workflows/janus-demiurge-conductor.yml/runs?per_page=30", source_token)["workflow_runs"]
     archived = 0
     for run in runs:
