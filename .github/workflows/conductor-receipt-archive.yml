@@ -5,10 +5,16 @@ on:
     paths:
       - 'tools/conductor_receipt_archive_relay.py'
       - 'tests/test_conductor_receipt_archive_relay.py'
+      - 'tests/test_ocean_immutable_receipt_relay_r1.py'
       - '.github/workflows/conductor-receipt-archive.yml'
   schedule:
     - cron: '17 */6 * * *'
   workflow_dispatch:
+    inputs:
+      ocean_run_id:
+        description: 'Verified Ocean CI run ID (optional; existing CONDUCTOR relay by default)'
+        required: false
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -23,6 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python -m unittest discover -s tests -p test_conductor_receipt_archive_relay.py -v
+      - run: python -m unittest discover -s tests -p test_ocean_immutable_receipt_relay_r1.py -v
   relay:
     if: github.repository == 'Hawkar-usls/janus-meta-registry' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -38,4 +45,5 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SOURCE_ACTIONS_READ_TOKEN: ${{ secrets.SOURCE_ACTIONS_READ_TOKEN }}
+          OCEAN_ARCHIVE_RUN_ID: ${{ inputs.ocean_run_id || '' }}
         run: python tools/conductor_receipt_archive_relay.py
