@@ -1,0 +1,121 @@
+name: LIGHT-TIME R1 — isolated frozen Native diagnostic
+on:
+  push:
+    branches:
+      - light-time-r1-strathclyde-intake-20261229
+    paths:
+      - '.github/workflows/janus-light-time-r1-blind-exam.yml'
+permissions:
+  contents: read
+concurrency:
+  group: light-time-r1-blind-exam-one-shot
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-SOURCES-PRECOMMIT-2026-12-29.json
+            /data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-RAW-ACTIONS-52517742919.json
+            /tools/light_time_r1_blind_source_score.py
+      - name: Verify pinned bytes and commitments; export only anonymous amplitude digits
+        run: python3 tools/light_time_r1_blind_source_score.py prepare data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-SOURCES-PRECOMMIT-2026-12-29.json data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-RAW-ACTIONS-52517742919.json projection.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-time-r1-amplitude-only
+          path: projection.json
+          if-no-files-found: error
+          retention-days: 30
+  native:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/light_time_r1_frozen_native.py
+      - uses: actions/checkout@v4
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 90335b2bbf4cd898530b12e6ee070f3ec0f5f116
+          path: native-repo
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /janus_model/__init__.py
+            /janus_model/model.py
+            /janus_model/decision.py
+            /janus_model/train_registry.py
+            /janus_model/eval_contract.py
+            /janus_model/checkpoint_admission.py
+            /janus_model/extensions/__init__.py
+            /janus_model/extensions/neural_activity.py
+            /janus_model/checkpoints/promoted.pt
+            /janus_model/state/JANUS_MODEL_STATE.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install same pinned CPU Torch as existing TACHYON Native replay
+        run: python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: light-time-r1-amplitude-only
+          path: blind-in
+      - name: Native checkpoint inference with network namespace isolated and empty environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C native-repo rev-parse HEAD)" = 90335b2bbf4cd898530b12e6e70f3ec0f5f116
+          test ! -e "data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-SOURCES-PRECOMMIT-2026-12-29.json"
+          test ! -e "data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-RAW-ACTIONS-52517742919.json"
+          test ! -e "tools/light_time_r1_blind_source_score.py"
+          mkdir -p "$RUNNER_TEMP/light-blind"
+          cp blind-in/projection.json "$RUNNER_TEMP/light-blind/input.json"
+          cp "tools/light_time_r1_frozen_native.py" "$RUNNER_TEMP/light-blind/native.py"
+          py="$(command -v python)"
+          cd "$RUNNER_TEMP/light-blind"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- env -i PATH="/usr/bin:/bin" HOME="$RUNNER_TEMP/light-blind" PYTHONPATH="$GITHUB_WORKSPACE/native-repo" PYTHONDONTWRITEBYTECODE=1 "$py" native.py input.json predictions.json
+          cp predictions.json "$GITHUB_WORKSPACE/predictions.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-time-r1-frozen-native-predictions
+          path: predictions.json
+          if-no-files-found: error
+          retention-days: 30
+  independently-score:
+    needs: [prepare, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-SOURCES-PRECOMMIT-2026-12-29.json
+            /data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-RAW-ACTIONS-52517742919.json
+            /tools/light_time_r1_blind_source_score.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: light-time-r1-amplitude-only
+          path: score-in/projection
+      - uses: actions/download-artifact@v4
+        with:
+          name: light-time-r1-frozen-native-predictions
+          path: score-in/native
+      - name: Reacquire original timestamped data and score frozen predictions against comparators
+        run: python3 tools/light_time_r1_blind_source_score.py evaluate data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-SOURCES-PRECOMMIT-2026-12-29.json data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-RAW-ACTIONS-52517742919.json score-in/projection/projection.json score-in/native/predictions.json light-time-r1-result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-time-r1-independent-score
+          path: light-time-r1-result.json
+          if-no-files-found: error
+          retention-days: 90

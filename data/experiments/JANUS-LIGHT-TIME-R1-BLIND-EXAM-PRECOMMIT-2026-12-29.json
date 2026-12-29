@@ -1,0 +1,76 @@
+{
+  "schema": "janus.light_time_r1.blind_exam_precommit.v1",
+  "status": "PRECOMMITTED_READ_ONLY_DIAGNOSTIC_EXAM_NO_TRAINING",
+  "lineage": {
+    "original_light008_unchanged": true,
+    "raw_receipt_run": 52517742919,
+    "raw_manifest_sha256": "afdd929f78b4097c8f2746251f1c1aa9d41670ce6740031353999ee0dc344cb4"
+  },
+  "checkpoint": {
+    "origin": "Hawkar-usls/Janus-Demiurge",
+    "commit": "90335b2bbf4cd898530b12e6ee070f3ec0f5f116",
+    "sha256": "2056952afbb3d160eab8cf9eec5e5c84ceefbe57adeb1640d98e59ff7f7f6084",
+    "state_promotion_count": 66,
+    "context_length": 128,
+    "native_source": "existing preflight + load_checkpoint + continuation_avg_nll; no change to canonical Janus-Demiurge"
+  },
+  "projection": {
+    "inputs": "real samples only; 48 observations per window, quantized to 0–9 using calibration-only 5th to 95th percentiles; uniform decimation based on median calibration hysteresis period / 8; no interpolation or synthetic data",
+    "selection": "up to 6 nonoverlap fixed windows per heldout source, spread deterministically across preregistered holdout; insufficient/stationary calibration excluded before window inspection",
+    "calibration_gate": "at least five consecutive rising edge intervals; median >=4 samples; MAD/median <=0.20",
+    "native_fields": [
+      "opaque case id",
+      "48 amplitude digits"
+    ],
+    "not_visible": [
+      "time axis",
+      "sample rate",
+      "stride",
+      "source name/URL",
+      "calibration period or reference labels",
+      "baseline outputs",
+      "registry manifest",
+      "network"
+    ],
+    "seconds_conversion": "evaluator only: native period steps times calibrated step*stride; native complete cycles times calibrated physical period; not direct model estimation of absolute seconds"
+  },
+  "isolation": {
+    "prepare": "independent job verifies raw SHA, sealed column commitments; writes amplitude-only projection; no reference answers computed",
+    "inference": "separate job sparse pinned Native Model checkout, only projection artifact, clean environment and network namespace with only loopback, frozen eval no gradients; weight tensor SHA before/after, checkpoint preflight both sides; no model tokens from source metadata",
+    "score": "fresh job after prediction artifact commit; reacquire original bytes independently, rebuild projection and compare exact bytes, compute reference and baselines only thereafter",
+    "prior_training_exclusion": "UNVERIFIED public records; independent review required"
+  },
+  "tasks": {
+    "period": "choose 4,6,8,10,12,16,24 observation steps, three fixed label rotations 0,2,4; stable vote >=2/3 and NLL margin >=0.01; forced decision reported separately",
+    "cycles": "predict count of full rise-to-rise cycles via 0–9 or X unknown, margin >=0.01, X is abstention; uncalibrated NLL margin"
+  },
+  "scoring": {
+    "reference": "full-resolution actual time-stamped heldout window, rising crossings under 30/70 and 25/75% calibration dynamic-range hysteresis; both have >=3 intervals, relative median period agreement <=10%, MAD/median<=20%, edge count difference <=1; algorithmic proxy not independent certified pulse truth",
+    "baselines": [
+      "hysteresis on same quantized samples",
+      "normalized lag autocorrelation (lags 3..24)",
+      "constant calibration period",
+      "calibrated sample counter for elapsed duration"
+    ],
+    "metrics": [
+      "period relative error",
+      "elapsed absolute and relative errors",
+      "cycle absolute error",
+      "coverage and stable/forced results",
+      "all negative outcomes + source-specific results"
+    ],
+    "diagnostic_threshold": ">=8 paired eligible windows from >=2 sources and >=80% paired coverage; mean stable native period relative error <=10% and <95% of best period baseline mean. Conservative predeclared research target, not MAAT or independent admission; mode B NOT_TESTABLE if no physical gap/frequency change reference. No standalone clock claim even on target met.",
+    "limitations": "No actual human independent reviewer or independent calibrated pulse reference yet. No uncertainty-coverage claim. Equal-length uniform source data allow sample-counter oracle with calibration."
+  },
+  "guards": {
+    "native_training": false,
+    "gradient_updates": 0,
+    "synthetic": false,
+    "ocean": "BLOCKED",
+    "survive": "UNCHANGED_NOT_RUN",
+    "maat": "UNCHANGED_NOT_RUN",
+    "promotion": "BLOCKED",
+    "human_review": "HOLD",
+    "generation_inheritance": "NOT_RUN"
+  }
+}
