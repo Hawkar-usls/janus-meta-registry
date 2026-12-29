@@ -1,0 +1,136 @@
+name: LIGHT-TIME R1.1 — real optical transfer, isolated Native (axis audit)
+on:
+  push:
+    branches:
+      - light-time-r1-strathclyde-intake-20261229
+    paths:
+      - '.github/workflows/janus-light-time-r11-real-optical-transfer.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: light-time-r11-real-optical-transfer-one-shot
+  cancel-in-progress: false
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/light_time_r1_blind_source_score.py
+            /tools/light_time_r11_real_optical_transfer.py
+      - name: Fetch real physical raw measurements, seal source bytes and amplitude-only projection
+        run: python3 tools/light_time_r11_real_optical_transfer.py prepare projection.json source-commitment.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-time-r11-amplitude-only
+          path: projection.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-time-r11-source-commitment
+          path: source-commitment.json
+          if-no-files-found: error
+          retention-days: 90
+  native:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Hawkar-usls/Janus-Demiurge
+          ref: 90335b2bbf4cd898530b12e6ee070f3ec0f5f116
+          path: native-repo
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /janus_model/__init__.py
+            /janus_model/model.py
+            /janus_model/decision.py
+            /janus_model/train_registry.py
+            /janus_model/eval_contract.py
+            /janus_model/checkpoint_admission.py
+            /janus_model/extensions/neural_activity.py
+            /janus_model/checkpoints/promoted.pt
+            /janus_model/state/JANUS_MODEL_STATE.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install same pinned CPU Torch as existing TACHYON Native replay
+        run: |
+          python -m pip install numpy==2.2.6
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
+      - uses: actions/download-artifact@v4
+        with:
+          name: light-time-r11-amplitude-only
+          path: blind-in
+      - name: Native checkpoint inference with network namespace isolated and empty environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          actual="$(git -C native-repo rev-parse HEAD)"
+          echo "CHECKOUT_IDENTITY=$actual"
+          test "$actual" = 90335b2bbf4cd898530b12e6ee070f3ec0f5f116
+          mkdir -p "$RUNNER_TEMP/light-blind/native-code"
+          # Use only the exact previously committed inference script; no Meta Registry checkout in this job.
+          curl --fail --silent --show-error --max-time 30 'https://raw.githubusercontent.com/Hawkar-usls/janus-meta-registry/86257c85317c49cbebe22d5f51d196ce154852af/tools/light_time_r11_frozen_native.py' -o "$RUNNER_TEMP/light-blind/native.py"
+          test "$(git hash-object "$RUNNER_TEMP/light-blind/native.py")" = 252130298eb6bea673c6ca87b2a0744c599243aa
+          test -s blind-in/projection.json
+          cp blind-in/projection.json "$RUNNER_TEMP/light-blind/input.json"
+          (
+            cd native-repo
+            cp --parents janus_model/__init__.py janus_model/model.py janus_model/decision.py janus_model/train_registry.py janus_model/eval_contract.py janus_model/checkpoint_admission.py janus_model/extensions/neural_activity.py janus_model/checkpoints/promoted.pt janus_model/state/JANUS_MODEL_STATE.json "$RUNNER_TEMP/light-blind/native-code/"
+          )
+          echo '2056952afbb3d160eab8cf9eec5e5c84ceefbe57adeb1640d98e59ff7f7f6084  '"$RUNNER_TEMP/light-blind/native-code/janus_model/checkpoints/promoted.pt" | sha256sum -c -
+          py="$(command -v python)"
+          cd "$RUNNER_TEMP/light-blind"
+          echo "NATIVE_SANDBOX_READY"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- env -i PATH="/usr/bin:/bin" HOME="$RUNNER_TEMP/light-blind" LD_LIBRARY_PATH="$pythonLocation/lib" PYTHONPATH="$RUNNER_TEMP/light-blind/native-code" PYTHONDONTWRITEBYTECODE=1 "$py" native.py input.json predictions.json
+          cp predictions.json "$GITHUB_WORKSPACE/predictions.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-time-r11-frozen-native-predictions
+          path: predictions.json
+          if-no-files-found: error
+          retention-days: 30
+  independently-score:
+    needs: [prepare, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /tools/light_time_r1_blind_source_score.py
+            /tools/light_time_r11_real_optical_transfer.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: light-time-r11-amplitude-only
+          path: score-in/projection
+      - uses: actions/download-artifact@v4
+        with:
+          name: light-time-r11-source-commitment
+          path: score-in/source
+      - uses: actions/download-artifact@v4
+        with:
+          name: light-time-r11-frozen-native-predictions
+          path: score-in/native
+      - name: Load verified existing CHRONOS evidence seal, reacquire raw bytes and score
+        run: |
+          curl --fail --silent --show-error --max-time 30 'https://raw.githubusercontent.com/Hawkar-usls/Janus-Demiurge/90335b2bbf4cd898530b12e6ee070f3ec0f5f116/janus_model/extensions/temporal_address.py' -o "$RUNNER_TEMP/temporal_address.py"
+          test "$(git hash-object "$RUNNER_TEMP/temporal_address.py")" = 8d96aa643321c91538299a0b59cfd9894893c3f9
+          PYTHONPATH="$RUNNER_TEMP" python3 tools/light_time_r11_real_optical_transfer.py evaluate score-in/projection/projection.json score-in/source/source-commitment.json score-in/native/predictions.json light-time-r11-result.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-time-r11-independent-score
+          path: light-time-r11-result.json
+          if-no-files-found: error
+          retention-days: 90
