@@ -28,11 +28,17 @@ def fetch(i,kind):
         j=headers.index(k)
         return [float(x[j]) if x[j].strip() else float("nan") for x in rows[1:]]
     t=col("TIME")
-    need(all(math.isfinite(v) for v in t) and all(b>a for a,b in zip(t,t[1:])),"TIME_AXIS")
-    v=col("PLETH" if kind=="Signals" else "HR")
     dt=1/125 if kind=="Signals" else 1
-    need(len(t)>470/dt and abs(t[0])<=dt and max(abs(b-a-dt) for a,b in zip(t,t[1:]))<dt*.02,"TIME_UNITS_OR_SAMPLING")
-    return t,v,dict(url=url,sha256=sha(b),bytes=len(b),rows=len(t),columns=headers,time_unit="s",sample_interval_s=dt,nonfinite_signal=sum(not math.isfinite(x) for x in v))
+    need(all(math.isfinite(v) for v in t) and len(t)>470/dt,"TIME_FINITE_OR_LENGTH")
+    diffs=[b-a for a,b in zip(t,t[1:])]
+    devi=max(abs(z-(t[0]+j*dt)) for j,z in enumerate(t))
+    print("RAW_AXIS",name,"SHA256",sha(b),"rows",len(t),"min_delta",min(diffs),"max_delta",max(diffs),"max_grid_deviation_s",devi,"duplicates",sum(z==0 for z in diffs),flush=True)
+    # PhysioNet documents 125 Hz; accept only bounded decimal rounding, never a reset,
+    # missing span, reverse order or unknown scale. Keep CSV times as reference as published.
+    bound=.051 if kind=="Signals" else .001
+    need(abs(t[0])<=dt and min(diffs)>=0 and devi<=bound,"TIME_AXIS_NOT_BOUNDED_ROUNDING")
+    v=col("PLETH" if kind=="Signals" else "HR")
+    return t,v,dict(url=url,sha256=sha(b),bytes=len(b),rows=len(t),columns=headers,time_unit="s",sample_interval_s=dt,zero_delta_count=sum(z==0 for z in diffs),max_grid_deviation_s=devi,time_resolution_limit_s=bound,nonfinite_signal=sum(not math.isfinite(x) for x in v))
 def quant(x,k):return min(9,max(0,round(9*(x-k["low"])/(k["high"]-k["low"]))))
 def build():
     cases=[];private=[];audit=[];raw=[]
@@ -44,6 +50,9 @@ def build():
         k,reason=r1.cal(t[:end],y[:end])
         if reason:
             audit.append(dict(record=i,status=reason));continue
+        # Calibrated observation-step mapping from the published instrument sampling rate;
+        # elapsed reference uses the original (possibly rounded) CSV timestamp endpoints.
+        k["step_s"]=s["sample_interval_s"]
         audit.append(dict(record=i,status="CALIBRATED",period_s=k["period_s"],calibration_cycles=k["calibration_interval_count"]))
         for j,start in enumerate(STARTS):
             stride=max(1,round(k["period_steps"]/DENSITIES[(i-1+j)%3]))
@@ -104,7 +113,7 @@ def main():
     changed=[r for r in supported if r["natural_rate_change_proxy"]]
     # Existing CHRONOS evidence seal. This is logical provenance, not a clock or gate.
     from temporal_address import seal,verified
-    result=seal(dict(schema="janus.light_time_r11.real_optical_transfer.v1",status="DIAGNOSTIC_TARGET_MET_REVIEW_HOLD" if better else ("DIAGNOSTIC_TARGET_NOT_MET_HOLD" if enough else "INSUFFICIENT_PAIRED_SUPPORT_HOLD"),run_id=os.environ.get("GITHUB_RUN_ID"),head_sha=os.environ.get("GITHUB_SHA"),raw_commitment=evidence,checkpoint_sha256=PARENT,prediction_sha256=sha(Path(pp).read_bytes()),native_witness=pred,source="PhysioNet BIDMC v1.0.0; physiological optical pulse modulation, no light emitter clock",windows=len(rows),two_modality_windows=len(supported),paired_windows=len(paired),paired_sources=len({r["source"] for r in paired}),ecg_period_relative_errors=metrics(rows,"ecg_period_relative_errors"),paired_period_relative_errors=paired_metrics,interval_absolute_errors_s=metrics(rows,"interval_absolute_errors_s"),interval_relative_errors=metrics(rows,"interval_relative_errors"),next_intensity_errors=metrics(rows,"next_intensity_errors"),natural_rate_change_windows=len(changed),natural_rate_change_interval_errors=metrics(changed,"interval_absolute_errors_s"),rows=rows,limitations=["PPG physical optical measurement; ECG monitor HR independent sensing modality but not independently adjudicated per-beat timing.","Native receives quantized amplitude sequence only; uniform subsampling and calibration mapping remain a host operation; calibration prior and sample count are explicit comparators.","Next-state forecast is a LightGPT architectural principle via existing Native checkpoint, not execution of historical randomly initialized LightGPT.","Native absolute seconds not established; no certified missing-pulse labels, no independent clocks or physical real-time stream; Mode B HOLD.","Public-data training overlap unknown. No independent human scientific review."],mode_b="HOLD_NO_CERTIFIED_MISSING_EVENTS_OR_INDEPENDENT_CLOCK",chronos="existing temporal_address.seal/verified only",independent_scoring_job=True,independent_scientific_review="HOLD",ocean="BLOCKED",training=False,gradient_updates=0,survive="UNCHANGED_NOT_RUN",maat="UNCHANGED_NOT_RUN",promotion="BLOCKED"))
+    result=seal(dict(schema="janus.light_time_r11.real_optical_transfer.v1",status="DIAGNOSTIC_TARGET_MET_REVIEW_HOLD" if better else ("DIAGNOSTIC_TARGET_NOT_MET_HOLD" if enough else "INSUFFICIENT_PAIRED_SUPPORT_HOLD"),run_id=os.environ.get("GITHUB_RUN_ID"),head_sha=os.environ.get("GITHUB_SHA"),raw_commitment=evidence,checkpoint_sha256=PARENT,prediction_sha256=sha(Path(pp).read_bytes()),native_witness=pred,source="PhysioNet BIDMC v1.0.0; physiological optical pulse modulation, no light emitter clock",windows=len(rows),two_modality_windows=len(supported),paired_windows=len(paired),paired_sources=len({r["source"] for r in paired}),ecg_period_relative_errors=metrics(rows,"ecg_period_relative_errors"),paired_period_relative_errors=paired_metrics,interval_absolute_errors_s=metrics(rows,"interval_absolute_errors_s"),interval_relative_errors=metrics(rows,"interval_relative_errors"),next_intensity_errors=metrics(rows,"next_intensity_errors"),natural_rate_change_windows=len(changed),natural_rate_change_interval_errors=metrics(changed,"interval_absolute_errors_s"),rows=rows,limitations=["PPG physical optical measurement; ECG monitor HR independent sensing modality but not independently adjudicated per-beat timing.","Native receives quantized amplitude sequence only; uniform subsampling and calibration mapping remain a host operation; calibration prior and sample count are explicit comparators.","Next-state forecast is a LightGPT architectural principle via existing Native checkpoint, not execution of historical randomly initialized LightGPT.","Native absolute seconds not established; no certified missing-pulse labels, no independent clocks or physical real-time stream; Mode B HOLD.","CSV timestamps can be rounded, bounded by measured deviation from documented 125 Hz grid; elapsed reference uncertainty at most twice that bound. Sample-counter baseline uses the documented grid, not independent physical time.","Public-data training overlap unknown. No independent human scientific review."],mode_b="HOLD_NO_CERTIFIED_MISSING_EVENTS_OR_INDEPENDENT_CLOCK",chronos="existing temporal_address.seal/verified only",independent_scoring_job=True,independent_scientific_review="HOLD",ocean="BLOCKED",training=False,gradient_updates=0,survive="UNCHANGED_NOT_RUN",maat="UNCHANGED_NOT_RUN",promotion="BLOCKED"))
     need(verified(result),"CHRONOS_SEAL");write(out,result)
     print("R11",result["status"],len(rows),len(supported),len(paired))
 if __name__=="__main__":main()
