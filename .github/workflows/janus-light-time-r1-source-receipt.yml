@@ -1,0 +1,80 @@
+name: LIGHT-TIME R1 — pinned physical source receipt
+on:
+  push:
+    branches:
+      - light-time-r1-strathclyde-intake-20261229
+    paths:
+      - '.github/workflows/janus-light-time-r1-source-receipt.yml'
+permissions:
+  contents: read
+concurrency:
+  group: light-time-r1-source-intake-one-shot
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify original pinned physical bytes and commit sealed columns
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import csv, hashlib, json, math, os, pathlib, statistics, urllib.request
+          def need(ok, code):
+              if not ok:
+                  raise RuntimeError(code)
+          def sha(b):
+              return hashlib.sha256(b).hexdigest()
+          def commitment(values):
+              return sha((json.dumps(values, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8'))
+          mpath = pathlib.Path('data/experiments/JANUS-LIGHT-TIME-R1-INDEPENDENT-SOURCES-PRECOMMIT-2026-12-29.json')
+          manifest = json.loads(mpath.read_bytes())
+          sources = manifest['sources']
+          need(len(sources) == 5, 'SOURCE_COUNT')
+          results = []
+          for s in sources:
+              expected_url = 'https://raw.githubusercontent.com/' + s['repo'] + '/' + s['commit'] + '/' + s['path']
+              need(s['url'] == expected_url and s['repo'] in ('daquintero/piel', 'yeutterg/beautiful-flicker'), 'SOURCE_ALLOWLIST')
+              need(0 < s['bytes'] <= 500000, 'BYTE_BOUND')
+              req = urllib.request.Request(expected_url, headers={'User-Agent':'JANUS-LIGHT-TIME-R1-ReadOnly'})
+              with urllib.request.urlopen(req, timeout=20) as response:
+                  need(response.status == 200 and response.geturl() == expected_url, 'SOURCE_HTTP_OR_REDIRECT')
+                  raw = response.read(s['bytes'] + 1)
+              need(len(raw) == s['bytes'] and sha(raw) == s['sha256'], 'RAW_SHA256_MISMATCH')
+              blob = hashlib.sha1(('blob ' + str(len(raw)) + chr(0)).encode() + raw).hexdigest()
+              need(blob == s['git_blob'], 'GIT_BLOB_MISMATCH')
+              rows = list(csv.reader(raw.decode('utf-8-sig').splitlines()))
+              need(len(rows) == s['raw_rows'] and all(len(r) == s['columns'] for r in rows), 'SHAPE_MISMATCH')
+              tstr = [r[s['time_col']] for r in rows[s['skip_rows']:]]
+              astr = [r[s['amplitude_col']] for r in rows[s['skip_rows']:]]
+              t = [float(v) for v in tstr]
+              a = [float(v) for v in astr]
+              need(all(math.isfinite(v) for v in t+a), 'NONFINITE')
+              diffs = [y-x for x,y in zip(t,t[1:])]
+              need(min(diffs) > 0, 'NONMONOTONIC')
+              dt = statistics.median(diffs)
+              uniform = all(math.isclose(v, dt, rel_tol=1e-5, abs_tol=0.0) for v in diffs)
+              parts = {}
+              for key in ('calibration','validation','holdout'):
+                  part = s[key]
+                  if part is None:
+                      continue
+                  lo,hi = part
+                  need(0 <= lo < hi <= len(tstr), 'BAD_PARTITION')
+                  parts[key] = {'time_column_sha256': commitment(tstr[lo:hi]), 'amplitude_column_sha256': commitment(astr[lo:hi]), 'rows': hi-lo}
+              parts_ranges = [s[k] for k in ('calibration','validation','holdout') if s[k] is not None]
+              need(parts_ranges[0][0]==0 and parts_ranges[-1][1]==len(tstr) and all(x[1]==y[0] for x,y in zip(parts_ranges,parts_ranges[1:])), 'PARTITION_GAP_OR_OVERLAP')
+              results.append({'source_id':s['source_id'],'sha256':sha(raw),'git_blob':blob,'bytes':len(raw),'raw_rows':len(rows),'time_unit':s['time_unit'],'amplitude_unit':s['amplitude_unit'],'finite':True,'time_monotonic':True,'time_uniform':uniform,'partitions':parts})
+          receipt = {'schema':'janus.light_time_r1.actions_raw_source_receipt.v1','status':'RAW_SOURCE_INTEGRITY_PASS_EXAM_HOLD','run_id':os.environ['GITHUB_RUN_ID'],'run_attempt':os.environ['GITHUB_RUN_ATTEMPT'],'head_sha':os.environ['GITHUB_SHA'],'manifest_sha256':sha(mpath.read_bytes()),'sources':results,'source_count':len(results),'total_raw_rows':sum(x['raw_rows'] for x in results),'total_bytes':sum(x['bytes'] for x in results),'raw_values_published':False,'heldout_answers_computed':False,'holdout_commitments_are_not_independent_custody':True,'native_inference':'NOT_RUN','native_learning':'BLOCKED','ocean':'BLOCKED','survive_maat':'UNCHANGED','promotion':'BLOCKED'}
+          pathlib.Path('light-time-source-receipt.json').write_text(json.dumps(receipt,indent=2,sort_keys=True)+'\n')
+          print('LIGHT_TIME_R1_RAW_SOURCE_INTEGRITY_PASS_EXAM_HOLD', receipt['source_count'], receipt['total_raw_rows'], receipt['total_bytes'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: light-time-r1-pinned-source-receipt
+          path: light-time-source-receipt.json
+          if-no-files-found: error
+          retention-days: 30
