@@ -80,7 +80,7 @@ def main():
                 "expected_utc": expected.isoformat(),
                 "created_utc": created.isoformat(),
                 "delay_seconds": c["scheduler_materialization_delay_seconds"],
-                "partition": "SEALED_FUTURE_HOLDOUT" if expected >= CUTOFF else "HISTORICAL_CANDIDATE",
+                "partition": "SEALED_FUTURE_HOLDOUT" if max(expected, created, started, observer) >= CUTOFF else "HISTORICAL_CANDIDATE",
             })
         except Exception as exc:
             errors.append({"path": path.relative_to(ROOT).as_posix(), "error": str(exc)})
