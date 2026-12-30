@@ -37,7 +37,11 @@ def evaluate(records):
             raise ValueError("duplicate id, unknown class or non-holdout item")
         if hashlib.sha256(r["text"].encode()).hexdigest() != r["source_sha256"]:
             raise ValueError("SHA256 mismatch")
-        if not isinstance(r["annotator_ids"], list) or len(set(r["annotator_ids"])) < 2 or r["annotation_agreement"] is not True:\n            raise ValueError("independent double annotation required")\n        if not isinstance(r["source_document_id"], str) or not r["source_document_id"].strip():\n            raise ValueError("source document ID required")\n        ids.add(r["id"])
+        if not isinstance(r["annotator_ids"], list) or len(set(r["annotator_ids"])) < 2 or r["annotation_agreement"] is not True:
+            raise ValueError("independent double annotation required")
+        if not isinstance(r["source_document_id"], str) or not r["source_document_id"].strip():
+            raise ValueError("source document ID required")
+        ids.add(r["id"])
     results = {}
     for name, fn in [("keyword_baseline", baseline), ("sandman_candidate", candidate)]:
         predictions = [fn(r["text"]) for r in records]
