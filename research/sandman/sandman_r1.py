@@ -43,7 +43,7 @@ def analyze(text: str) -> dict:
     return {"schema": "janus.sandman.semantic_extraction.v1",
             "labels": labels, "findings": findings,
             "repeated_line_types": sum(n > 1 for n in repeated.values()),
-            "epistemic": epistem, "admission": "HOLD",
+            "epistemic": epistemic, "admission": "HOLD",
             "training_allowed": False}
 
 if __name__ == "__main__":
