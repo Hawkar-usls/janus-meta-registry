@@ -12,7 +12,10 @@ class TestBlindEval(unittest.TestCase):
     def test_valid_provenance(self):
         t="I hope it will happen"
         row=dict(id="x",text=t,label="DESIRE",source_uri="https://example.org",source_sha256=hashlib.sha256(t.encode()).hexdigest(),license="test",split="holdout",annotator_ids=["annotator_a","annotator_b"],annotation_agreement=True,source_document_id="doc1")
-        self.assertEqual(evaluate([row])["admission"], "HOLD")
+        result = evaluate([row])
+        self.assertEqual(result["admission"], "HOLD")
+        self.assertIsNone(result["native_model_result"])
+        self.assertNotIn("sandman_candidate", result["results"])
 
 if __name__ == "__main__":
     unittest.main()
