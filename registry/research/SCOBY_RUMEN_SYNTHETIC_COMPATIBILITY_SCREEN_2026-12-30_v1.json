@@ -1,0 +1,81 @@
+{
+  "schema_id": "janus.scoby.rumen.synthetic_screen.v1",
+  "date": "2026-12-30",
+  "scope": "Synthetic sensitivity analysis, not animal or laboratory evidence",
+  "question": "Could food-grade washed SCOBY cellulose be metabolized by rumen microbes?",
+  "sources": [
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9653558/",
+      "finding": "Rumen cellulolytic organisms include Ruminococcus and Fibrobacter; ability to degrade cellulose"
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC9785684/",
+      "finding": "Rumen cellulose hydrolysis and fermentation produce volatile fatty acids; surface accessibility limits rate"
+    },
+    {
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7393347/",
+      "finding": "EFSA microcrystalline cellulose assessment; rumen digestion depends on rate, passage, crystallinity; not a SCOBY feeding trial"
+    },
+    {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/19120465/",
+      "finding": "Cellulose digestion competition between degradation and passage rates"
+    },
+    {
+      "url": "https://pubmed.ncbi.nlm.nih.gov/30268629/",
+      "finding": "In-vitro rumen cellulose acetate experiments illustrate method, not SCOBY efficacy"
+    }
+  ],
+  "model": {
+    "equation": "fraction_degraded=kd/(kd+kp)",
+    "kd_per_hour": [
+      0.01,
+      0.03,
+      0.06
+    ],
+    "kp_per_hour": [
+      0.02,
+      0.04,
+      0.06
+    ],
+    "assumptions": "Illustrative rates only, not measured for SCOBY; no fitted physiological model or safety prediction",
+    "scenarios": [
+      {
+        "kd": 0.01,
+        "kp": 0.06,
+        "fraction": 0.142857
+      },
+      {
+        "kd": 0.03,
+        "kp": 0.04,
+        "fraction": 0.428571
+      },
+      {
+        "kd": 0.06,
+        "kp": 0.02,
+        "fraction": 0.75
+      }
+    ],
+    "mass_balance_example": {
+      "wet_scoby_kg_per_1000L": 55,
+      "dry_matter_fraction_assumed": 0.0598,
+      "dry_matter_kg": 3.289,
+      "assumed_cellulose_fraction_of_dry_matter": 0.8,
+      "cellulose_kg": 2.6312,
+      "cellulose_degraded_kg_scenarios": [
+        0.3759,
+        1.1277,
+        1.9734
+      ],
+      "warning": "Cross-study and invented sensitivity parameters; no nutrient energy or safe feed quantity inferred"
+    }
+  },
+  "constraints": [
+    "NO_ANIMAL_FEEDING",
+    "NO_SAFE_FEED_CLAIM",
+    "NO_RUMEN_COMPATIBILITY_PASS",
+    "NO_USE_OF_OIL_SORBENT_OR_CHEMICALLY_MODIFIED_BC",
+    "REQUIRE_FEED_GRADE_PROCESS_AND_PATHOGEN_TOXIN_SCREEN",
+    "REQUIRE_IN_VITRO_RUMEN_LAB_VALIDATION"
+  ],
+  "next_experiment": "Independent cattle nutrition lab: paired rumen fluid incubation 0/6/12/24/48h, washed food-grade SCOBY versus hay and purified cellulose controls; NDF disappearance, VFA, gas, pH, ammonia, microbial viability, contamination and batch replicates; preregister thresholds with veterinarian."
+}
