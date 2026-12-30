@@ -49,3 +49,30 @@ jobs:
           fi
           git commit -m "record-drift: daily v0.2.2 full-surface journal $(date -u +%Y-%m-%dT%H:%M:%SZ)"
           git push
+
+  c28_provenance_preflight:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Checkout full historical journal corpus
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify C28 raw SHA256, run identities and temporal holdout
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python tools/record_drift/c28_ocean_preflight.py --verify-actions --output c28-preflight.json
+
+      - name: Archive C28 provenance report even on HOLD
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: c28-preflight-${{ github.run_id }}
+          path: c28-preflight.json
+          if-no-files-found: warn
+          retention-days: 30
