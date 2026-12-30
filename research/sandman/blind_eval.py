@@ -1,4 +1,4 @@
-"""Blind, source-disjoint SANDMAN evaluation. Never trains or admits data."""
+"""Provenance-gated baseline only. Native Model must be evaluated separately on frozen checkpoint outputs. Never trains or admits data."""
 import argparse
 import hashlib
 import json
@@ -43,7 +43,7 @@ def evaluate(records):
             raise ValueError("source document ID required")
         ids.add(r["id"])
     results = {}
-    for name, fn in [("keyword_baseline", baseline), ("sandman_candidate", candidate)]:
+    for name, fn in [("keyword_baseline", baseline)]:
         predictions = [fn(r["text"]) for r in records]
         gold = [r["label"] for r in records]
         per_class = {}
@@ -59,7 +59,7 @@ def evaluate(records):
         results[name] = {"macro_f1": sum(v["f1"] for v in per_class.values()) / len(CLASSES),
                          "per_class": per_class,
                          "confusion": {g: dict(Counter(p for actual, p in zip(gold, predictions) if actual == g)) for g in CLASSES}}
-    return {"n": len(records), "results": results, "admission": "HOLD", "training_allowed": False}
+    return {"n": len(records), "results": results, "native_model_result": None, "native_model_status": "HOLD_NO_CHECKPOINT_INFERENCE", "admission": "HOLD", "training_allowed": False}
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
