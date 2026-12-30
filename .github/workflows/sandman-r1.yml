@@ -1,0 +1,24 @@
+name: SANDMAN R1 semantic gate
+on:
+  pull_request:
+    paths:
+      - 'research/sandman/**'
+      - '.github/workflows/sandman-r1.yml'
+  push:
+    paths:
+      - 'research/sandman/**'
+      - '.github/workflows/sandman-r1.yml'
+jobs:
+  semantic-test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Unit tests
+        run: python -m unittest discover -s research/sandman -p 'test_*.py' -v
+      - name: Compile
+        run: python -m compileall -q research/sandman

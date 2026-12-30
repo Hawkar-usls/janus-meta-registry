@@ -1,0 +1,49 @@
+{
+  "schema": "janus.sandman.blind_exam_protocol.v1",
+  "status": "PREREGISTERED_DESIGN__NO_INDEPENDENT_CORPUS_YET",
+  "date": "2026-12-30",
+  "purpose": "Distinguish desire, forecast and observation in real unseen texts.",
+  "source_policy": {
+    "allowed": "New real timestamped texts with documented source, license, immutable SHA256 and deduplicated document IDs.",
+    "excluded": [
+      "Mr. Sandman lyrics and existing unit test snippets",
+      "model-generated or synthetic texts",
+      "unlicensed private correspondence",
+      "any text used in development"
+    ],
+    "collection": "Collect and freeze real text first; record original source URI, acquisition UTC timestamp, SHA256 and license.",
+    "split": "Chronological or source-disjoint; blind labels and answers withheld from classifier and developer until predictions are sealed."
+  },
+  "labeling": {
+    "classes": [
+      "DESIRE",
+      "FORECAST",
+      "OBSERVATION",
+      "MIXED",
+      "UNCERTAIN"
+    ],
+    "rules": [
+      "DESIRE: speaker expresses preferred outcome, not evidence of occurrence.",
+      "FORECAST: falsifiable future expectation with target and horizon.",
+      "OBSERVATION: reported past/present event; label does not imply externally verified truth.",
+      "MIXED: multiple categories within one unit; preserve spans.",
+      "UNCERTAIN: insufficient context; abstain."
+    ],
+    "independence": "Two independent annotators with disagreements adjudicated without exposing held-out answers to classifier development."
+  },
+  "baseline": "Frozen keyword rules (want/wish/hope; will/expect/predict; saw/observed/happened), evaluated on identical held-out examples.",
+  "metrics": [
+    "macro_F1",
+    "per_class_precision_recall",
+    "confusion_matrix",
+    "abstention_coverage",
+    "source_leakage_count"
+  ],
+  "promotion": "HOLD until corpus provenance and blind evaluation verified; no Native Model training, no SURVIVE/MAAT bypass.",
+  "current_evidence": {
+    "ci": "PENDING_AFTER_BUGFIX",
+    "corpus_count": 0,
+    "exam_run_id": null,
+    "admission": "HOLD"
+  }
+}
