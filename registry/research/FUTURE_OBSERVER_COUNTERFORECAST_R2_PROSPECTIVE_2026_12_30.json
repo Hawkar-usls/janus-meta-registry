@@ -1,0 +1,70 @@
+{
+  "schema": "janus.future_observer.counterforecast.r2.preregistered_prospective",
+  "pilot": "janus-counterforecast-r2-20261230-01",
+  "date": "2026-12-30",
+  "timezone": "Europe/Kiev",
+  "status": "PREREGISTERED_BEFORE_INITIAL_TRIGGER",
+  "parent": {
+    "path": "registry/research/FUTURE_OBSERVER_COUNTERFORECAST_R1_REAL_READBACK_2026_12_30.json",
+    "commit": "9381eee0f27d5e236d5180b2105a3dbc709832dc",
+    "result": "COMPLETE_HOLD_SUPPORT",
+    "r13": "ANOMALY_NOT_REPLICATED"
+  },
+  "source": {
+    "repository": "Hawkar-usls/Janus-Demiurge",
+    "pr": 1524,
+    "branch": "research/future-observer-r1-disclosure-20261230",
+    "parent_head": "56980651d7745fcf970a1f43de03f315053132f4",
+    "head": "b8e5d8d30f65c956811a68113e05f9097b45bcaf",
+    "code": "tools/future_observer_counterforecast_r2.py",
+    "workflow": ".github/workflows/future-observer-counterforecast-r2.yml",
+    "markers": "protocol/FUTURE_OBSERVER_COUNTERFORECAST_R2"
+  },
+  "windows_utc": {
+    "history_start": "2026-12-27T00:00:00Z",
+    "calibration_start": "2026-12-30T10:00:00Z",
+    "calibration_end": "2026-12-31T18:00:00Z",
+    "revision_latest": "2026-12-31T23:00:00Z",
+    "target_start": "2027-01-01T00:00:00Z",
+    "target_end": "2027-01-03T00:00:00Z",
+    "label_cutoff": "2027-01-03T02:00:00Z",
+    "score_latest": "2027-01-03T12:00:00Z"
+  },
+  "source_scope": {
+    "workflows": [
+      "janus-native-model.yml",
+      "janus-demiurge-conductor.yml"
+    ],
+    "branch": "main",
+    "target": "all unique actual runs started in half-open target interval; only first-attempt completed success/failure by fixed label cutoff scorable; retain all others as unscorable",
+    "observation_only": true,
+    "no_dispatch": true
+  },
+  "protocol": {
+    "initial": "Use latest 12 eligible historical outcomes and last 3; seal conditional probabilities for entire calibration and common target window using existing TACHYON prospective receipt, with server artifact created >=5 min before calibration.",
+    "revision": "After calibration and before the fixed common target window, read only labels known before actual snapshot cutoff. Use ROOSTERS real interarrival and silence, plus rate-shift threshold. Compare priors on up to 12 settled initial calibration events per workflow; require >=6 and alternative prior Brier gain >=0.01; if positive AURA information gain choose alternative, else KEEP or HOLD. No revised probability reaches target model.",
+    "witness": "Separate runner, no forecast artifacts downloaded, fetch actual target rows at fixed post-window label cutoff.",
+    "evaluate": "Separate runner validates both artifact ZIP digest, server publication timestamps, code hash and stage identity; recompute both projections from sealed as-of snapshots, independently re-fetch target source, compare exactly; score original vs rolling vs short vs selected with existing TACHYON scorer; record prediction lead in seconds, stale and non-improving decisions and unevaluable outcomes.",
+    "stopping": "One initial, one revision, one independent score marker added once. No repeated windows or outcome-based restarts. Fail closed on time bounds, source drift or integrity issues.",
+    "admission": "n>=20 and changed cases>=6, adaptive Brier strictly below all fixed controls only descriptive shadow gain; no admission, no training or promotion; still requires prospective independent repeated decision-level evaluation before OCEAN."
+  },
+  "limitations": [
+    "Two workflow-level decisions, multiple runs share the same probabilities and are correlated; outcomes are not independent statistical replicates.",
+    "At initial stage frozen and rolling are the same last-12 forecast, so calibration alone cannot select rolling over frozen; rolling remains a comparison baseline. Short can be selected only with confirmed prior gain. No threshold relaxation.",
+    "Github platform updated_at is conservative availability proxy; first-attempt requirement limits outcome coverage; artifacts attest publication time, not independent institution custody.",
+    "Fixed 48h future window was chosen for likely enough unique cases based on R1 observed cadence, not guaranteed.",
+    "No physical causality, drand anomaly repetition, confidential exposure or Native Model learning claim; R13 remains separate negative experiment."
+  ],
+  "governance": {
+    "SURVIVE": "UNCHANGED",
+    "MAAT": "UNCHANGED",
+    "training": false,
+    "simulation": false,
+    "production_change": false,
+    "main_merge": false,
+    "schedules_changed": 0,
+    "authority_delta": 0
+  },
+  "runs": {},
+  "result": null
+}
