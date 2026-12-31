@@ -1,6 +1,7 @@
 """Adapter of the preserved CSTL validator to one real Native Model custody case.
 Read-only: no training, checkpoint deserialization, grading or promotion.
 """
+import base64
 import hashlib
 import json
 import os
@@ -57,7 +58,21 @@ def main():
             ancestor["validator_blob"], "VALIDATOR_PIN")
     hashes, payloads = {}, {}
     for role, pin in n["inputs"].items():
-        raw = api(f"repos/{repo}/contents/{pin['path']}?ref={commit}", raw=True)
+        endpoint = f"repos/{repo}/contents/{pin['path']}?ref={commit}"
+        if role in ("parent", "candidate"):
+            # gh's raw response can attempt UTF-8 transformation of binary
+            # checkpoint bytes. Use Git's lossless JSON/base64 representation.
+            meta = json.loads(api(endpoint))
+            require(meta["sha"] == pin["blob"] and meta["type"] == "file",
+                    "CHECKPOINT_PATH_BINDING:" + role)
+            obj = json.loads(api(f"repos/{repo}/git/blobs/{pin['blob']}"))
+            require(obj["sha"] == pin["blob"] and obj["encoding"] == "base64" and
+                    obj["size"] == meta["size"] and 0 < obj["size"] <= 5_000_000,
+                    "CHECKPOINT_BLOB_METADATA:" + role)
+            raw = base64.b64decode("".join(obj["content"].split()), validate=True)
+            require(len(raw) == meta["size"], "CHECKPOINT_BLOB_SIZE:" + role)
+        else:
+            raw = api(endpoint, raw=True)
         require(0 < len(raw) <= 5_000_000 and blob(raw) == pin["blob"],
                 "SOURCE_BLOB_MISMATCH:" + role)
         h = sha(raw)
