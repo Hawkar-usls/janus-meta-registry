@@ -1,0 +1,93 @@
+{
+  "schema": "janus.exam.protocol.v1",
+  "id": "JANUS-ARCUS-R3V-NUMERIC-COPY-DECODING-R1",
+  "date_utc": "2026-12-31",
+  "status": "PREREGISTERED_NOT_EXECUTED",
+  "predecessor": {
+    "r3u_run": 52979719840,
+    "r3u_receipt_artifact": 18335738601,
+    "r3u_zip_sha256": "bed472c553db84d6a6eb76934aa4772b83c165242d55b1ee2e133f11c589557a",
+    "independent_review_commit": "efcac3412a203992c082fba7344ccd53cb4721bb"
+  },
+  "hypotheses": [
+    "BYTE_TOKENIZATION_OR_NUMERIC_REPRESENTATION",
+    "CONTEXT_ATTENTION_COPY_FAILURE",
+    "FIRST_TOKEN_DECODING_OR_STOP_FORMAT_FAILURE",
+    "NO_EVIDENCE_CONDITIONING"
+  ],
+  "phase_a": {
+    "kind": "FROZEN_DIAGNOSTIC",
+    "sources": "R3U original 16 real external GitHub Actions records; only reuse for diagnosis, never claim fresh holdout",
+    "checkpoints": [
+      "G66",
+      "CONTROL",
+      "COMPETITIVE"
+    ],
+    "controls": [
+      "raw numeric bytes with newline versus EOS",
+      "identical source with query position changed",
+      "first digit teacher forced versus unconstrained first digit",
+      "oracle prefix ablation diagnostic only",
+      "fixed-length digit-copy versus full-number copy",
+      "single-field versus reordered multi-field",
+      "negative wrong-number and absent-field controls"
+    ],
+    "metrics": [
+      "exact_match_newline",
+      "exact_match_eos",
+      "first_digit_rank_and_probability",
+      "digitwise_teacher_forced_nll",
+      "digit_position_accuracy",
+      "full_number_copy_accuracy",
+      "context_conditioned_foil_delta_nll",
+      "source_swap_switch_rate",
+      "stop_token_distribution"
+    ],
+    "leakage": "Diagnostic-only: oracle prefix and teacher forcing never counted as independent extraction",
+    "optimizer_steps": 0
+  },
+  "phase_b": {
+    "kind": "FRESH_SEALED_INDEPENDENT_EXAM",
+    "sources": "New public real GitHub Actions records not used in R3U or any earlier training/diagnostic; enforce created_at cutoff and source SHA256 disjointness",
+    "precommit": [
+      "source URLs IDs SHA256 retrieval UTC and source license",
+      "exact query templates",
+      "metric definitions and pass thresholds",
+      "heldout source manifest hash"
+    ],
+    "blind": "Commit predictions and their SHA256 before revealing reference values; raw labels excluded from model inputs except open-book evidence; no target-length decoding; no oracle prefix in scoring",
+    "controls": [
+      "matched source",
+      "swapped source",
+      "no source",
+      "order reversal"
+    ],
+    "metrics": [
+      "free_exact_match",
+      "first_digit_accuracy",
+      "full_value_copy",
+      "paired_source_switch_correctness",
+      "teacher_forced_truth_vs_foil_nll",
+      "order_robustness"
+    ],
+    "admission": "HOLD until independently reproduced and MAAT/SURVIVE separately PASS"
+  },
+  "execution": {
+    "platform": "GitHub Actions",
+    "workflow_run_id": null,
+    "source_manifest_sha256": null,
+    "checkpoint_sha256": null,
+    "predictions_sha256": null,
+    "reference_sha256": null,
+    "artifact_ids": []
+  },
+  "gates": {
+    "SURVIVE": "UNCHANGED",
+    "MAAT": "UNCHANGED",
+    "OCEAN_NATIVE_LEARNING": "HOLD",
+    "CHAMPION": "G66_UNCHANGED",
+    "optimizer_steps_allowed": 0,
+    "production_authority": false
+  },
+  "note": "Protocol only. Neither phase executed; no inference, artifact or scientific PASS asserted."
+}
