@@ -7,6 +7,8 @@ on:
       - 'data/JANUS-CSTL-FORBIDDEN-SHORTCUT-TEST-CORPUS-2026-08-17-v1.0.json'
       - 'data/JANUS-CSTL-REFERENCE-VALIDATOR-CERTIFICATE-2026-08-17-v1.0.json'
       - 'research/cstl/janus_cstl_validator_v1.py'
+      - 'research/cstl/native_hereditary_readback_r1.py'
+      - 'data/JANUS-CSTL-NATIVE-HEREDITARY-TRANSITION-AUDIT-R1-2026-12-31.json'
       - '.github/workflows/cstl-constitutional-state-transition-integrity.yml'
   push:
     branches: [main]
@@ -15,6 +17,8 @@ on:
       - 'data/JANUS-CSTL-FORBIDDEN-SHORTCUT-TEST-CORPUS-2026-08-17-v1.0.json'
       - 'data/JANUS-CSTL-REFERENCE-VALIDATOR-CERTIFICATE-2026-08-17-v1.0.json'
       - 'research/cstl/janus_cstl_validator_v1.py'
+      - 'research/cstl/native_hereditary_readback_r1.py'
+      - 'data/JANUS-CSTL-NATIVE-HEREDITARY-TRANSITION-AUDIT-R1-2026-12-31.json'
       - '.github/workflows/cstl-constitutional-state-transition-integrity.yml'
   workflow_dispatch:
 
@@ -160,4 +164,15 @@ jobs:
           path: |
             cstl-ci-receipt.json
             cstl-selftest.log
+          if-no-files-found: error
+
+      - name: Read real Native hereditary evidence with unchanged CSTL validator
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python research/cstl/native_hereditary_readback_r1.py
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cstl-native-hereditary-readback
+          path: cstl-native-hereditary-receipt.json
           if-no-files-found: error
