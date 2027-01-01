@@ -50,6 +50,8 @@ Notable technical families include evidence/no-go hardening, proof-carrying rese
 
 ## General navigation
 
+- **[Каталог по темам и типам / Thematic catalog](CATALOG.md)** — non-destructive navigation across the archive; original evidence paths remain unchanged.
+
 - [`START_HERE.md`](START_HERE.md) — human navigation across all archive layers.
 - [`PROJECT_STATUS.json`](PROJECT_STATUS.json) — machine-readable repository interpretation boundary.
 - [`PORTFOLIO_STATUS.md`](PORTFOLIO_STATUS.md) — portfolio role and current authority.

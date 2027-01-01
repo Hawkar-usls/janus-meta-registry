@@ -1,0 +1,38 @@
+name: Meta Registry catalog integrity
+on:
+  pull_request:
+    paths:
+      - 'CATALOG.md'
+      - 'docs/catalog/**'
+      - '.github/workflows/meta-registry-catalog.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: docs/catalog
+          persist-credentials: false
+      - name: Verify committed catalog against pinned Git tree
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/catalog-verification"
+          node docs/catalog/build.mjs verify docs/catalog > "$RUNNER_TEMP/catalog-verification/receipt.json"
+          cat "$RUNNER_TEMP/catalog-verification/receipt.json"
+      - name: Build fresh snapshot on demand
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/catalog-verification/live"
+          node docs/catalog/build.mjs build "$RUNNER_TEMP/catalog-verification/live" "$GITHUB_SHA" > "$RUNNER_TEMP/catalog-verification/live-receipt.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: registry-catalog-integrity
+          path: ${{ runner.temp }}/catalog-verification
+          if-no-files-found: error
