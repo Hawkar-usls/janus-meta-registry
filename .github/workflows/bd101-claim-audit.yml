@@ -5,6 +5,11 @@ on:
     paths:
       - registry/research/JANUS_BD101_ANTYW_TEXTUAL_VARIANT_NOTE_R1.json
       - .github/workflows/bd101-claim-audit.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - registry/research/JANUS_BD101_ANTYW_TEXTUAL_VARIANT_NOTE_R1.json
+      - .github/workflows/bd101-claim-audit.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,7 +40,7 @@ jobs:
           for name,claim in d["claims"].items():
               assert claim["state"]=="PENDING" and claim["criterion"] and claim["evidence_ref"] is None,name
           receipt={"scope":"STRUCTURAL_ONLY","result":"PASS","philological_result":"NOT_EXAMINED","source_commit":os.environ["GITHUB_SHA"],"content_sha256":hashlib.sha256(raw).hexdigest(),"ci_timestamp":datetime.datetime.now(datetime.timezone.utc).isoformat(),"workflow_run_id":os.environ["GITHUB_RUN_ID"]}
-          pathlib.Path("bd101_structural_receipt.json").write_text(json.dumps(receipt,indent=2)+"\\n")
+          pathlib.Path("bd101_structural_receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
           print(json.dumps(receipt))
           PY
       - uses: actions/upload-artifact@v4
