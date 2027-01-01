@@ -11,11 +11,11 @@ function build(entries,source,topics){
  const top=e.path.includes("/")?e.path.split("/")[0]:"@root"; dirs[top]=(dirs[top]||0)+1;
  const tt=tags(e.path,topics), key=tt.length?"topic-"+tt[0]:"location-"+(top==="@root"?"root":top.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
  (groups[key]??=[]).push([e.path,e.sha,e.size??null,e.mode,e.type,tt]);}
- const shards={};for(const key of Object.keys(groups).sort(cmp)){let rows=groups[key].sort((a,b)=>cmp(a[0],b[0]));for(let i=0;i<rows.length;i+=300){let r=rows.slice(i,i+300),name=key+"-"+String(i/300+1).padStart(3,"0")+".json";files["shards/"+name]=JSON.stringify(r)+"\n";shards[name]={count:r.length};for(const row of r)for(const t of row[5]){const z=routes[t]??={matches:0,shards:[]};z.matches++;if(z.shards.at(-1)!==name)z.shards.push(name);}}}
+ const shards={};for(const key of Object.keys(groups).sort(cmp)){let rows=groups[key].sort((a,b)=>cmp(a[0],b[0]));for(let i=0;i<rows.length;i+=300){let r=rows.slice(i,i+300),name=key+"-"+String(i/300+1).padStart(3,"0")+".jsonl";files["shards/"+name]=JSON.stringify(r)+"\n";shards[name]={count:r.length};for(const row of r)for(const t of row[5]){const z=routes[t]??={matches:0,shards:[]};z.matches++;if(z.shards.at(-1)!==name)z.shards.push(name);}}}
  const manifest={schema:"janus.meta-registry.path-catalog.v1",source_commit:source,scope:"tracked Git entries excluding docs/catalog/ generated navigation",status:"NAVIGATION_ONLY_NOT_EVIDENCE_OR_ADMISSION",topic_basis:"literal normalized path tokens; untagged paths remain in location shards; no semantic or evidence-status inference",columns:["path","git_object_id","git_size_bytes","git_mode","git_type","path_topic_tags"],file_count:seen.size,locations:Object.fromEntries(Object.entries(dirs).sort((a,b)=>cmp(a[0],b[0]))),shards,topics:Object.fromEntries(Object.entries(routes).sort((a,b)=>cmp(a[0],b[0])))};
  const bench={baseline_records:seen.size,method:"number of metadata rows examined for complete path-token topic lookup; excludes index open/network/time",queries:{}};
  for(const t of ["ocean","nimb","chronos","native-model","conductor","survive","maat","graf","agape","osiris"]){const z=routes[t];if(z)bench.queries[t]={matches:z.matches,shards:z.shards.length,routed_records:z.shards.reduce((n,s)=>n+shards[s].count,0)};}
- manifest.lookup_comparison=bench;files["manifest.json"]=JSON.stringify(manifest,null,2)+"\n";
+ manifest.lookup_comparison=bench;files["manifest.jsonl"]=JSON.stringify(manifest)+"\n";
  return {files,manifest};
 }
 const repo='Hawkar-usls/janus-meta-registry';
@@ -45,7 +45,7 @@ function verify(manifest, read, sourceEntries){
   assert.equal(manifest.file_count,expected.size);
   const seen=new Set(), reconstructed=new Map();
   for(const [name,meta] of Object.entries(manifest.shards)){
-    assert.match(name,/^[a-z0-9-]+\.json$/);
+    assert.match(name,/^[a-z0-9-]+\.jsonl$/);
     const rows=JSON.parse(read('shards/'+name));
     assert.equal(rows.length,meta.count);assert.ok(rows.length<=300);
     for(const row of rows){
@@ -64,7 +64,7 @@ async function main(){
   const [mode,dir,ref]=process.argv.slice(2);
   assert.ok(['verify','build'].includes(mode)&&dir,'usage: node build.mjs verify|build DIRECTORY [COMMIT]');
   const read=p=>fs.readFileSync(path.join(dir,p),'utf8');
-  const actual=mode==='verify'?JSON.parse(read('manifest.json')):null;
+  const actual=mode==='verify'?JSON.parse(read('manifest.jsonl')):null;
   const sha=actual?.source_commit??ref;
   const entries=await tree(sha);
   const generated=build(entries,sha,topics);
