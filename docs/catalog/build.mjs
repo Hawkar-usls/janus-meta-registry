@@ -1,89 +1,57 @@
-// Metadata-only catalog. Does not open or execute any archived blob.
 import fs from 'node:fs';
 import path from 'node:path';
-import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 const topics=["native-model","native-learning","survive","maat","ocean","conductor","nimb","arcus","cortex","aura","chronos","gravity","tachyon","observer","counterforecast","prism","juxtapose","roosters","graf","agape","key","simptomat","beetle","essence","eye","osiris","egypt","wedjat","horus","cousteau","cosmos","scoby","fallout","cinema","lapis","sandman","cstl","indus","demiurge","fundamentum","aifc","connection","antifuck","tranception","linear-a","p-vs-np","trump","hawkar","zerno"];
-function tags(path,topics){const p=path.toLowerCase().replace(/[^a-z0-9]+/g,"-");const s="-"+p+"-";return topics.filter(t=>s.includes("-"+t+"-")||(t==="native-model"&&s.includes("-nativemodel-"))||(t==="native-learning"&&s.includes("-nativelearning-"))||(t==="chronos"&&s.includes("-chrono-"))||(t==="egypt"&&s.includes("-egy-"))||(t==="counterforecast"&&s.includes("-counter-forecast-"))||(t==="linear-a"&&s.includes("-lineara-")));}
-function build(entries,source,topics){
- const cmp=(a,b)=>a<b?-1:a>b?1:0, files={}, groups={}, dirs={}, routes={}, seen=new Set();
- for(const e of entries){if(e.path.startsWith("docs/catalog/"))continue;if(seen.has(e.path)||!e.path||!["blob","commit"].includes(e.type)||!(/^[a-f0-9]{40}$/.test(e.sha)))throw Error("bad tree entry "+e.path);seen.add(e.path);
- const top=e.path.includes("/")?e.path.split("/")[0]:"@root"; dirs[top]=(dirs[top]||0)+1;
- const tt=tags(e.path,topics), key=tt.length?"topic-"+tt[0]:"location-"+(top==="@root"?"root":top.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,""));
- (groups[key]??=[]).push([e.path,e.sha,e.size??null,e.mode,e.type,tt]);}
- const shards={};for(const key of Object.keys(groups).sort(cmp)){let rows=groups[key].sort((a,b)=>cmp(a[0],b[0]));for(let i=0;i<rows.length;i+=300){let r=rows.slice(i,i+300),name=key+"-"+String(i/300+1).padStart(3,"0")+".jsonl";files["shards/"+name]=JSON.stringify(r)+"\n";shards[name]={count:r.length};for(const row of r)for(const t of row[5]){const z=routes[t]??={matches:0,shards:[]};z.matches++;if(z.shards.at(-1)!==name)z.shards.push(name);}}}
- const manifest={schema:"janus.meta-registry.path-catalog.v1",source_commit:source,scope:"tracked Git entries excluding docs/catalog/ generated navigation",status:"NAVIGATION_ONLY_NOT_EVIDENCE_OR_ADMISSION",topic_basis:"literal normalized path tokens; untagged paths remain in location shards; no semantic or evidence-status inference",columns:["path","git_object_id","git_size_bytes","git_mode","git_type","path_topic_tags"],file_count:seen.size,locations:Object.fromEntries(Object.entries(dirs).sort((a,b)=>cmp(a[0],b[0]))),shards,topics:Object.fromEntries(Object.entries(routes).sort((a,b)=>cmp(a[0],b[0])))};
- const bench={baseline_records:seen.size,method:"number of metadata rows examined for complete path-token topic lookup; excludes index open/network/time",queries:{}};
- for(const t of ["ocean","nimb","chronos","native-model","conductor","survive","maat","graf","agape","osiris"]){const z=routes[t];if(z)bench.queries[t]={matches:z.matches,shards:z.shards.length,routed_records:z.shards.reduce((n,s)=>n+shards[s].count,0)};}
- manifest.lookup_comparison=bench;files["manifest.jsonl"]=JSON.stringify(manifest)+"\n";
- return {files,manifest};
-}
+function tags(path,topics){const s="-"+path.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-";return topics.filter(t=>s.includes("-"+t+"-")||(t==="native-model"&&s.includes("-nativemodel-"))||(t==="native-learning"&&s.includes("-nativelearning-"))||(t==="chronos"&&s.includes("-chrono-"))||(t==="egypt"&&s.includes("-egy-"))||(t==="counterforecast"&&s.includes("-counter-forecast-"))||(t==="linear-a"&&s.includes("-lineara-")));}
+function route(shards,manifest,exportCommit,topics){const seen=new Set(),lookup={},root={};let n=0,tagged=0;const held=new Set(manifest.coverage.held_reflection_excluded_paths??[]),self=manifest.coverage.generated_self_export_prefix;for(const shard of shards){const {index,paths}=shard;for(let i=0;i<paths.length;i++){const p=paths[i];if(seen.has(p)||held.has(p)||p.startsWith(self))throw Error("forbidden or duplicate path");seen.add(p);n++;const tt=tags(p,topics);if(tt.length)tagged++;for(const k of tt){const z=lookup[k]??={matches:0,postings:{}};z.matches++;(z.postings[index]??=[]).push(i);}if(!p.includes("/")){const k=tt[0]??(p.endsWith(".py")?"historical-code":"other");(root[k]??=[]).push([index,i]);}}}
+if(n!==manifest.coverage.cataloged_blob_count)throw Error("coverage mismatch");
+const sorted=Object.fromEntries(Object.entries(lookup).sort(([a],[b])=>a<b?-1:a>b?1:0));for(const z of Object.values(sorted)){z.shards=Object.keys(z.postings).length;z.fetched_rows=Object.keys(z.postings).reduce((n,i)=>n+manifest.sharding.shards[Number(i)].object_count,0);}
+return {schema:"janus.hrain.topic-routing-overlay.v1",authority:"NAVIGATION_ONLY_NO_ADMISSION_NO_MUTATION",export_commit:exportCommit,source_commit:manifest.source_commit,source_catalog:"assets/hrain-full-memory/manifest.json",source_catalog_digest:manifest.catalog_digest,coverage:{cataloged_objects:n,topic_tagged:tagged,untagged:n-tagged,held_reflection_exclusion_count:manifest.coverage.held_reflection_exclusion_count,generated_self_export_exclusion_count:manifest.coverage.generated_self_export_exclusion_count},route_format:"topic -> source shard index -> 0-based row offsets into objects array; untagged records remain in HRAiN",topics:sorted,root_groups:Object.fromEntries(Object.entries(root).sort(([a],[b])=>a<b?-1:a>b?1:0))};}
 const repo='Hawkar-usls/janus-meta-registry';
-async function api(p) {
-  const token=process.env.GITHUB_TOKEN;
-  const headers={Accept:'application/vnd.github+json','User-Agent':'JANUS-Registry-Catalog'};
-  if(token)headers.Authorization='Bearer '+token;
-  const r=await fetch('https://api.github.com/repos/'+repo+p,{headers,signal:AbortSignal.timeout(60000)});
-  if(!r.ok)throw Error('GitHub API '+r.status+' '+p);
-  return r.json();
+const digest=b=>createHash('sha256').update(b).digest('hex');
+async function file(p,ref){
+  assert.match(ref,/^[a-f0-9]{40}$/);assert.ok(p.startsWith('assets/hrain-full-memory/'));
+  const headers={Accept:'application/vnd.github.raw+json','User-Agent':'JANUS-HRAiN-topic-overlay'};
+  if(process.env.GITHUB_TOKEN)headers.Authorization='Bearer '+process.env.GITHUB_TOKEN;
+  const r=await fetch('https://api.github.com/repos/'+repo+'/contents/'+p+'?ref='+ref,{headers,signal:AbortSignal.timeout(60000)});
+  assert.ok(r.ok,'GitHub read '+r.status+' '+p);return Buffer.from(await r.arrayBuffer());
 }
-async function tree(sha){
-  assert.match(sha,/^[a-f0-9]{40}$/);
-  const full=await api('/git/trees/'+sha+'?recursive=1');
-  if(!full.truncated)return full.tree.filter(x=>x.type!=='tree');
-  const entries=[];
-  async function walk(id,prefix){
-    const obj=await api('/git/trees/'+id);
-    assert.equal(obj.truncated,false,'nonrecursive tree truncated');
-    for(const e of obj.tree){const p=prefix+e.path;if(e.type==='tree')await walk(e.sha,p+'/');else entries.push({...e,path:p});}
-  }
-  await walk(sha,'');
-  return entries;
+async function manifestAt(ref){
+  const m=JSON.parse(await file('assets/hrain-full-memory/manifest.json',ref));
+  assert.equal(m.schema,'janus.hrain.full_memory_manifest.v1');assert.equal(m.coverage.coverage_complete,true);
+  assert.equal(m.authority.read_only,true);assert.equal(m.authority.claim_promotion_authority_granted,false);
+  assert.equal(m.coverage.cataloged_blob_count+m.coverage.held_reflection_exclusion_count+m.coverage.generated_self_export_exclusion_count,m.coverage.tracked_blob_count);
+  assert.equal(m.sharding.shard_count,m.sharding.shards.length);
+  assert.equal(m.coverage.held_reflection_excluded_paths.length,m.coverage.held_reflection_exclusion_count);return m;
 }
-function verify(manifest, read, sourceEntries){
-  const expected=new Map(sourceEntries.filter(e=>!e.path.startsWith('docs/catalog/')).map(e=>[e.path,e]));
-  assert.equal(manifest.file_count,expected.size);
-  const seen=new Set(), reconstructed=new Map();
-  for(const [name,meta] of Object.entries(manifest.shards)){
-    assert.match(name,/^[a-z0-9-]+\.jsonl$/);
-    const rows=JSON.parse(read('shards/'+name));
-    assert.equal(rows.length,meta.count);assert.ok(rows.length<=300);
-    for(const row of rows){
-      const [p,oid,size,mode,type,tt]=row, e=expected.get(p);
-      assert.ok(e,'unknown path '+p);assert.ok(!seen.has(p),'duplicate path '+p);seen.add(p);
-      assert.deepEqual([oid,size,mode,type],[e.sha,e.size??null,e.mode,e.type]);
-      assert.deepEqual(tt,tags(p,topics));
-      for(const tag of tt){const z=reconstructed.get(tag)??{matches:0,shards:new Set()};z.matches++;z.shards.add(name);reconstructed.set(tag,z);}
-    }
-  }
-  assert.equal(seen.size,expected.size);
-  assert.equal(reconstructed.size,Object.keys(manifest.topics).length);
-  for(const [tag,z] of reconstructed){assert.equal(manifest.topics[tag].matches,z.matches);assert.deepEqual([...z.shards].sort(),[...manifest.topics[tag].shards].sort());}
+async function readShard(m,s,ref){
+  assert.equal(s.path,'assets/hrain-full-memory/shards/'+String(s.index).padStart(4,'0')+'.json');
+  const b=await file(s.path,ref);assert.equal(digest(b),s.sha256,'HRAiN shard digest mismatch '+s.path);
+  const x=JSON.parse(b);assert.equal(x.shard_index,s.index);assert.equal(x.source_commit,m.source_commit);
+  assert.equal(x.objects.length,s.object_count);assert.equal(x.objects[0].path,s.first_path);assert.equal(x.objects.at(-1).path,s.last_path);
+  const held=new Set(m.coverage.held_reflection_excluded_paths);
+  for(const o of x.objects){assert.ok(!held.has(o.path)&&!o.path.startsWith(m.coverage.generated_self_export_prefix),'excluded object');assert.equal(o.read_only,true);assert.equal(o.scientific_authority_granted,false);}
+  return x.objects;
 }
 async function main(){
-  const [mode,dir,ref]=process.argv.slice(2);
-  assert.ok(['verify','build'].includes(mode)&&dir,'usage: node build.mjs verify|build DIRECTORY [COMMIT]');
-  const read=p=>fs.readFileSync(path.join(dir,p),'utf8');
-  const actual=mode==='verify'?JSON.parse(read('manifest.jsonl')):null;
-  const sha=actual?.source_commit??ref;
-  const entries=await tree(sha);
-  const generated=build(entries,sha,topics);
-  if(mode==='verify'){
-    verify(actual,read,entries);
-    assert.deepEqual(fs.readdirSync(path.join(dir,'shards')).sort(),Object.keys(generated.manifest.shards).sort());
-    for(const [p,body] of Object.entries(generated.files))assert.equal(read(p),body,'determinism mismatch '+p);
-    const name=Object.keys(actual.shards)[0], filename='shards/'+name, rows=JSON.parse(read(filename));
-    assert.throws(()=>verify(actual,p=>p===filename?JSON.stringify(rows.slice(1)):read(p),entries));
-    assert.throws(()=>verify(actual,p=>p===filename?JSON.stringify([['missing',...rows[0].slice(1)],...rows.slice(1)]):read(p),entries));
-    const bad=structuredClone(actual);const tag=Object.keys(bad.topics)[0];bad.topics[tag].matches++;
-    assert.throws(()=>verify(bad,read,entries));
-  }else{
-    fs.mkdirSync(path.join(dir,'shards'),{recursive:true});
-    assert.equal(fs.readdirSync(path.join(dir,'shards')).length,0,'build output must be empty');
-    for(const [p,body] of Object.entries(generated.files))fs.writeFileSync(path.join(dir,p),body);
-    verify(generated.manifest,read,entries);
+  const [mode,dir,refOrTopic]=process.argv.slice(2);assert.ok(['verify','build','lookup'].includes(mode)&&dir);
+  const target=path.join(dir,'topic-route.jsonl'),stored=mode==='build'?null:JSON.parse(fs.readFileSync(target,'utf8'));
+  const ref=stored?.export_commit??refOrTopic,m=await manifestAt(ref);
+  if(mode==='lookup'){
+    assert.equal(stored.source_catalog_digest,m.catalog_digest);const topic=refOrTopic,r=stored.topics[topic];assert.ok(r,'unknown exact topic');
+    const out=[];for(const [idx,positions] of Object.entries(r.postings)){const objs=await readShard(m,m.sharding.shards[Number(idx)],ref);
+      for(const position of positions){const o=objs[position];assert.ok(o&&tags(o.path,topics).includes(topic),'invalid topic posting');out.push(o);}}
+    assert.equal(out.length,r.matches);console.log(JSON.stringify(out,null,2));return;
   }
-  const hashes=Object.fromEntries(Object.keys(generated.files).sort().map(p=>[p,createHash('sha256').update(read(p)).digest('hex')]));
-  console.log(JSON.stringify({schema:'janus.catalog.integrity_receipt.v1',status:'PASS_CATALOG_ONLY',source_commit:sha,files:generated.manifest.file_count,shards:Object.keys(generated.manifest.shards).length,negative_tests:mode==='verify'?3:0,scope:'metadata not learning admission',sha256:hashes,lookup:generated.manifest.lookup_comparison},null,2));
+  const shards=[];for(let i=0;i<m.sharding.shards.length;i+=6){shards.push(...await Promise.all(m.sharding.shards.slice(i,i+6).map(async s=>({index:s.index,paths:(await readShard(m,s,ref)).map(o=>o.path)}))));}
+  const fresh=route(shards,m,ref,topics),body=JSON.stringify(fresh)+'\n';
+  if(mode==='verify'){
+    assert.equal(fs.readFileSync(target,'utf8'),body,'routing mismatch');assert.ok(!fs.existsSync(path.join(dir,'shards')),'duplicate catalog payload');
+    const bad=structuredClone(stored);bad.topics[Object.keys(bad.topics)[0]].matches++;assert.notEqual(JSON.stringify(bad)+'\n',body);
+    const missing=structuredClone(shards);missing[0].paths.pop();assert.throws(()=>route(missing,m,ref,topics));
+    const held=structuredClone(shards);held[0].paths[0]=m.coverage.held_reflection_excluded_paths[0];assert.throws(()=>route(held,m,ref,topics));
+  }else{fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(target,body);}
+  console.log(JSON.stringify({schema:'janus.hrain.topic_router_integrity.v1',status:'PASS_ROUTING_ONLY',source_commit:m.source_commit,export_commit:ref,cataloged_objects:fresh.coverage.cataloged_objects,held_paths_excluded:fresh.coverage.held_reflection_exclusion_count,shards_verified:m.sharding.shard_count,topics:Object.keys(fresh.topics).length,negative_tests:mode==='verify'?3:0,route_sha256:digest(body),lookup:Object.fromEntries(['nimb','ocean','conductor','chronos','native-model','survive','maat'].map(k=>[k,fresh.topics[k]?{matches:fresh.topics[k].matches,shards:fresh.topics[k].shards,fetched_rows:fresh.topics[k].fetched_rows}:null]))},null,2));
 }
 main().catch(e=>{console.error(e);process.exitCode=1});
