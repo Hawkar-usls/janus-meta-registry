@@ -1,0 +1,45 @@
+name: BD101 claim-scoped structural exam
+on:
+  push:
+    branches: [research/bd101-antyw-textual-note-r1]
+    paths:
+      - registry/research/JANUS_BD101_ANTYW_TEXTUAL_VARIANT_NOTE_R1.json
+      - .github/workflows/bd101-claim-audit.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structural-exam:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Independently validate claims and issue structural-only receipt
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json,hashlib,datetime,pathlib,os
+          p=pathlib.Path("registry/research/JANUS_BD101_ANTYW_TEXTUAL_VARIANT_NOTE_R1.json")
+          raw=p.read_bytes(); d=json.loads(raw)
+          assert d["primary_term"]=="antyw"
+          assert d["translations"]=={"ucl":"gum","alternative":"myrrh"}
+          assert d["audit_state_scope"]=="PER_CLAIM_NOT_PER_RECORD"
+          assert d["audit_state_inheritance"]=="NONE"
+          assert d["published_usage_count"]==len(d["published_usages"])==2
+          assert d["published_usage_count_interpretation"]=="DECLARED_USAGES_NOT_INDEPENDENT_EVIDENCE"
+          assert d["sealed_source_modification"] is False
+          assert d["independent_lexicographic_interpretations"]=="NOT_ESTABLISHED"
+          assert d["philological_audit"]["state"]=="PENDING"
+          assert d["structural_audit"]["state"]=="PENDING"
+          assert d["registration_receipt"]["receipt_status"]=="NOT_ISSUED"
+          assert set(d["claims"])=={"kockelmann_myrrhentinte","faulkner_primary_text","allen_1974_saoc37_reference","lexicographic_independence"}
+          for name,claim in d["claims"].items():
+              assert claim["state"]=="PENDING" and claim["criterion"] and claim["evidence_ref"] is None,name
+          receipt={"scope":"STRUCTURAL_ONLY","result":"PASS","philological_result":"NOT_EXAMINED","source_commit":os.environ["GITHUB_SHA"],"content_sha256":hashlib.sha256(raw).hexdigest(),"ci_timestamp":datetime.datetime.now(datetime.timezone.utc).isoformat(),"workflow_run_id":os.environ["GITHUB_RUN_ID"]}
+          pathlib.Path("bd101_structural_receipt.json").write_text(json.dumps(receipt,indent=2)+"\\n")
+          print(json.dumps(receipt))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bd101-structural-receipt
+          path: bd101_structural_receipt.json
+          retention-days: 90
