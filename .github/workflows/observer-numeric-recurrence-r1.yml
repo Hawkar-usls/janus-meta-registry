@@ -1,0 +1,77 @@
+name: JANUS OBSERVER numeric recurrence one-shot
+on:
+  push:
+    branches: [research/observer-coincidence-20270101]
+    paths:
+      - 'tools/observer/observer_numeric_recurrence_r1.py'
+      - '.github/workflows/observer-numeric-recurrence-r1.yml'
+permissions:
+  contents: read
+concurrency:
+  group: observer-numeric-recurrence-20270101
+  cancel-in-progress: false
+jobs:
+  exact-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: executor
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/observer/observer_numeric_recurrence_r1.py
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 1cd5d9816994f82ebab5a72a22fbe555e49d942a
+          path: corpus
+          persist-credentials: false
+          sparse-checkout: |
+            *.json
+            /tools/connection/janus_connection_full_registry_discovery_v0_2.py
+            /tools/reflection_archive_isolation.py
+          sparse-checkout-cone-mode: false
+      - name: Exhaustive audit
+        run: |
+          python executor/tools/observer/observer_numeric_recurrence_r1.py --corpus corpus --output out
+      - name: Independent arithmetic and source-accounting crosscheck
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,subprocess
+          from collections import Counter
+          p=pathlib.Path('out')
+          d=json.loads((p/'summary.json').read_bytes())
+          b=(p/'ledger.json').read_bytes()
+          l=json.loads(b)
+          assert hashlib.sha256(b).hexdigest()==d['ledger_sha256']
+          r=l['records']
+          assert len(r)==len({x['sha256'] for x in r})==d['accounting']['unique_parsed']
+          assert len(r)+len(l['invalid_unique_json'])+len(l['byte_duplicate_aliases'])==d['accounting']['tracked_json_paths']
+          assert d['accounting']['missing']==0
+          for name,field,only_domain in [('all_structured_integer','integer',False),('all_structured_or_text','union',False),('domain_only_nonmechanical_integer','strict',True)]:
+              src=[x for x in r if not only_domain or x['role']=='PRIMARY_OR_DOMAIN_RECORD']
+              report=d['reports'][name]
+              target={101,263,300,396}
+              direct=[x for x in src if target.issubset(x[field])]
+              assert len(direct)==report['all_four_file_count']
+              assert len({x['lineage'] for x in direct})==report['all_four_lineage_stem_count']
+              assert report['individual_file_counts']=={str(n):sum(n in x[field] for x in src) for n in target}
+              for key,total in [('matched_reference',990000),('sensitivity_fixed_101_and_300',9900)]:
+                  s=report[key];h={int(k):v for k,v in s['histogram'].items()}
+                  assert sum(h.values())==total
+                  assert sum(v for k,v in h.items() if k>=len(direct))==s['at_least_observed']
+                  assert abs(s['tail_fraction']-s['at_least_observed']/total)<1e-15
+              # independent closed-form expectation via summing per-file presence probabilities
+              expected=sum((300 in x[field])*sum(100<=n<=199 for n in x[field])*sum(200<=n<=299 for n in x[field])*sum(301<=n<=399 for n in x[field]) for x in src)/990000
+              assert abs(expected-report['matched_reference']['mean_all4_files'])<1e-9
+          for f,c in d['whole_number_counts'].items():assert c==sum(x[f] for x in r)
+          assert not any(d['authority'][k] for k in ('training_authorized','promotion_allowed','causal_claim','survive_changed','maat_changed'))
+          print("OBSERVER_ARITHMETIC_RECOUNT=PASS")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: observer-numeric-recurrence-r1
+          path: out/
+          if-no-files-found: error
+          retention-days: 90
