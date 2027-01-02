@@ -109,7 +109,7 @@ def validate_r2_candidate(raw, run_id, artifact_name, *, source_head_sha=None):
         raise ValueError("R2_SOURCE")
     if type(item.get("source_run_attempt")) is not int or item["source_run_attempt"] < 1:
         raise ValueError("R2_ATTEMPT")
-    if item.get("source_artifact_name") != artifact_name or artifact_name != "conductor-r2-custody-" + str(run_id):
+    if item.get("source_artifact_name") != artifact_name or artifact_name != "conductor-r2-organism-observation-" + str(run_id):
         raise ValueError("R2_ARTIFACT")
     head = item.get("source_head_sha")
     if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}", head) or (source_head_sha is not None and head != source_head_sha):
