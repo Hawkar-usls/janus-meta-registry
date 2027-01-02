@@ -302,12 +302,12 @@ def main():
     if os.environ.get("GITHUB_REPOSITORY") != REGISTRY or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError("REGISTRY_MAIN_ONLY")
     token = os.environ["GITHUB_TOKEN"]
-    source_token = os.environ.get("SOURCE_ACTIONS_READ_TOKEN")
-    if not source_token:
-        raise ValueError("SOURCE_ACTIONS_READ_TOKEN_REQUIRED_NO_CROSS_REPO_ACCESS_ASSUMED")
     if os.environ.get("EYE_R3_ARCHIVE") == "1":
         archive_eye_r3(token)
         return
+    source_token = os.environ.get("SOURCE_ACTIONS_READ_TOKEN")
+    if not source_token:
+        raise ValueError("SOURCE_ACTIONS_READ_TOKEN_REQUIRED_NO_CROSS_REPO_ACCESS_ASSUMED")
     ocean_run = os.environ.get("OCEAN_ARCHIVE_RUN_ID", "").strip()
     if ocean_run:
         archive_ocean(ocean_run, source_token, token)
