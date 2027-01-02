@@ -38,13 +38,13 @@ def request(path, token, method="GET", body=None, binary=False):
     return raw if binary else json.loads(raw)
 
 
-def download_artifact_zip(artifact_id, token):
+def download_artifact_zip(artifact_id, token, source_repo=SOURCE):
     """Follow GitHub's signed archive redirect without forwarding API token."""
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kwargs):
             return None
 
-    url = API + SOURCE + "/actions/artifacts/" + str(artifact_id) + "/zip"
+    url = API + source_repo + "/actions/artifacts/" + str(artifact_id) + "/zip"
     req = urllib.request.Request(url, headers={
         "Authorization": "Bearer " + token,
         "Accept": "application/vnd.github+json",
@@ -228,7 +228,7 @@ def archive_eye_r3(token):
     """Registry-owned EYE R3 intake; no new writer or training authority."""
     runs = request(REGISTRY + "/actions/workflows/eye-r3-hidden-machine-miner.yml/runs?per_page=20", token)["workflow_runs"]
     for run in runs:
-        if run.get("status") != "completed" or run.get("conclusion") != "success":
+        if run.get("status") != "completed" or run.get("conclusion") != "success" or run.get("event") not in ("push", "workflow_dispatch"):
             continue
         if run.get("head_repository", {}).get("full_name") != REGISTRY:
             continue
@@ -238,7 +238,7 @@ def archive_eye_r3(token):
         if len(matches) != 1:
             continue
         a = matches[0]
-        zipraw = download_registry_artifact_zip(a["id"], token)
+        zipraw = download_artifact_zip(a["id"], token, REGISTRY)
         if "sha256:" + digest(zipraw) != a.get("digest"):
             raise ValueError("EYE_ARTIFACT_DIGEST")
         with zipfile.ZipFile(io.BytesIO(zipraw)) as z:
@@ -287,16 +287,6 @@ def archive_eye_r3(token):
             raise ValueError("EYE_READBACK_SHA256")
         print("EYE_ARCHIVED_READBACK_VERIFIED", path, digest(raw), status)
 
-
-def download_registry_artifact_zip(artifact_id, token):
-    """Reuse the existing redirect and digest rules with registry as source."""
-    global SOURCE
-    previous = SOURCE
-    try:
-        SOURCE = REGISTRY
-        return download_artifact_zip(artifact_id, token)
-    finally:
-        SOURCE = previous
 
 def main():
     if os.environ.get("GITHUB_REPOSITORY") != REGISTRY or os.environ.get("GITHUB_REF") != "refs/heads/main":
