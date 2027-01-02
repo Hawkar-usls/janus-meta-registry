@@ -1,0 +1,60 @@
+{
+  "schema": "NIMB_R2_AEM_PREREG_V1",
+  "source": {
+    "title": "Easwaramoorthy, S. (2020). Seoul Bike Sharing Demand. UCI Machine Learning Repository",
+    "doi": "10.24432/C5F62R",
+    "license": "CC BY 4.0",
+    "url": "https://archive.ics.uci.edu/static/public/560/seoul+bike+sharing+demand.zip",
+    "member": "SeoulBikeData.csv",
+    "expected_raw_rows": 8760,
+    "attribution": "Sathishkumar, Park & Cho (2020), Computer Communications 153:353–366, doi:10.1016/j.comcom.2020.02.007"
+  },
+  "prior_negative": "data/NIMB_CODE_LUMINESCENCE_R2_CROSSFIT_INDEPENDENT_EXAM_20270102.json",
+  "split": {
+    "train": "2017-12-01..2018-06-30",
+    "selection": "2018-07-01..2018-07-31",
+    "calibration": "2018-08-01..2018-08-31",
+    "holdout": "2018-09-01..2018-11-30",
+    "exclusion": "Functioning Day != Yes, predeclared restriction to operational service; no functioning flag as input"
+  },
+  "algorithm": {
+    "shared_control": "6 fixed direct tree/boosting model variants; single or equal pair blend selected on July MAE; same train and OOF fits in both arms",
+    "adaptive_memory": "Four whole-day expanding OOF folds after initial 40%; OOF residuals from same chosen fixed model/blend; model choice uses July only, not holdout; kNN local median, MAD, sign agreement, distance rejection and magnitude cap",
+    "selection": "k=96/192, strength=.5/1, sign agreement=.65/.75, nearest-neighbor distance cutoff July 90th percentile; correction only if July MAE improves >=1%; allow zero correction",
+    "uncertainty": "Separate August normalized absolute residual score, nominal 90% conformal-style intervals with same local scale both arms; empirical coverage only, no exchangeability guarantee"
+  },
+  "budget": {
+    "model_fits_per_arm": 30,
+    "threads": 1,
+    "wall_seconds": 150,
+    "actual_cpu_reported": true
+  },
+  "gates": {
+    "mae_reduction_min": 0.05,
+    "strict_more_correct_within_100_hourly_rentals": true,
+    "strict_more_verified_group_claims": true,
+    "weekly_exact_signflip_p_max": 0.016666666666666666,
+    "group_mean_tolerance": 100,
+    "workday_contrast_tolerance": 150,
+    "interval_coverage_min": 0.85,
+    "coverage_not_worse_than_control_by_more_than": 0.03,
+    "mean_interval_score_no_worse_than_control": true,
+    "nonzero_correction_on_holdout": true
+  },
+  "limits": [
+    "Thresholds are prespecified engineering tolerances, not established economic utility.",
+    "Hourly historical observed weather; not true future forecast or scientific novelty.",
+    "Distinct city/source, public historical temporal holdout, not secret external field replication.",
+    "Do not reuse holdout for confirmation",
+    "No Native checkpoint updates; no weakening SURVIVE or MAAT; no scientific PASS from this trial"
+  ],
+  "scientific_pass": false,
+  "candidate_commit": "6d9c7d80fab6ab22ebe52b09f3e811e043505552",
+  "hereditary_parent": "dfc1dcf828a582e6512472681914bd40cb7d7773",
+  "previous_receipt_commit": "f685e657457a3510ba8ce428de3f7e9b2f801f7a",
+  "status": "PREREGISTERED_BEFORE_SOURCE_DOWNLOAD_AND_EXAM",
+  "source_digest": "PENDING_SOURCE_FREEZE",
+  "survive": "HOLD_UNCHANGED",
+  "maat": "HOLD_UNCHANGED",
+  "native_admission": false
+}
