@@ -38,13 +38,13 @@ def request(path, token, method="GET", body=None, binary=False):
     return raw if binary else json.loads(raw)
 
 
-def download_artifact_zip(artifact_id, token):
+def download_artifact_zip(artifact_id, token, source_repo=SOURCE):
     """Follow GitHub's signed archive redirect without forwarding API token."""
     class NoRedirect(urllib.request.HTTPRedirectHandler):
         def redirect_request(self, *args, **kwargs):
             return None
 
-    url = API + SOURCE + "/actions/artifacts/" + str(artifact_id) + "/zip"
+    url = API + source_repo + "/actions/artifacts/" + str(artifact_id) + "/zip"
     req = urllib.request.Request(url, headers={
         "Authorization": "Bearer " + token,
         "Accept": "application/vnd.github+json",
@@ -223,10 +223,78 @@ def archive_ocean(run_id, source_token, token):
     print("OCEAN_ARCHIVED_AND_READBACK_VERIFIED", path, digest(raw))
 
 
+
+def archive_eye_r3(token):
+    """Registry-owned EYE R3 intake; no new writer or training authority."""
+    runs = request(REGISTRY + "/actions/workflows/eye-r3-hidden-machine-miner.yml/runs?per_page=20", token)["workflow_runs"]
+    for run in runs:
+        if run.get("status") != "completed" or run.get("conclusion") != "success" or run.get("event") not in ("push", "workflow_dispatch"):
+            continue
+        if run.get("head_repository", {}).get("full_name") != REGISTRY:
+            continue
+        rid = run["id"]
+        artifacts = request(REGISTRY + "/actions/runs/" + str(rid) + "/artifacts?per_page=100", token)["artifacts"]
+        matches = [a for a in artifacts if a["name"] == "eye-r3-hidden-machine-" + str(rid) and not a["expired"]]
+        if len(matches) != 1:
+            continue
+        a = matches[0]
+        zipraw = download_artifact_zip(a["id"], token, REGISTRY)
+        if "sha256:" + digest(zipraw) != a.get("digest"):
+            raise ValueError("EYE_ARTIFACT_DIGEST")
+        with zipfile.ZipFile(io.BytesIO(zipraw)) as z:
+            names = sorted(z.namelist())
+            expected = sorted(["EYE-R3-HIDDEN-MACHINE-CANDIDATES.json", "EYE-R3-MACHINE-CATALOG.json",
+                               "EYE-R3-PALOMAR-MUSIC-GENESIS-CONSTELLATION.json", "EYE-R3-RECEIPT.json"])
+            if names != expected or any(i.is_dir() or i.file_size > 500000 for i in z.infolist()):
+                raise ValueError("EYE_ARTIFACT_LAYOUT")
+            originals = {name: z.read(name) for name in names}
+        receipt = json.loads(originals["EYE-R3-RECEIPT.json"])
+        if not isinstance(receipt, dict) or receipt.get("status") not in (
+                "CANDIDATE_FOUND__VERIFY_REQUIRED", "HOLD", "CANDIDATE_ONLY__INDEPENDENT_VERIFY_REQUIRED"):
+            raise ValueError("EYE_EPISTEMIC_STATUS")
+        head = request(REGISTRY + "/git/ref/heads/main", token)["object"]["sha"]
+        if head != run["head_sha"]:
+            # Source has moved: preserve source evidence, but never label it current.
+            status = "HOLD_STALE_SOURCE"
+        else:
+            status = "ARCHIVED_SOURCE_CURRENT_AT_READ"
+        envelope = {"schema": "janus.eye_r3.registry_archive.v1", "status": status,
+                    "source_repository": REGISTRY, "source_run_id": rid,
+                    "source_run_attempt": run["run_attempt"], "source_head_sha": run["head_sha"],
+                    "observed_main_sha": head, "artifact_id": a["id"], "artifact_digest": a["digest"],
+                    "scientific_pass": False, "training_authorized": False, "promotion_authority": False,
+                    "files": {name: {"sha256": digest(raw), "base64": base64.b64encode(raw).decode()}
+                              for name, raw in originals.items()}}
+        raw = (json.dumps(envelope, sort_keys=True, indent=2) + "\n").encode()
+        path = "data/eye/r3/EYE-R3-" + str(rid) + "-" + str(run["run_attempt"]) + ".json"
+        try:
+            existing = request(REGISTRY + "/contents/" + path + "?ref=main", token)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 404:
+                raise
+        else:
+            old = base64.b64decode("".join(existing["content"].split()), validate=True)
+            if old != raw:
+                raise ValueError("EYE_IMMUTABLE_COLLISION")
+            print("EYE_ALREADY_ARCHIVED_VERIFIED", path, digest(raw))
+            continue
+        request(REGISTRY + "/contents/" + path, token, "PUT", {
+            "branch": "main", "message": "Archive immutable EYE R3 evidence " + str(rid),
+            "content": base64.b64encode(raw).decode()})
+        saved = request(REGISTRY + "/contents/" + path + "?ref=main", token)
+        restored = base64.b64decode("".join(saved["content"].split()), validate=True)
+        if restored != raw or digest(restored) != digest(raw):
+            raise ValueError("EYE_READBACK_SHA256")
+        print("EYE_ARCHIVED_READBACK_VERIFIED", path, digest(raw), status)
+
+
 def main():
     if os.environ.get("GITHUB_REPOSITORY") != REGISTRY or os.environ.get("GITHUB_REF") != "refs/heads/main":
         raise ValueError("REGISTRY_MAIN_ONLY")
     token = os.environ["GITHUB_TOKEN"]
+    if os.environ.get("EYE_R3_ARCHIVE") == "1":
+        archive_eye_r3(token)
+        return
     source_token = os.environ.get("SOURCE_ACTIONS_READ_TOKEN")
     if not source_token:
         raise ValueError("SOURCE_ACTIONS_READ_TOKEN_REQUIRED_NO_CROSS_REPO_ACCESS_ASSUMED")

@@ -16,11 +16,11 @@ on:
       - '!data/JANUS-NEURAL-LINK/**'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: eye-r3-hidden-machine-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   mine-hidden-machines:
@@ -135,55 +135,10 @@ jobs:
           }, sort_keys=True))
           PY
 
-      - name: Commit R3 state conflict-safely
-        run: |
-          set -euo pipefail
-          git config user.name 'EYE R3 Hidden Machine Miner'
-          git config user.email 'actions@users.noreply.github.com'
-
-          rebuild() {
-            rm -rf EYE/generated EYE/r2/generated EYE/r3/generated assets/hrain-full-memory
-            rm -f assets/hrain-registry-index.json
-            GITHUB_SHA="$(git rev-parse HEAD)" python EYE/training/train_eye_registry.py \
-              --root . --output-dir EYE/generated --semantic-byte-limit 2000000 --max-clusters 1000
-            GITHUB_SHA="$(git rev-parse HEAD)" python EYE/r3/eye_r3_hidden_machine_miner.py \
-              --root . --index EYE/generated/EYE-REGISTRY-INDEX.json --output-dir EYE/r3/generated \
-              --min-operator-signals 2 --min-machine-length 3 --max-machine-length 5 \
-              --min-lineages-per-domain 2 --top-pairs 100 --top-triples 50 --catalog-limit 1000
-          }
-
-          for attempt in 1 2 3; do
-            git fetch origin main
-            current="$(git rev-parse HEAD)"
-            remote="$(git rev-parse origin/main)"
-            if [ "$current" != "$remote" ]; then
-              echo "EYE_R3_SOURCE_DRIFT attempt=$attempt current=$current remote=$remote"
-              git reset --hard origin/main
-              rebuild
-            fi
-
-            git add EYE/r3/generated/*.json
-            if git diff --cached --quiet; then
-              echo 'EYE R3 state already matches current source snapshot.'
-              exit 0
-            fi
-
-            git commit -m '[eye-r3] Refresh hidden machine candidates'
-            if git push origin HEAD:main; then
-              echo 'EYE_R3_PUSH=SUCCESS'
-              exit 0
-            fi
-
-            echo "EYE_R3_PUSH_RACE_RETRY attempt=$attempt"
-            git fetch origin main
-            git reset --hard origin/main
-            rebuild
-          done
-
-          echo 'EYE_R3_PUSH=FAILED_AFTER_RETRIES'
-          exit 1
-
+      # Registry-owned CONDUCTOR relay is the sole durable publisher.
+      # EYE produces evidence artifacts and never pushes competing main commits.
       - name: Upload R3 evidence bundle
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eye-r3-hidden-machine-${{ github.run_id }}
