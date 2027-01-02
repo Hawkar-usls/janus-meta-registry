@@ -1,0 +1,80 @@
+{
+  "schema": "NIMB_R2_PUM_PREREG_V1",
+  "source": {
+    "title": "Chen, S. (2015). Beijing PM2.5. UCI Machine Learning Repository",
+    "doi": "10.24432/C5JS49",
+    "license": "CC BY 4.0",
+    "url": "https://archive.ics.uci.edu/static/public/381/beijing+pm2+5+data.zip",
+    "member": "PRSA_data_2010.1.1-2014.12.31.csv",
+    "expected_raw_rows": 43824,
+    "attribution": "Liang et al. (2015), Assessing Beijing's PM2.5 pollution: severity, weather impact, APEC and winter heating; Proceedings of the Royal Society A"
+  },
+  "previous_receipt": "data/NIMB_CODE_LUMINESCENCE_R2_CEM_INDEPENDENT_EXAM_20270102.json",
+  "split": {
+    "train": "2013-01-01..2013-12-31",
+    "selection": "2014-01-01..2014-02-28",
+    "confirmation": "2014-03-01..2014-04-30",
+    "calibration": "2014-05-01..2014-06-30",
+    "holdout": "2014-07-01..2014-09-30",
+    "exclusions": "Outside time window, incomplete PM2.5 or weather rows; no interpolation or synthetic observations, ID omitted as feature and target omitted from query"
+  },
+  "algorithm": {
+    "condition": "Eight workday/weekend x fixed six-hour regimes; no inferred holiday labels",
+    "strong_control": "Eight direct models including two absolute-error loss estimators; 36 single or pair blends, per-condition direct model selection >=1% better than global on selection; same direct prediction and OOF fits for both",
+    "utility_actions": [
+      -60,
+      -30,
+      -15,
+      -5,
+      5,
+      15,
+      30,
+      60
+    ],
+    "utility_target": "Actual OOF |y-base| minus |y-max(0,base+action)|; counterfactual scoring on measured target only, no synthetic records",
+    "utility_model": "Multi-output ExtraTrees fit on first three chronological OOF folds; fourth OOF fold exclusively calibrates utility residuals; 160 nearest calibration points, day-block mean bias and SE, empirical 5/95-percentile realized utility residual intervals clipped to physical action bounds",
+    "utility_control": "Per-condition empirical utility mean, day-block SE and 5/95 percentiles on same fourth OOF fold; diagnostic forecasts for all eight actions; no utility correction applied to CONTROL",
+    "policy": "Require predicted lower expected gain (mean-beta*day-block SE) > 0 or 2.5, beta=.5/1/1.645/2, selection neighbor distance <= regime 90th percentile, >=10 distinct calibration days; choose max lower gain. Choose per-condition policy only if selection MAE >=1% better and >=32 affected hours; separate confirmation same thresholds + >=10 nonzero day blocks and exact one-sided sign p<=.05/8. No correction absent confirmation.",
+    "calibration": "Separate May-Jun 90% concentration intervals using same OOF residual scale; local mean SE heuristic and realized-utility prediction intervals are distinct; temporal dependence limits guarantees",
+    "audit": "Custody recalculates chosen discovery and confirmation evidence, and checks correction scope; anonymous grader independently computes realized utility from actual holdout labels and common base for all actions, without applying unapproved actions."
+  },
+  "budget": {
+    "estimator_fits_per_arm": 41,
+    "direct_fits": 40,
+    "utility_fits": 1,
+    "threads": 1,
+    "wall_seconds_per_arm": 240,
+    "actual_cpu_reported": true
+  },
+  "gates": {
+    "mae_reduction_min": 0.05,
+    "strict_more_correct_within_25_ug_m3": true,
+    "strict_more_verified_group_claims": true,
+    "weekly_exact_signflip_p_max": 0.01,
+    "group_mean_tolerance": 15,
+    "workday_contrast_tolerance": 20,
+    "interval_coverage_min": 0.85,
+    "coverage_not_worse_than_control_by_more_than": 0.03,
+    "mean_interval_score_no_worse_than_control": true,
+    "nonzero_correction_on_holdout": true,
+    "utility_mae_reduction_min": 0.05,
+    "utility_interval_coverage_min": 0.85,
+    "utility_interval_score_no_worse_than_control": true
+  },
+  "limits": [
+    "Engineering tolerances not established clinical or economic thresholds",
+    "Public historical observed weather, not real future forecasting, independent field replication or scientific discovery",
+    "Missing target rows removed, conclusions conditional on measured hours",
+    "Gain predictions are counterfactual forecast loss differences, not causal claims; predicted SE heuristic with temporal dependence",
+    "No Native training, no SURVIVE/MAAT weakening or promotion; never tune on exposed holdout"
+  ],
+  "scientific_pass": false,
+  "candidate_commit": "3ac7375ed24204f3775d412dc19eefae4add7783",
+  "hereditary_parent": "9caf2ac08a2748d6d4807d00410f7e68bd248740",
+  "previous_receipt_commit": "e63bcbf4b8ae18ea73c1b4fd052011d356a8b348",
+  "status": "PREREGISTERED_BEFORE_SOURCE_DOWNLOAD_AND_EXAM",
+  "source_digest": "PENDING_SOURCE_FREEZE",
+  "survive": "HOLD_UNCHANGED",
+  "maat": "HOLD_UNCHANGED",
+  "native_admission": false
+}
