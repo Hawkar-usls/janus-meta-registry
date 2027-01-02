@@ -20,7 +20,7 @@ permissions:
 
 concurrency:
   group: eye-r3-hidden-machine-main
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   mine-hidden-machines:
@@ -152,7 +152,7 @@ jobs:
               --min-lineages-per-domain 2 --top-pairs 100 --top-triples 50 --catalog-limit 1000
           }
 
-          for attempt in 1 2 3; do
+          for attempt in $(seq 1 10); do
             git fetch origin main
             current="$(git rev-parse HEAD)"
             remote="$(git rev-parse origin/main)"
@@ -175,6 +175,7 @@ jobs:
             fi
 
             echo "EYE_R3_PUSH_RACE_RETRY attempt=$attempt"
+            sleep 5
             git fetch origin main
             git reset --hard origin/main
             rebuild
@@ -184,6 +185,7 @@ jobs:
           exit 1
 
       - name: Upload R3 evidence bundle
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: eye-r3-hidden-machine-${{ github.run_id }}
