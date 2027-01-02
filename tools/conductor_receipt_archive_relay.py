@@ -94,6 +94,39 @@ def validate(raw, run_id, artifact_name):
 
 
 
+
+def validate_r2_candidate(raw, run_id, artifact_name, *, source_head_sha=None):
+    """Validate R2 custody candidate separately; do not reinterpret v1 receipts.
+
+    This is archive eligibility only, not a SURVIVE/MAAT or training grant.
+    """
+    if not isinstance(raw, bytes) or not raw or len(raw) > 786432:
+        raise ValueError("R2_BYTES")
+    item = json.loads(raw)
+    if not isinstance(item, dict) or item.get("schema") != "janus.conductor.r2.registry_custody_candidate.v1":
+        raise ValueError("R2_SCHEMA")
+    if item.get("source_repository") != SOURCE or type(item.get("source_run_id")) is not int or str(item["source_run_id"]) != str(run_id):
+        raise ValueError("R2_SOURCE")
+    if type(item.get("source_run_attempt")) is not int or item["source_run_attempt"] < 1:
+        raise ValueError("R2_ATTEMPT")
+    if item.get("source_artifact_name") != artifact_name or artifact_name != "conductor-r2-organism-observation-" + str(run_id):
+        raise ValueError("R2_ARTIFACT")
+    head = item.get("source_head_sha")
+    if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}", head) or (source_head_sha is not None and head != source_head_sha):
+        raise ValueError("R2_HEAD")
+    if not isinstance(item.get("source_receipt_sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", item["source_receipt_sha256"]):
+        raise ValueError("R2_RECEIPT_HASH")
+    if item.get("registry_repository") != REGISTRY or item.get("registry_workflow") != ".github/workflows/conductor-receipt-archive.yml":
+        raise ValueError("R2_CUSTODY_ROUTE")
+    if item.get("registry_admission") != "HOLD_PENDING_REGISTRY_SCHEMA_AND_REMOTE_READBACK":
+        raise ValueError("R2_ADMISSION")
+    if item.get("survive") != "NOT_EXAMINED" or item.get("maat") != "NOT_EXAMINED":
+        raise ValueError("R2_EXAM")
+    if item.get("promotion_authority") is not False or item.get("dispatch_authority") is not False:
+        raise ValueError("R2_AUTHORITY")
+    return item
+
+
 def validate_ocean_pair(ocean_raw, return_raw):
     """Strict read-only Ocean observation; never MAAT admission."""
     ocean = json.loads(ocean_raw)
