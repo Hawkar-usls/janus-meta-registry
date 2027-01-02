@@ -1,0 +1,67 @@
+{
+  "schema": "NIMB_R2_CEM_PREREG_V1",
+  "source": {
+    "title": "Hogue, J. (2019). Metro Interstate Traffic Volume. UCI Machine Learning Repository",
+    "doi": "10.24432/C5X60B",
+    "license": "CC BY 4.0",
+    "url": "https://archive.ics.uci.edu/static/public/492/metro+interstate+traffic+volume.zip",
+    "allowed_members": [
+      "Metro_Interstate_Traffic_Volume.csv.gz",
+      "Metro_Interstate_Traffic_Volume.csv"
+    ],
+    "expected_raw_rows": 48204
+  },
+  "previous_receipt": "data/NIMB_CODE_LUMINESCENCE_R2_AEM_INDEPENDENT_EXAM_20270102.json",
+  "split": {
+    "train": "2017-01-01..2017-12-31",
+    "selection": "2018-01-01..2018-02-28",
+    "confirmation": "2018-03-01..2018-04-30",
+    "calibration": "2018-05-01..2018-06-30",
+    "holdout": "2018-07-01..2018-09-30",
+    "dedup": "First input-valid raw record per local timestamp; no labels used in selection; duplicate timestamps counted",
+    "exclusions": "Outside date window, invalid weather temp<200 or >340 K, precipitation outside 0..100 mm, cloud outside 0..100%; omit weather_description, target from query"
+  },
+  "algorithm": {
+    "condition": "Eight groups: workday/weekday versus weekend or recorded holiday, crossed with four fixed six-hour bins (00-05,06-11,12-17,18-23)",
+    "strong_control": "Same six fixed direct models as AEM, 21 single/pair candidates; select global and per-condition direct model based on Jan-Feb with >=1% selection improvement over global; both arms identical direct base and OOF fits",
+    "memory": "Four expanding whole-day OOF folds after first 40% training days; exact per-condition direct selection using January-February only; fixed out-of-fold predictions preexist selection; kNN errors, median/MAD, sign and distance gates inherited from AEM",
+    "discovery": "k=96/192, strength=.5/1, agreement=.65/.75; per group 90th percentile of selection neighbor distance, clip 90th percentile absolute OOF errors; choose candidate with >=1% selection improvement and >=32 changed predictions",
+    "confirmation": "One frozen candidate per group; independent Mar-Apr labels; >=1% group MAE reduction; >=32 changed predictions and >=10 nonzero day blocks, one-sided exact day sign p<=0.05/8; no group may be corrected without confirmation",
+    "calibration": "Separate May-Jun normalized 90% residual intervals, same OOF scale; time-series empirical coverage only",
+    "audit": "Emit labelled selection/confirmation chosen-proposal rows and query base/proposal; custody independently recomputes gate, binds outputs to admitted groups; blind grader only sees A/B predictions and claims"
+  },
+  "budget": {
+    "estimator_fits_per_arm": 30,
+    "threads": 1,
+    "wall_seconds_per_arm": 180,
+    "actual_cpu_reported": true
+  },
+  "gates": {
+    "mae_reduction_min": 0.05,
+    "strict_more_correct_within_200_vehicles_hour": true,
+    "strict_more_verified_group_claims": true,
+    "weekly_exact_signflip_p_max": 0.0125,
+    "group_mean_tolerance": 200,
+    "workday_contrast_tolerance": 300,
+    "interval_coverage_min": 0.85,
+    "coverage_not_worse_than_control_by_more_than": 0.03,
+    "mean_interval_score_no_worse_than_control": true,
+    "nonzero_correction_on_holdout": true
+  },
+  "limits": [
+    "Predefined engineering tolerances, not demonstrated economic utility",
+    "Observed weather, historical public temporal holdout, not secret field trial; no causality claim",
+    "Group sign tests are diagnostic under temporal dependence, not guaranteed independent",
+    "No Native model update, no SURVIVE/MAAT weakening or promotion",
+    "No reuse of heldout outcomes to tune"
+  ],
+  "scientific_pass": false,
+  "candidate_commit": "9caf2ac08a2748d6d4807d00410f7e68bd248740",
+  "hereditary_parent": "6d9c7d80fab6ab22ebe52b09f3e811e043505552",
+  "previous_receipt_commit": "adbdd26e965c41f072765e2d2830d30ffed34617",
+  "status": "PREREGISTERED_BEFORE_SOURCE_DOWNLOAD_AND_EXAM",
+  "source_digest": "PENDING_SOURCE_FREEZE",
+  "survive": "HOLD_UNCHANGED",
+  "maat": "HOLD_UNCHANGED",
+  "native_admission": false
+}
