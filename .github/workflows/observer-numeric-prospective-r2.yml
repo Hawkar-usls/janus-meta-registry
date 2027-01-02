@@ -1,0 +1,92 @@
+name: JANUS OBSERVER prospective numeric recurrence R2
+on:
+  push:
+    branches: [research/observer-numeric-prospective-20270102]
+    paths:
+      - 'tools/observer/observer_numeric_prospective_r2.py'
+      - 'data/autonomy_loop/native_observer/JANUS_OBSERVER_NUMERIC_RECURRENCE_R2_PREREGISTRATION_20270102.json'
+      - '.github/workflows/observer-numeric-prospective-r2.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: observer-numeric-prospective-20270102
+  cancel-in-progress: false
+jobs:
+  presource-seal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/observer/observer_numeric_prospective_r2.py
+            /tools/observer/observer_numeric_recurrence_r1.py
+            /data/autonomy_loop/native_observer/JANUS_OBSERVER_NUMERIC_RECURRENCE_R2_PREREGISTRATION_20270102.json
+            /.github/workflows/observer-numeric-prospective-r2.yml
+          sparse-checkout-cone-mode: false
+      - name: Seal frozen protocol before any source access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/observer/observer_numeric_prospective_r2.py seal --output sealed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: observer-r2-presource-seal
+          path: sealed/seal.json
+          if-no-files-found: error
+          retention-days: 90
+  collect:
+    needs: presource-seal
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/observer/observer_numeric_prospective_r2.py
+            /tools/observer/observer_numeric_recurrence_r1.py
+            /data/autonomy_loop/native_observer/JANUS_OBSERVER_NUMERIC_RECURRENCE_R2_PREREGISTRATION_20270102.json
+            /.github/workflows/observer-numeric-prospective-r2.yml
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: observer-r2-presource-seal
+          path: sealed
+      - name: Acquire first 1024 qualifying independently generated edits after server seal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/observer/observer_numeric_prospective_r2.py collect --seal sealed/seal.json --output observed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: observer-r2-real-ledger
+          path: observed/ledger.json
+          if-no-files-found: error
+          retention-days: 90
+  independent-readback:
+    needs: collect
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /tools/observer/observer_numeric_prospective_r2.py
+            /tools/observer/observer_numeric_recurrence_r1.py
+            /data/autonomy_loop/native_observer/JANUS_OBSERVER_NUMERIC_RECURRENCE_R2_PREREGISTRATION_20270102.json
+            /.github/workflows/observer-numeric-prospective-r2.yml
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: observer-r2-real-ledger
+          path: observed
+      - name: Exact matched controls and separately retrieved revision witness checks
+        run: python tools/observer/observer_numeric_prospective_r2.py verify --ledger observed/ledger.json --output result
+      - uses: actions/upload-artifact@v4
+        with:
+          name: observer-r2-result
+          path: result/result.json
+          if-no-files-found: error
+          retention-days: 90
