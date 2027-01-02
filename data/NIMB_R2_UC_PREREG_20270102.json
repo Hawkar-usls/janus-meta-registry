@@ -1,0 +1,90 @@
+{
+  "schema": "NIMB_R2_UC_PREREG_V1",
+  "source": {
+    "title": "Salam, A. & El Hibaoui, A. (2018). Power Consumption of Tetouan City. UCI Machine Learning Repository",
+    "doi": "10.24432/C5B034",
+    "license": "CC BY 4.0",
+    "url": "https://archive.ics.uci.edu/static/public/849/power+consumption+of+tetouan+city.zip",
+    "member": "Tetuan City power consumption.csv",
+    "expected_raw_rows": 52416,
+    "aggregation": "Arithmetic hourly mean of exactly six consecutive actual ten-minute readings; Zone 1 only. Native dataset units, no assumed kW. Zone 2/3 excluded."
+  },
+  "previous_receipt": "data/NIMB_CODE_LUMINESCENCE_R2_PUM_INDEPENDENT_EXAM_20270102.json",
+  "split": {
+    "train": "2017-01-01..2017-04-30",
+    "direct_selection": "2017-05-01..2017-05-15",
+    "utility_recent_adaptation": "2017-05-16..2017-05-31",
+    "discovery": "2017-06-01..2017-06-30",
+    "confirmation": "2017-07-01..2017-07-31",
+    "utility_interval_calibration": "2017-08-01..2017-08-15",
+    "concentration_interval_calibration": "2017-08-16..2017-08-31",
+    "holdout": "2017-09-01..2017-11-30",
+    "exclusion": "Complete six actual observations per hour, no imputation; outside date window excluded; other target zones excluded from all features"
+  },
+  "algorithm": {
+    "condition": "Eight weekday/weekend x fixed six-hour regimes",
+    "strong_control": "Same eight direct estimators and 36 singleton/pair candidates; direct selection separately May1-15, group fallback if fewer than 32 observations or no 1% improvement; same 41 fits",
+    "actions": [
+      -4000,
+      -2000,
+      -1000,
+      -500,
+      500,
+      1000,
+      2000,
+      4000
+    ],
+    "utility_target": "Actual OOF absolute loss reduction for fixed counterfactual shifts; no synthetic measurements",
+    "utility_model": "First three OOF folds multi-output ExtraTrees on actual utility labels, fourth OOF for old residuals; fresh May16-31 residual adaptation after direct selection",
+    "time_drift": "Recent and old residual neighbor pool, weights half-life 30 days, day-block bias and heuristic SE; deterministic elapsed-time blend toward recent group mean, increasing SE",
+    "ood": "32nd neighbor distance on eight weather/hour/weekend support dimensions excluding date angle and target; threshold 95th percentile on May16-31; also weather ranges of utility fit support; OOD full physically possible utility interval and no correction",
+    "utility_control": "Recent group empirical day-balanced utility mean and SE/5-95 percentiles; same labels, OOD guard, time-dependent interval expansion and independent August calibration",
+    "selection": "Per regime eight policy variants beta 0.5,1,1.645,2; predicted lower mean gain >0 or 250; >=10 block days, within selection 90th distance, never OOD; same >=1% discovery improvement and >=32 altered points; independent July confirmation >=1%, >=32, >=10 nonzero day blocks, p<=0.05/8",
+    "utility_intervals": "August1-15 only calibrates intervals, not utility means/policy/actions; per-action max of pooled, last 7 days and group finite-sample 90% normalized interval nonconformity quantiles; elapsed and distance expansion; physical action bounds, full range for OOD",
+    "concentration_intervals": "Separate Aug16-31 max pooled and last7-day normalized 90% absolute residual quantile; elapsed and OOD inflation for both; empirical historical coverage only",
+    "audit": "Independently recompute gate on selected proposal, bind OOD no-correction and shared support flags, score utility forecasts and intervals separately for known and OOD hours. Custody independently reconstructs OOD support distances and verifies both interval calibration factors and final widening from frozen calibration rows and emitted preliminary forecasts."
+  },
+  "budget": {
+    "estimator_fits_per_arm": 41,
+    "direct_fits": 40,
+    "utility_fits": 1,
+    "threads": 1,
+    "wall_seconds_per_arm": 240,
+    "actual_cpu_reported": true
+  },
+  "gates": {
+    "mae_reduction_min": 0.05,
+    "strict_more_correct_within_2000_native_units": true,
+    "strict_more_verified_group_claims": true,
+    "weekly_exact_signflip_p_max": 0.008333333333333333,
+    "group_mean_tolerance": 1000,
+    "workday_contrast_tolerance": 1500,
+    "interval_coverage_min": 0.85,
+    "coverage_not_worse_than_control_by_more_than": 0.03,
+    "mean_interval_score_no_worse_than_control": true,
+    "nonzero_correction_on_holdout": true,
+    "utility_mae_reduction_min": 0.05,
+    "utility_interval_coverage_min": 0.85,
+    "utility_interval_score_no_worse_than_control": true,
+    "utility_known_coverage_min": 0.85,
+    "utility_ood_coverage_min": 0.85,
+    "require_nonempty_known_and_ood_for_stratum_gate": true,
+    "ood_correction_forbidden": true
+  },
+  "limits": [
+    "Engineering tolerances, not operational or financial recommendations",
+    "Historical source, measured weather; independent domain but public historic temporal holdout, not external secret field replication",
+    "Hourly averaging of real raw rows; no hypothetical observations",
+    "OOD support proxy and day-block SE heuristic; time-weighted conformal-like calibration has no exchangeability guarantee; wide intervals can trivially cover",
+    "No Native weights, no weakening SURVIVE/MAAT, no promotion; do not tune on holdout"
+  ],
+  "scientific_pass": false,
+  "candidate_commit": "794b787284778d9dd94114641083667e8bdf516d",
+  "hereditary_parent": "3ac7375ed24204f3775d412dc19eefae4add7783",
+  "previous_receipt_commit": "223628d831f727f15738b4d5e27292b02a1eed03",
+  "status": "PREREGISTERED_BEFORE_SOURCE_DOWNLOAD_AND_EXAM",
+  "source_digest": "PENDING_SOURCE_FREEZE",
+  "survive": "HOLD_UNCHANGED",
+  "maat": "HOLD_UNCHANGED",
+  "native_admission": false
+}
