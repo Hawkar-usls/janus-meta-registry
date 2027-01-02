@@ -1,0 +1,49 @@
+name: JANUS Meta Registry R2 independent projection exam
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'research/site/janus_meta_registry_r2_projection.py'
+      - 'tests/test_meta_registry_r2_projection.py'
+      - '.github/workflows/meta-registry-r2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  independent-exam:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Independent negative controls
+        run: python -m unittest discover -s tests -p test_meta_registry_r2_projection.py -v
+      - name: Build read-only projections
+        run: python research/site/janus_meta_registry_r2_projection.py
+      - name: Replay and verify receipts
+        run: |
+          python research/site/janus_meta_registry_r2_projection.py --out runtime/meta-registry-r2-replay
+          python - <<'PY'
+          import hashlib,json,pathlib
+          a=pathlib.Path('runtime/meta-registry-r2')
+          b=pathlib.Path('runtime/meta-registry-r2-replay')
+          r=json.loads((a/'receipt.json').read_bytes())
+          assert r['scientific_admission']=='HOLD'
+          for name,meta in r['projections'].items():
+              raw=(a/(name+'.json')).read_bytes()
+              assert raw==(b/(name+'.json')).read_bytes()
+              assert hashlib.sha256(raw).hexdigest()==meta['sha256']
+          assert (a/'receipt.json').read_bytes()==(b/'receipt.json').read_bytes()
+          print('R2_REPLAY=PASS; SCIENTIFIC_ADMISSION=HOLD')
+          PY
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: meta-registry-r2-independent-${{ github.run_id }}
+          path: runtime/meta-registry-r2/*.json
+          if-no-files-found: warn
